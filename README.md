@@ -6,7 +6,8 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Interface responsiva inicial.
 - Catálogo com 15 produtos de demonstração.
 - Pesquisa e filtro por categoria.
-- Carrinho local de demonstração.
+- Carrinho local de demonstração com gestão de quantidades.
+- Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
 - Seletor de mercado com moedas ilustrativas.
 
 ## Antes de vender
