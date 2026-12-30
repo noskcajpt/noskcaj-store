@@ -83,4 +83,82 @@ $("agent-approve").addEventListener("click",async()=>{
  }catch(e){$("agent-status").textContent=e.message||"Não foi possível aplicar as alterações.";}
  finally{button.disabled=!analysis?.items.some(x=>x.canApply);}
 });
+
+const SNAPSHOT_KEY="noskcaj-agent-feed-snapshots-v1";
+let lastDiff=[];
+function readSnapshots(){try{const v=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function snapshotFromAnalysis(){
+ if(!analysis)throw new Error("Importa e analisa primeiro um CSV.");
+ const entries={};
+ analysis.items.forEach(item=>{
+  if(!item.sku)return;
+  entries[norm(item.sku)]={sku:item.sku,name:item.name,cost:item.cost,image:item.candidate.image,status:item.status,variants:item.candidate.variants,category:item.candidate.category};
+ });
+ return {id:Date.now(),createdAt:new Date().toISOString(),supplier:analysis.supplier,currency:analysis.currency,items:entries,count:Object.keys(entries).length};
+}
+function compareSnapshots(previous,current){
+ const changes=[],before=previous.items||{},after=current.items||{};
+ const keys=new Set([...Object.keys(before),...Object.keys(after)]);
+ keys.forEach(key=>{
+  const a=before[key],b=after[key];
+  if(!a&&b){changes.push({sku:b.sku,type:"NOVO",field:"Produto",before:"—",after:b.name});return;}
+  if(a&&!b){changes.push({sku:a.sku,type:"REMOVIDO DO FEED",field:"Produto",before:a.name,after:"—"});return;}
+  [["name","Nome"],["cost","Custo"],["status","Disponibilidade"],["image","Imagem"],["category","Categoria"],["variants","Variantes"]].forEach(([field,label])=>{
+   const av=Array.isArray(a[field])?a[field].join(" | "):String(a[field]??"");
+   const bv=Array.isArray(b[field])?b[field].join(" | "):String(b[field]??"");
+   if(av!==bv)changes.push({sku:b.sku||a.sku,type:"ALTERAÇÃO",field:label,before:av||"—",after:bv||"—"});
+  });
+ });
+ return changes;
+}
+function renderDiff(changes,description){
+ const status=$("feed-diff-status"),body=$("feed-diff-rows");
+ if(status)status.textContent=description;
+ if(!body)return;
+ body.replaceChildren();
+ changes.forEach(change=>{
+  const tr=document.createElement("tr");
+  [change.sku,change.type,change.field,change.before,change.after].forEach(value=>{
+   const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td);
+  });
+  body.append(tr);
+ });
+ if(!changes.length){
+  const tr=document.createElement("tr"),td=document.createElement("td");
+  td.colSpan=5;td.textContent="Não foram encontradas diferenças entre estas versões.";
+  tr.append(td);body.append(tr);
+ }
+ const exportButton=$("feed-export-diff");if(exportButton)exportButton.disabled=!changes.length;
+}
+$("feed-save-snapshot")?.addEventListener("click",()=>{
+ try{
+  const current=snapshotFromAnalysis(),snapshots=readSnapshots();
+  const previous=snapshots[snapshots.length-1];
+  snapshots.push(current);
+  while(snapshots.length>20)snapshots.shift();
+  localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(snapshots));
+  $("feed-snapshot-count").textContent=String(snapshots.length);
+  if(previous){
+   lastDiff=compareSnapshots(previous,current);
+   renderDiff(lastDiff,"Versão guardada. Comparação com a versão anterior ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s).");
+  }else renderDiff([],"Primeira versão guardada. Importa uma nova versão para comparar.");
+ }catch(e){$("feed-diff-status").textContent=e.message;}
+});
+$("feed-compare-latest")?.addEventListener("click",()=>{
+ try{
+  const current=snapshotFromAnalysis(),snapshots=readSnapshots(),previous=snapshots[snapshots.length-1];
+  if(!previous)throw new Error("Ainda não existe uma versão guardada.");
+  lastDiff=compareSnapshots(previous,current);
+  renderDiff(lastDiff,"Comparação da versão atual com a última guardada ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s). A versão atual não foi guardada.");
+ }catch(e){$("feed-diff-status").textContent=e.message;}
+});
+$("feed-export-diff")?.addEventListener("click",()=>{
+ if(!lastDiff.length)return;
+ download("noskcaj-diferencas-feed.json",JSON.stringify({createdAt:new Date().toISOString(),changes:lastDiff},null,2),"application/json");
+});
+function dateLabel(value){return value?new Date(value).toLocaleString("pt-PT"):"data desconhecida";}
+document.addEventListener("DOMContentLoaded",()=>{
+ const count=$("feed-snapshot-count");if(count)count.textContent=String(readSnapshots().length);
+});
+
 })();
