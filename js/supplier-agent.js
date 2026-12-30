@@ -1,0 +1,85 @@
+(function(){
+"use strict";
+const $=id=>document.getElementById(id),KEY="noskcaj-agent-sku-map-v1",API="https://dzdimaeeosqwwzeuljvs.supabase.co/functions/v1/admin-catalog",PUBLIC_KEY="sb_publishable_vmzoV6zd2bdYeQMmkL7wZA_aSsFZBHD";
+const allowed=new Set(["por_confirmar","disponivel","indisponivel","pausado"]);
+let analysis=null,sourceRows=[];
+function norm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function parseCsv(input){
+ const text=String(input||"").replace(/^\uFEFF/,"");if(!text.trim())throw new Error("O ficheiro está vazio.");
+ const first=text.split(/\r?\n/,1)[0],delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?";":",";
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===delimiter&&!quoted){row.push(field.trim());field="";}else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(field.trim());field="";if(row.some(x=>x!==""))rows.push(row);row=[];}else field+=ch;}
+ if(quoted)throw new Error("Existem aspas por fechar no CSV.");row.push(field.trim());if(row.some(x=>x!==""))rows.push(row);
+ if(rows.length<2)throw new Error("O CSV precisa de cabeçalho e pelo menos uma linha.");
+ const headers=rows.shift().map(x=>norm(x).replace(/ /g,"_"));
+ if(new Set(headers).size!==headers.length)throw new Error("O cabeçalho tem colunas repetidas.");
+ return rows.map((r,i)=>{if(r.length!==headers.length)throw new Error("A linha "+(i+2)+" tem "+r.length+" campos; eram esperados "+headers.length+".");return Object.fromEntries(headers.map((h,j)=>[h,r[j]||""]));});
+}
+function inferCategory(name,provided){
+ if(provided&&provided.trim())return provided.trim().slice(0,60);
+ const n=norm(name);
+ const rules=[["Tecnologia",/telemovel|telefone|cabo|carregador|auscultador|led|usb|eletron|bluetooth|suporte.*portatil/],["Escritório",/secretaria|escritorio|caneta|caderno|organizador|suporte.*portatil/],["Casa",/casa|cozinha|luz|lampada|decor|organizador/],["Acessórios",/carteira|bolsa|relogio|oculos|mochila|acessorio/],["Lifestyle",/garrafa|fitness|viagem|desporto|lifestyle/]];
+ const found=rules.find(x=>x[1].test(n));return found?found[0]:"Outros";
+}
+function getProducts(){return Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSKCAJ_PRODUCTS:[];}
+function getMap(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
+function analyze(rows){
+ const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierSku),p])),byName=new Map(products.map(p=>[norm(p.name),p]));
+ const seen=new Set(),markup=Number($("agent-markup").value),supplier=$("agent-source").value.trim()||"Fornecedor não identificado",currency=$("agent-currency").value;
+ if(!Number.isFinite(markup)||markup<0||markup>300)throw new Error("O acréscimo deve estar entre 0% e 300%.");
+ const items=rows.map((r,i)=>{
+  const line=i+2,sku=String(r.sku||r.supplier_sku||"").trim(),name=String(r.name||r.product_name||"").trim(),cost=Number(String(r.supplier_cost||r.cost||"").replace(",","."));
+  const image=String(r.image||r.image_url||"").trim(),status=String(r.stock_status||"por_confirmar").trim().toLowerCase()||"por_confirmar";
+  const duplicate=sku&&seen.has(norm(sku));if(sku)seen.add(norm(sku));
+  let product=(r.product_id&&byId.get(String(r.product_id)))||bySku.get(norm(sku))||byId.get(String(map[norm(sku)]||""))||byName.get(norm(name));
+  const errors=[];
+  if(!sku)errors.push("SKU em falta");if(!name)errors.push("Nome em falta");
+  if(!Number.isFinite(cost)||cost<0||cost>100000)errors.push("Custo inválido");
+  if(!image||(!/^https:\/\//i.test(image)&&!/^assets\//i.test(image)))errors.push("Imagem HTTPS ou assets/ necessária");
+  if(!allowed.has(status))errors.push("Estado de disponibilidade inválido");
+  if(duplicate)errors.push("SKU duplicado no ficheiro");
+  if(!currency)errors.push("Moeda inválida");
+  const proposedPrice=Number.isFinite(cost)?Math.round(cost*(1+markup/100)*100)/100:0;
+  const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplier)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
+  return {line,sku,name,cost,currency,proposedPrice,status,supplier,productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
+ });
+ return {items,markup,supplier,currency,createdAt:new Date().toISOString()};
+}
+function render(){
+ const a=analysis;if(!a)return;
+ $("agent-total").textContent=a.items.length;$("agent-matched").textContent=a.items.filter(x=>x.productId&&!x.errors.length).length;$("agent-new").textContent=a.items.filter(x=>!x.productId&&!x.errors.length).length;$("agent-errors").textContent=a.items.filter(x=>x.errors.length).length;
+ const body=$("agent-rows");body.replaceChildren();
+ a.items.forEach((item,index)=>{
+  const tr=document.createElement("tr");const vals=[item.line,item.name||"Sem nome",item.currency+" "+(Number(item.cost)||0).toFixed(2),item.currency+" "+item.proposedPrice.toFixed(2),item.status];
+  vals.forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
+  const mapping=document.createElement("td"),select=document.createElement("select");const none=document.createElement("option");none.value="";none.textContent="Sem correspondência";select.append(none);
+  getProducts().forEach(p=>{const op=document.createElement("option");op.value=String(p.id);op.textContent=String(p.name)+" (#"+p.id+")";select.append(op);});
+  select.value=item.productId;select.addEventListener("change",()=>{const p=getProducts().find(x=>String(x.id)===select.value);item.productId=p?String(p.id):"";item.productName=p?p.name:"";item.candidate.id=p?p.id:null;item.candidate.active=p?p.active!==false:true;item.action=item.errors.length?"Rever":p?"Atualizar produto existente":"Novo produto — aprovação manual";item.canApply=!item.errors.length&&!!p;render();});mapping.append(select);tr.append(mapping);
+  const result=document.createElement("td");const badge=document.createElement("span");badge.className="agent-badge";badge.textContent=item.errors.length?item.errors.join("; "):item.action;result.append(badge);tr.append(result);body.append(tr);
+ });
+ $("agent-approve").disabled=!a.items.some(x=>x.canApply);$("agent-export").disabled=false;
+ $("agent-status").textContent="Análise concluída. "+a.items.filter(x=>x.canApply).length+" atualização(ões) prontas para aprovação; "+a.items.filter(x=>!x.productId&&!x.errors.length).length+" produto(s) novo(s) ficam pendentes; "+a.items.filter(x=>x.errors.length).length+" linha(s) precisam de correção. A moeda de origem é mantida apenas no relatório; confirma a conversão para EUR antes de publicar preços.";
+}
+function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
+$("agent-template").addEventListener("click",()=>download("noskcaj-agente-modelo.csv","sku,name,supplier_cost,image,category,description,stock_status,variants,product_id\nSKU-001,Suporte ajustável para telemóvel,8.50,assets/products/suporte-telemovel.svg,Tecnologia,Produto de demonstração,por_confirmar,Preto|Branco,1\n","text/csv;charset=utf-8"));
+$("agent-demo").addEventListener("click",()=>{ $("agent-source").value="Fornecedor exemplo";$("agent-currency").value="EUR";$("agent-markup").value="35";const demo="sku,name,supplier_cost,image,category,description,stock_status,variants,product_id\nSKU-001,Suporte ajustável para telemóvel,8.50,assets/products/suporte-telemovel.svg,Tecnologia,Suporte ajustável para telemóvel,disponivel,Preto|Branco,1\nSKU-002,Organizador de secretária,9.20,assets/products/organizador-secretaria.svg,Escritório,Organizador compacto,por_confirmar,\nSKU-003,Garrafa reutilizável,7.10,assets/products/garrafa.svg,Lifestyle,Garrafa de demonstração,indisponivel,Azul,5\n";$("agent-file").value="";run(demo);});
+function run(text){try{sourceRows=parseCsv(text);analysis=analyze(sourceRows);render();}catch(e){analysis=null;$("agent-status").textContent=e.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;}}
+$("agent-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){$("agent-status").textContent="O ficheiro excede o limite de 2 MB.";e.target.value="";return;}$("agent-source").value=$("agent-source").value||file.name.replace(/\.csv$/i,"");run(await file.text());e.target.value="";});
+$("agent-export").addEventListener("click",()=>{if(!analysis)return;download("noskcaj-relatorio-agente.json",JSON.stringify({mode:"review-only",...analysis},null,2),"application/json");});
+$("agent-approve").addEventListener("click",async()=>{
+ if(!analysis)return;const ready=analysis.items.filter(x=>x.canApply);if(!ready.length)return;
+ const sb=window.noskcajSupabase;if(!sb){$("agent-status").textContent="Supabase não está disponível.";return;}
+ const button=$("agent-approve");button.disabled=true;
+ try{
+  const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError||!session)throw new Error("Inicia sessão numa conta autorizada.");
+  const {data:role,error:roleError}=await sb.rpc("current_user_role");if(roleError||role!=="admin")throw new Error("É necessário o papel admin autorizado.");
+  const mapped=ready.map(x=>({...x.candidate,id:String(x.productId)}));
+  if(!confirm("Enviar "+mapped.length+" atualização(ões) de produtos existentes para o catálogo de demonstração? Produtos novos e linhas com erros não serão enviados."))return;
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLIC_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({products:mapped})});
+  const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Falha ao atualizar catálogo.");
+  const map=getMap();ready.forEach(x=>{map[norm(x.sku)]=x.productId;});localStorage.setItem(KEY,JSON.stringify(map));
+  $("agent-status").textContent="Aprovação concluída: "+result.saved+" produto(s) atualizado(s) na base de dados. Este processo não confirma stock real nem contacta o fornecedor.";
+ }catch(e){$("agent-status").textContent=e.message||"Não foi possível aplicar as alterações.";}
+ finally{button.disabled=!analysis?.items.some(x=>x.canApply);}
+});
+})();
