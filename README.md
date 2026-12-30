@@ -119,3 +119,8 @@ A área pessoal inclui um histórico opcional das ações básicas na loja (visi
 ## Painel administrativo de demonstração
 
 Foi criada a página `painel-admin.html` como ponto de entrada separado para as ferramentas administrativas. Apresenta atalhos para o editor de catálogo, gestão de encomendas de teste, loja pública e plano de autenticação. Os indicadores leem o catálogo publicado e os diretórios/encomendas guardados localmente neste navegador; não representam vendas, clientes nem stock em tempo real. O painel não tem autenticação e não protege as páginas ligadas. Não guardar dados reais ou credenciais nestas ferramentas.
+
+
+## Relatórios de demonstração
+
+A página `relatorios-demo.html` resume apenas encomendas marcadas como demonstração no armazenamento local do navegador: quantidade de pedidos, total e média ilustrativos, estados, produtos incluídos e margem simulada a partir dos custos registados. Não é um relatório contabilístico, não representa faturação ou lucro real e não deve ser usado para decisões comerciais. O painel administrativo inclui um atalho para esta página.
