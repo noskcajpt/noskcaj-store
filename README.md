@@ -8,15 +8,16 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Pesquisa e filtro por categoria.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
-- Editor local em `admin-catalogo.html` para editar, importar e exportar o catálogo; alterações só chegam ao site após substituir `js/products.js` no GitHub.
+- Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
 - Seletor de mercado com moedas ilustrativas.
 
 ## Utilização do editor de catálogo
 1. Abre `admin-catalogo.html`.
 2. Edita, adiciona, elimina ou importa produtos.
-3. Guarda o rascunho neste dispositivo ou exporta `products.js`.
-4. Substitui `js/products.js` no GitHub pelo ficheiro exportado.
-5. Confirma a loja e as páginas de produto.
+3. Confirma a miniatura da imagem e guarda o rascunho neste dispositivo ou exporta `products.js`.
+4. Usa **Restaurar catálogo publicado** para descartar o rascunho local e recuperar a versão atualmente publicada.
+5. Substitui `js/products.js` no GitHub pelo ficheiro exportado.
+6. Confirma a loja e as páginas de produto.
 
 O editor não tem autenticação nem publica alterações automaticamente. Não introduzas dados pessoais, palavras-passe ou dados de clientes.
 
