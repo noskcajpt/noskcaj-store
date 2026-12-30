@@ -17,6 +17,7 @@
       setText("monitor-total-runs", (data.recent_runs || []).length ? "Ver histórico abaixo" : "0");
       setText("monitor-products", run ? run.products_checked : "—");
       setText("monitor-alerts", run ? (Number(run.stock_unconfirmed) + Number(run.missing_images) + Number(run.zero_prices)) : "—");
+      setText("monitor-open-suggestions", data.open_suggestions_count ?? 0);
       setText("monitor-status", data.message || "Estado atualizado.");
       const tbody = $("monitor-history");
       if (tbody) {
@@ -32,6 +33,27 @@
           const tr = document.createElement("tr"); const td = document.createElement("td");
           td.colSpan = 6; td.textContent = "Ainda não existem execuções guardadas.";
           tr.appendChild(td); tbody.appendChild(tr);
+        }
+      }
+      const suggestionsBody = $("monitor-suggestions");
+      if (suggestionsBody) {
+        suggestionsBody.replaceChildren();
+        (data.open_suggestions || []).forEach((item) => {
+          const tr = document.createElement("tr");
+          [item.product_name, item.issue_code, item.message, date(item.last_seen_at)].forEach((value) => {
+            const td = document.createElement("td");
+            td.textContent = String(value ?? "—");
+            tr.appendChild(td);
+          });
+          suggestionsBody.appendChild(tr);
+        });
+        if (!suggestionsBody.children.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 4;
+          td.textContent = "Sem sugestões pendentes. O agente não encontrou estes problemas na última análise.";
+          tr.appendChild(td);
+          suggestionsBody.appendChild(tr);
         }
       }
     } catch (error) {
