@@ -81,3 +81,22 @@ Para parar:
 - Ainda não existem feeds/API de fornecedores ligados. Sem uma fonte oficial, não é possível saber se o preço ou stock externo mudou.
 - O agente não toma decisões comerciais nem executa transações. Qualquer futura alteração de catálogo fica sujeita a validação e aprovação.
 - Não foram executados testes finais, conforme pedido; estes ficam para a fase final do site.
+
+
+## Adaptadores de feeds JSON (importação manual)
+
+A página do agente também aceita ficheiros JSON locais até 2 MB. O adaptador identifica:
+
+- JSON genérico com uma lista em `products`, `items`, `data` ou `results`;
+- estrutura Shopify-like, incluindo uma linha por variante;
+- estrutura WooCommerce-like, incluindo o estado de stock indicado no feed.
+
+Mapeamento normalizado:
+- SKU: `sku` / `variant_sku`;
+- nome: `title` / `name`;
+- custo: apenas `supplier_cost`, `wholesale_price` ou `cost`;
+- imagem: URL/caminho de imagem disponível;
+- disponibilidade: `stock_status`, `availability` ou quantidade indicada;
+- categoria, descrição e variantes quando existirem.
+
+**Não** interpreta `price` nem `regular_price` como custo de fornecedor. Se o feed não fornecer um custo próprio, a linha fica inválida para evitar confundir preço público com custo de aquisição. O adaptador apenas lê o ficheiro local: não faz pedidos HTTP, não autentica em fornecedores e não sincroniza automaticamente.
