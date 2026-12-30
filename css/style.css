@@ -444,3 +444,24 @@ footer a:hover{color:#c8b3e8}
 .favorites-filter[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
 @media(max-width:760px){.favorite-toggle{top:7px;right:7px;width:34px;height:34px}.shop-filter-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.shop-filter-actions button{width:100%}}
 @media(max-width:420px){.shop-filter-actions{grid-template-columns:1fr}}
+
+/* Princípios de UX: carregamento real, filtros progressivos e feedback */
+.advanced-filter{grid-column:span 2;align-self:start;border:1px solid var(--line);background:#fff;border-radius:3px;padding:10px 12px}
+.advanced-filter summary{font:600 11px Manrope,sans-serif;color:var(--purple);cursor:pointer;list-style:none}
+.advanced-filter summary::-webkit-details-marker{display:none}
+.advanced-filter summary:after{content:"＋";float:right}
+.advanced-filter[open] summary:after{content:"−"}
+.price-range-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.product-card-image{background:linear-gradient(100deg,#eee9f4 20%,#f8f6fa 38%,#eee9f4 56%);background-size:220% 100%}
+.product-card-image.is-loading{animation:product-skeleton 1.15s ease-in-out infinite}
+.product-card-image.is-slow{animation:none;opacity:.65}
+.product-card-image.is-error{visibility:hidden}
+.product-image-link{position:relative}
+.product-image-link:has(.is-slow):after{content:"A imagem está a demorar. Podes continuar.";position:absolute;inset:auto 8px 8px;padding:7px;background:#fff;color:var(--muted);font-size:9px;text-align:center;border-radius:3px}
+.product-image-link:has(.is-error):after{content:"Imagem indisponível";position:absolute;inset:auto 8px 8px;padding:7px;background:#fff;color:var(--muted);font-size:9px;text-align:center;border-radius:3px}
+@keyframes product-skeleton{to{background-position-x:-220%}}
+.admin-validation{min-height:18px;margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.admin-validation.is-invalid{color:#a23a4b}
+.admin-validation.is-valid{color:#426d4e}
+@media(max-width:760px){.advanced-filter{grid-column:1/-1}.price-range-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.price-range-fields{grid-template-columns:1fr}}
