@@ -285,3 +285,7 @@ A verificação automática em GitHub Actions está configurada para execução 
 
 - A página do agente inclui agora um painel de estado e histórico recente. A função Edge expõe apenas métricas agregadas para leitura pública, sem dados de clientes nem segredos.
 - A consulta ao cron confirma que ainda não existe o job `noskcaj-supplier-agent-15m`; a ativação aguarda a criação do segredo privado no Dashboard e no Vault, conforme o guia.
+
+
+- A versão 3 do worker cria uma fila de revisão em `public.supplier_agent_suggestions`: stock por confirmar, imagem em falta e preço inválido. As sugestões desaparecem da fila aberta quando a próxima análise já não deteta o problema; nenhuma alteração é aplicada ao catálogo.
+- Migração da fila: `supabase/migrations/20261230_supplier_agent_review_queue.sql`. A página `agente-fornecedores.html` mostra estas recomendações juntamente com o histórico.
