@@ -41,6 +41,7 @@
 <button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
+<section class="supplier-overview" aria-label="Resumo de fornecedores"><div><strong id="supplier-total">0</strong><span>Produtos no catálogo</span></div><div><strong id="supplier-confirmed">0</strong><span>Disponibilidade indicada como confirmada</span></div><div><strong id="supplier-pending">0</strong><span>Por validar</span></div><div><strong id="supplier-paused">0</strong><span>Indisponíveis ou pausados</span></div></section>
 <div class="admin-layout">
 <section class="admin-list-panel">
 <div class="admin-panel-head"><h2>Produtos</h2><button type="button" class="admin-primary" id="new-product">+ Novo produto</button></div>
@@ -130,7 +131,13 @@ function updateImagePreview(){
  img.onerror=()=>{window.clearTimeout(imagePreviewTimer);img.hidden=true;status.textContent="Não foi possível carregar esta imagem. Confirma o caminho e o nome do ficheiro.";};
  status.textContent="A carregar pré-visualização…";imagePreviewTimer=window.setTimeout(()=>{if(!img.complete)status.textContent="A imagem está a demorar mais do que 5 segundos. Confirma o caminho se continuar sem aparecer.";},5000);img.src=value;
 }
-function updateCount(){$("product-count").textContent=products.length+" produto(s)";}
+function updateCount(){
+ $("product-count").textContent=products.length+" produto(s)";
+ $("supplier-total").textContent=products.length;
+ $("supplier-confirmed").textContent=products.filter(p=>p.supplierStock==="disponivel"&&p.supplierName&&p.supplierSku&&p.supplierUrl).length;
+ $("supplier-pending").textContent=products.filter(p=>(p.supplierStock||"por_confirmar")==="por_confirmar"||!p.supplierName||!p.supplierSku||!p.supplierUrl).length;
+ $("supplier-paused").textContent=products.filter(p=>["indisponivel","pausado"].includes(p.supplierStock)).length;
+}
 function renderList(){
  const q=window.normalizeStoreSearch?window.normalizeStoreSearch($("admin-search").value):$("admin-search").value.trim().toLowerCase();
  list.replaceChildren();
