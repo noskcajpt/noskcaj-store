@@ -71,6 +71,11 @@
       "Lifestyle":["Dimensões e materiais","Detalhes de fabrico e composição por confirmar."]
     };
     const notes = categoryNotes[product.category] || ["Especificações","Detalhes técnicos e materiais por confirmar."];
+    const stockLabels={por_confirmar:"Por confirmar",disponivel:"Disponibilidade indicada como confirmada manualmente",indisponivel:"Indisponível",pausado:"Temporariamente pausado"};
+    const supplierInfo=(product.supplierName?product.supplierName+" · ":"")+"Estado: "+(stockLabels[product.supplierStock]||"Por confirmar")+".";
+    const deliveryInfo=Number.isInteger(product.deliveryMinDays)&&Number.isInteger(product.deliveryMaxDays)?"Prazo indicado: "+product.deliveryMinDays+"–"+product.deliveryMaxDays+" dias (a validar).":"Prazo de entrega por confirmar.";
+    const supplierCostInfo=Number.isFinite(Number(product.supplierCost))&&product.supplierCost!==null?"Custo de aquisição interno: "+window.money(product.supplierCost)+".":"Custo de aquisição por confirmar.";
+    const variantInfo=Array.isArray(product.variants)&&product.variants.length?"Variantes indicadas: "+product.variants.join(", ")+".":"Variantes por confirmar.";
     root.innerHTML = `
       <section class="product-detail">
         <div class="product-gallery">
@@ -100,7 +105,7 @@
           <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
         </div>
       </section>
-      <details class="product-info-accordion" open><summary>Envios e disponibilidade</summary><p>Fornecedor, stock, portes e prazos ainda por confirmar. Não existem entregas ativas.</p></details><details class="product-info-accordion"><summary>Especificações</summary><p>As características técnicas serão preenchidas após validação de um fornecedor.</p></details><details class="product-info-accordion"><summary>Garantia e devoluções</summary><p>As condições legais e comerciais ainda não estão definidas. Esta página é apenas uma demonstração.</p></details>
+      <details class="product-info-accordion" open><summary>Envios e disponibilidade</summary><p id="supplier-availability">${safe(supplierInfo)} ${safe(deliveryInfo)} ${safe(variantInfo)} Não existem entregas ativas nesta demonstração.</p></details><details class="product-info-accordion"><summary>Especificações</summary><p>${safe(supplierCostInfo)} As características técnicas serão preenchidas após validação documental do fornecedor.</p></details><details class="product-info-accordion"><summary>Garantia e devoluções</summary><p>As condições legais e comerciais ainda não estão definidas. Esta página é apenas uma demonstração.</p></details>
       <section class="spec-section">
         <div class="section-head"><div><p class="eyebrow">INFORMAÇÃO DO PRODUTO</p><h2>Características</h2></div></div>
         <div class="spec-grid">
