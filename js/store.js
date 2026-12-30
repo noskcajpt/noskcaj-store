@@ -13,10 +13,10 @@ function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({
 window.money=value=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(value)||0);
 window.getCart=function(){
  try{const data=JSON.parse(getStorage(CART_KEY,"[]"));if(!Array.isArray(data))return [];
- const map=new Map();data.forEach(item=>{const id=Number(item&&item.id),qty=Number(item&&item.qty);
+ const map=new Map();data.forEach(item=>{const id=Number(item&&item.id),qty=Number(item&&item.qty),variant=String(item&&item.variant||"").slice(0,100);
  if(!Number.isInteger(id)||!products.some(p=>p.id===id)||!Number.isInteger(qty)||qty<1)return;
- map.set(id,Math.min(MAX_QTY,(map.get(id)||0)+qty));});
- return Array.from(map,([id,qty])=>({id,qty}));}catch(e){return [];}
+ const key=id+"::"+variant,old=map.get(key);map.set(key,{id,qty:Math.min(MAX_QTY,((old&&old.qty)||0)+qty),variant});});
+ return Array.from(map.values());}catch(e){return [];}
 };
 window.updateCount=function(){const el=document.getElementById("cart-count");if(el)el.textContent=String(window.getCart().reduce((n,x)=>n+x.qty,0));};const FAVORITES_KEY="noskcaj-favorites-v1";
 window.getFavorites=function(){
@@ -44,18 +44,19 @@ window.toggleFavorite=function(id){
 };
 
 window.saveCart=function(cart){
- const map=new Map();(Array.isArray(cart)?cart:[]).forEach(item=>{const id=Number(item&&item.id),qty=Number(item&&item.qty);
+ const map=new Map();(Array.isArray(cart)?cart:[]).forEach(item=>{const id=Number(item&&item.id),qty=Number(item&&item.qty),variant=String(item&&item.variant||"").slice(0,100);
  if(!Number.isInteger(id)||!products.some(p=>p.id===id)||!Number.isInteger(qty)||qty<1)return;
- map.set(id,Math.min(MAX_QTY,(map.get(id)||0)+qty));});
- const clean=Array.from(map,([id,qty])=>({id,qty}));setStorage(CART_KEY,JSON.stringify(clean));window.updateCount();
+ const key=id+"::"+variant,old=map.get(key);map.set(key,{id,qty:Math.min(MAX_QTY,((old&&old.qty)||0)+qty),variant});});
+ const clean=Array.from(map.values());setStorage(CART_KEY,JSON.stringify(clean));window.updateCount();
  document.dispatchEvent(new CustomEvent("noskcaj:cart-updated",{detail:{cart:clean}}));return clean;
 };
-window.addToCart=function(id,quantity=1){
+window.addToCart=function(id,quantity=1,variant=""){
  const p=products.find(x=>x.id===Number(id));if(!p)return false;
  const requested=Number(quantity);
  if(!Number.isInteger(requested)||requested<1)return false;
- const amount=Math.min(MAX_QTY,requested),cart=window.getCart(),item=cart.find(x=>x.id===p.id);
- if(item)item.qty=Math.min(MAX_QTY,item.qty+amount);else cart.push({id:p.id,qty:amount});
+ const selectedVariant=String(variant||"").trim().slice(0,100);if(selectedVariant&&!(Array.isArray(p.variants)&&p.variants.includes(selectedVariant)))return false;
+ const amount=Math.min(MAX_QTY,requested),cart=window.getCart(),item=cart.find(x=>x.id===p.id&&String(x.variant||"")===selectedVariant);
+ if(item)item.qty=Math.min(MAX_QTY,item.qty+amount);else cart.push({id:p.id,qty:amount,variant:selectedVariant});
  window.saveCart(cart);
  let toast=document.getElementById("store-feedback");if(!toast){toast=document.createElement("div");toast.id="store-feedback";toast.className="store-feedback";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}
  toast.textContent=amount===1?"Adicionado ao carrinho.":amount+" unidades adicionadas ao carrinho.";
@@ -135,7 +136,7 @@ function openCartDrawer(){
  let drawer=document.querySelector(".cart-drawer-backdrop");
  if(!drawer){drawer=document.createElement("div");drawer.className="cart-drawer-backdrop";drawer.innerHTML='<aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="Carrinho de demonstração"><div class="cart-drawer-head"><div><small>A TUA SELEÇÃO</small><h2>Carrinho</h2></div><button type="button" class="cart-drawer-close" aria-label="Fechar carrinho">×</button></div><div class="cart-drawer-items"></div><div class="cart-drawer-foot"><div class="cart-drawer-total"><span>Total ilustrativo</span><strong>0,00 €</strong></div><a class="cart-drawer-checkout" href="checkout.html">Ver preparação da compra ↗</a><a class="cart-drawer-continue" href="carrinho.html">Abrir página do carrinho</a><p>Pré-visualização: não são aceites encomendas nem pagamentos.</p></div></aside>';document.body.append(drawer);
   drawer.addEventListener("click",e=>{if(e.target===drawer||e.target.closest(".cart-drawer-close"))closeCartDrawer();});
-  drawer.querySelector(".cart-drawer-items").addEventListener("click",e=>{const b=e.target.closest("[data-drawer-action]");if(!b)return;const id=Number(b.dataset.id),act=b.dataset.drawerAction;let cart=window.getCart(),item=cart.find(x=>x.id===id);if(!item)return;if(act==="plus")item.qty=Math.min(99,item.qty+1);if(act==="minus")item.qty-=1;if(item.qty<1)cart=cart.filter(x=>x.id!==id);window.saveCart(cart);});
+  drawer.querySelector(".cart-drawer-items").addEventListener("click",e=>{const b=e.target.closest("[data-drawer-action]");if(!b)return;const id=Number(b.dataset.id),act=b.dataset.drawerAction,variant=decodeURIComponent(b.dataset.variant||"");let cart=window.getCart(),item=cart.find(x=>x.id===id&&String(x.variant||"")===variant);if(!item)return;if(act==="plus")item.qty=Math.min(99,item.qty+1);if(act==="minus")item.qty-=1;if(item.qty<1)cart=cart.filter(x=>!(x.id===id&&String(x.variant||"")===variant));window.saveCart(cart);});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCartDrawer();});
  }
  renderCartDrawer();drawer.classList.add("is-open");document.body.classList.add("drawer-open");const close=drawer.querySelector(".cart-drawer-close");if(close)close.focus();
@@ -143,7 +144,7 @@ function openCartDrawer(){
 function closeCartDrawer(){const d=document.querySelector(".cart-drawer-backdrop");if(d)d.classList.remove("is-open");document.body.classList.remove("drawer-open");}
 function renderCartDrawer(){
  const drawer=document.querySelector(".cart-drawer-backdrop");if(!drawer)return;const list=drawer.querySelector(".cart-drawer-items");list.replaceChildren();let total=0,units=0;
- window.getCart().forEach(item=>{const p=products.find(x=>x.id===item.id);if(!p)return;total+=p.price*item.qty;units+=item.qty;const row=document.createElement("article");row.className="cart-drawer-item";const img=document.createElement("img");img.src=p.image;img.alt="";const info=document.createElement("div");const name=document.createElement("strong");name.textContent=p.name;const price=document.createElement("small");price.textContent=window.money(p.price*item.qty);const controls=document.createElement("div");controls.className="cart-drawer-qty";[["−","minus"],[String(item.qty),"count"],["+","plus"]].forEach(([label,action])=>{const el=document.createElement(action==="count"?"span":"button");el.textContent=label;if(action!=="count"){el.type="button";el.dataset.drawerAction=action;el.dataset.id=p.id;}controls.append(el);});info.append(name,price,controls);row.append(img,info);list.append(row);});
+ window.getCart().forEach(item=>{const p=products.find(x=>x.id===item.id);if(!p)return;total+=p.price*item.qty;units+=item.qty;const row=document.createElement("article");row.className="cart-drawer-item";const img=document.createElement("img");img.src=p.image;img.alt="";const info=document.createElement("div");const name=document.createElement("strong");name.textContent=p.name;const price=document.createElement("small");price.textContent=window.money(p.price*item.qty);const controls=document.createElement("div");controls.className="cart-drawer-qty";[["−","minus"],[String(item.qty),"count"],["+","plus"]].forEach(([label,action])=>{const el=document.createElement(action==="count"?"span":"button");el.textContent=label;if(action!=="count"){el.type="button";el.dataset.drawerAction=action;el.dataset.id=p.id;el.dataset.variant=encodeURIComponent(item.variant||"");}controls.append(el);});info.append(name,price,controls);row.append(img,info);list.append(row);});
  if(!units){const empty=document.createElement("p");empty.className="cart-drawer-empty";empty.textContent="Ainda não adicionaste produtos.";list.append(empty);}
  drawer.querySelector(".cart-drawer-total strong").textContent=window.money(total);drawer.querySelector(".cart-drawer-head small").textContent=units+" unidade(s) selecionada(s)";
 }
