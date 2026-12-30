@@ -4,7 +4,7 @@ const products=window.NOSKCAJ_PRODUCTS||[],country=document.getElementById("coun
 const CART_KEY="noskcaj-cart",COUNTRY_KEY="noskcaj-country",MAX_QTY=99;
 function getStorage(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
 function setStorage(key,value){try{localStorage.setItem(key,value);return true;}catch(e){return false;}}
-function normalizeSearch(value){return String(value==null?"":value).toLowerCase().trim().replace(/\s+/g," ");}
+function normalizeSearch(value){return String(value==null?"":value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");}
 window.normalizeStoreSearch=normalizeSearch;
 function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 window.money=value=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(value)||0);
