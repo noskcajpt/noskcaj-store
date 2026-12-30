@@ -277,3 +277,10 @@ footer a:hover{color:#c8b3e8}
  .steps-grid h3{margin:12px 0 7px}
  .steps-grid p{min-height:0}
 }
+
+/* Carrinho — acessibilidade e controlos */
+.cart-item .cart-thumb{display:block}.cart-item .cart-thumb img{display:block}
+.quantity-control button:disabled{opacity:.35;cursor:not-allowed}
+.quantity-control button:focus-visible,.remove-item:focus-visible,.clear-cart:focus-visible{outline:2px solid var(--purple-light);outline-offset:3px}
+.cart-item-end{min-width:76px}.cart-summary .checkout-disabled{opacity:.72}.cart-rows{display:block}
+@media(max-width:480px){.cart-item{grid-template-columns:66px minmax(0,1fr) auto;gap:9px;padding:13px 9px}.cart-thumb{height:66px}.cart-item-end{min-width:58px;gap:14px}.cart-item-end strong{font-size:10px}.quantity-control button{width:29px;height:29px}}
