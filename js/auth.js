@@ -4,7 +4,7 @@ const sb=window.noskcajSupabase;
 const $=id=>document.getElementById(id);
 if(!sb)return;
 const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
-const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites");
+const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites"),resetRequest=$("auth-reset-request"),recovery=$("auth-recovery"),recoveryForm=$("auth-recovery-form");
 let syncing=false;
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
 function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
@@ -26,7 +26,11 @@ async function loadAccount(user){
  syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
  say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
 }
-async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user)await loadAccount(user);else{signed.hidden=true;formWrap.hidden=false;}}
+async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user){recovery.hidden=true;await loadAccount(user);}else{signed.hidden=true;formWrap.hidden=false;}}
+$("auth-forgot-toggle").addEventListener("click",()=>{resetRequest.hidden=!resetRequest.hidden;if(!resetRequest.hidden){$("auth-reset-email").value=email.value.trim();$("auth-reset-email").focus();}});
+$("auth-reset-cancel").addEventListener("click",()=>{resetRequest.hidden=true;});
+resetRequest.addEventListener("submit",async e=>{e.preventDefault();const mail=$("auth-reset-email").value.trim();const button=resetRequest.querySelector("button[type=submit]");button.disabled=true;say("A processar pedido de recuperação…");try{const {error}=await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.origin+location.pathname});if(error)throw error;say("Se existir uma conta associada a esse email, será enviada uma ligação de recuperação.");resetRequest.hidden=true;}catch(err){say(err.message||"Não foi possível pedir a recuperação.",true);}finally{button.disabled=false;}});
+recoveryForm.addEventListener("submit",async e=>{e.preventDefault();const pass=$("auth-new-password").value,confirmPass=$("auth-confirm-password").value;if(pass.length<8){$("auth-recovery-status").textContent="A palavra-passe deve ter pelo menos 8 caracteres.";return;}if(pass!==confirmPass){$("auth-recovery-status").textContent="As palavras-passe não coincidem.";return;}const button=recoveryForm.querySelector("button[type=submit]");button.disabled=true;$("auth-recovery-status").textContent="A atualizar…";try{const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;recoveryForm.reset();recovery.hidden=true;say("Palavra-passe atualizada. A tua sessão está ativa.");await refresh();}catch(err){$("auth-recovery-status").textContent=err.message||"Não foi possível atualizar a palavra-passe.";}finally{button.disabled=false;}});
 form.addEventListener("submit",async e=>{
  e.preventDefault();const mode=document.querySelector('input[name="auth-mode"]:checked')?.value||"signin";
  const mail=email.value.trim(),pass=password.value,display=(name.value||"").trim();
@@ -84,6 +88,6 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
  if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
  if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
 });
-sb.auth.onAuthStateChange((_event,session)=>{if(session?.user)loadAccount(session.user);else{signed.hidden=true;formWrap.hidden=false;}});
+sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
 refresh();
 })();
