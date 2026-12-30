@@ -14,7 +14,9 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Feedback imediato no carrinho e nos favoritos; ordenação e destino com valores predefinidos.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
-- Ficha de fornecedor por produto: nome, SKU, custo e portes internos, disponibilidade manual, prazos, variantes e URL de origem; os campos começam por confirmar e não sincronizam stock automaticamente.\n- Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, tracking fictício e cálculo de margem estimada.\n- Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
+- Ficha de fornecedor por produto: nome, SKU, custo e portes internos, disponibilidade manual, prazos, variantes e URL de origem; os campos começam por confirmar e não sincronizam stock automaticamente.
+- Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, tracking fictício e cálculo de margem estimada.
+- Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
 - Seletor de destino (Portugal, Brasil e Angola), guardado neste dispositivo; os preços permanecem em euros.
 
 ## Utilização do editor de catálogo
@@ -27,7 +29,13 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 
 O editor não tem autenticação nem publica alterações automaticamente. Não introduzas dados pessoais, palavras-passe ou dados de clientes.
 
-## Dados de fornecedor\n- A ficha de cada produto guarda apenas dados introduzidos manualmente no catálogo.\n- O estado de disponibilidade não é uma ligação em tempo real: deve ser verificado junto do fornecedor antes de qualquer operação.\n- Custos e prazos são estimativas internas; os custos de aquisição e portes ficam apenas no editor local e não são apresentados na ficha pública do produto.\n- Não existe sincronização automática, criação de pedidos ao fornecedor nem tracking real.\n\n## Antes de vender
+## Dados de fornecedor
+- A ficha de cada produto guarda apenas dados introduzidos manualmente no catálogo.
+- O estado de disponibilidade não é uma ligação em tempo real: deve ser verificado junto do fornecedor antes de qualquer operação.
+- Custos e prazos são estimativas internas; os custos de aquisição e portes ficam apenas no editor local e não são apresentados na ficha pública do produto.
+- Não existe sincronização automática, criação de pedidos ao fornecedor nem tracking real.
+
+## Antes de vender
 - Confirmar fornecedores, qualidade, stock e entregas em cada país.
 - Substituir preços e câmbios ilustrativos por preços reais.
 - Configurar pagamentos legalmente disponíveis e adequados à empresa/responsável.
