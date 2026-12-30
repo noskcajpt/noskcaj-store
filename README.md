@@ -296,3 +296,8 @@ A verificação automática em GitHub Actions está configurada para execução 
 - O agente permite guardar até 20 snapshots CSV no navegador e comparar versões do mesmo fornecedor/moeda por SKU, nome, custo, disponibilidade, imagem, categoria e variantes.
 - Deteta produtos adicionados/removidos no ficheiro e alterações de campos; permite exportar as diferenças em JSON.
 - É uma ferramenta manual de demonstração. Não consulta URLs ou APIs, não guarda snapshots na cloud e não publica alterações no catálogo.
+
+
+### Importação de feeds JSON no agente
+
+A página `agente-fornecedores.html` aceita também ficheiros JSON locais e normaliza formatos genéricos, Shopify-like (com variantes) e WooCommerce-like. O adaptador nunca trata o preço de venda do feed como custo do fornecedor: exige `supplier_cost`, `wholesale_price` ou `cost`. A importação é local e manual; não consulta URLs, não usa credenciais e não publica por si só alterações. Ver `docs/agente-24-7.md`.
