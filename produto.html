@@ -50,6 +50,7 @@
       document.getElementById("related-section").hidden = true;
       return;
     }
+    if(window.recordProductView)window.recordProductView(product.id);
     document.title = product.name + " — NOSKCAJ";
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) metaDescription.content = product.name + " — ficha de catálogo demonstrativa NOSKCAJ. Disponibilidade e características por confirmar.";
@@ -126,6 +127,8 @@
       document.getElementById("related-products").innerHTML = suggestions.map(item => window.card(item)).join("");
       if(window.watchProductImages)window.watchProductImages(document.getElementById("related-products"));
     }
+    const recentItems=(window.getRecentlyViewed?window.getRecentlyViewed():[]).filter(viewedId=>viewedId!==product.id).map(viewedId=>products.find(item=>item.id===viewedId)).filter(Boolean).slice(0,3);
+    if(recentItems.length){const section=document.createElement("section");section.className="recently-viewed";section.innerHTML='<div class="section-head"><div><p class="eyebrow">A TUA HISTÓRIA</p><h2>Vistos recentemente</h2></div><a class="text-link" href="loja.html">Ver toda a loja →</a></div><div class="product-grid" id="product-recently-viewed"></div>';document.querySelector(".product-page").append(section);const recentRoot=section.querySelector("#product-recently-viewed");recentRoot.innerHTML=recentItems.map(item=>window.card(item)).join("");if(window.watchProductImages)window.watchProductImages(recentRoot);}
   })();
   </script>
 </body>
