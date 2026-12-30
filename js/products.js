@@ -1,0 +1,17 @@
+window.NOSKCAJ_PRODUCTS=[
+{id:1,name:"Suporte ajustável para telemóvel",category:"Tecnologia",price:12.90,icon:"▣",description:"Um suporte compacto e ajustável para manter o telemóvel numa posição confortável. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:2,name:"Organizador de secretária",category:"Escritório",price:16.90,icon:"▤",description:"Ajuda a manter pequenos acessórios organizados no espaço de trabalho. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:3,name:"Bolsa multiusos",category:"Acessórios",price:14.90,icon:"◩",description:"Uma bolsa versátil para guardar essenciais do dia a dia. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:4,name:"Luz LED ambiente",category:"Casa",price:19.90,icon:"◉",description:"Iluminação decorativa para criar ambiente em diferentes espaços. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:5,name:"Garrafa reutilizável",category:"Lifestyle",price:13.50,icon:"♢",description:"Garrafa reutilizável para acompanhar rotinas diárias. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:6,name:"Organizador de cabos",category:"Tecnologia",price:7.90,icon:"⌁",description:"Pequeno acessório para ajudar a organizar cabos. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:7,name:"Carteira minimalista",category:"Acessórios",price:17.90,icon:"▰",description:"Carteira de linhas simples para transportar cartões e notas. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:8,name:"Suporte para portátil",category:"Escritório",price:24.90,icon:"⌑",description:"Suporte de secretária para portátil. Verificar compatibilidade e estabilidade antes de selecionar fornecedor."},
+{id:9,name:"Bolsa de viagem",category:"Lifestyle",price:21.90,icon:"▱",description:"Bolsa para organizar pequenos objetos durante viagens. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:10,name:"Caixa organizadora",category:"Casa",price:11.90,icon:"▣",description:"Solução simples para arrumação doméstica. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:11,name:"Suporte magnético de secretária",category:"Tecnologia",price:15.90,icon:"⊙",description:"Acessório de apoio para dispositivos compatíveis. Compatibilidade a confirmar."},
+{id:12,name:"Estojo de acessórios",category:"Acessórios",price:10.90,icon:"▰",description:"Estojo compacto para pequenos acessórios. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:13,name:"Tapete de secretária",category:"Escritório",price:18.90,icon:"▱",description:"Superfície para organizar e proteger a área de trabalho. Produto demonstrativo; fornecedor e disponibilidade por confirmar."},
+{id:14,name:"Gancho adesivo multiusos",category:"Casa",price:8.50,icon:"⌒",description:"Acessório de organização para superfícies compatíveis. Confirmar capacidade e instruções do fornecedor."},
+{id:15,name:"Bolsa para acessórios tecnológicos",category:"Tecnologia",price:20.90,icon:"◫",description:"Bolsa para transportar pequenos acessórios tecnológicos. Produto demonstrativo; fornecedor e disponibilidade por confirmar."}
+];
