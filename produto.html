@@ -44,13 +44,14 @@
     const products = window.NOSKCAJ_PRODUCTS || [];
     const product = products.find(item => item.id === id);
     const root = document.getElementById("detail");
-
     if (!product) {
       root.innerHTML = '<div class="product-not-found"><p class="eyebrow">NOSKCAJ COLLECTION</p><h1>Produto não encontrado</h1><p>Este produto pode já não estar disponível no catálogo de demonstração.</p><a class="primary-link" href="loja.html">Explorar a loja</a></div>';
+      document.getElementById("related-section").hidden = true;
       return;
     }
-
     document.title = product.name + " — NOSKCAJ";
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) metaDescription.content = product.name + " — ficha de catálogo demonstrativa NOSKCAJ. Disponibilidade e características por confirmar.";
     const safe = value => String(value).replace(/[&<>"']/g, char => ({
       "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
     }[char]));
@@ -58,11 +59,27 @@
     const category = safe(product.category);
     const description = safe(product.description);
     const price = window.money(product.price);
-
+    const image = safe(product.image);
+    const categoryNotes = {
+      "Tecnologia":["Compatibilidade","Modelo e dispositivos suportados por confirmar."],
+      "Escritório":["Dimensões","Medidas, materiais e compatibilidade por confirmar."],
+      "Acessórios":["Materiais","Composição, dimensões e cores por confirmar."],
+      "Casa":["Materiais e utilização","Instruções, medidas e materiais por confirmar."],
+      "Lifestyle":["Dimensões e materiais","Detalhes de fabrico e composição por confirmar."]
+    };
+    const notes = categoryNotes[product.category] || ["Especificações","Detalhes técnicos e materiais por confirmar."];
     root.innerHTML = `
       <section class="product-detail">
-        <div class="detail-art" role="img" aria-label="Representação ilustrativa de ${name}">
-          <img src="${safe(product.image)}" alt="Ilustração de ${name}" loading="eager"><small>ILUSTRAÇÃO DE CATÁLOGO</small>
+        <div class="product-gallery">
+          <div class="detail-art" role="group" aria-label="Galeria demonstrativa do produto">
+            <img id="product-main-image" src="${image}" alt="Ilustração de catálogo de ${name}" loading="eager">
+            <small>ILUSTRAÇÃO — NÃO É FOTOGRAFIA REAL</small>
+          </div>
+          <div class="gallery-thumbs">
+            <button class="gallery-thumb is-active" type="button" aria-label="Ver ilustração do produto" aria-pressed="true"><img src="${image}" alt=""></button>
+            <span class="gallery-caption">1 ilustração disponível</span>
+          </div>
+          <p class="gallery-disclaimer">As fotografias reais e imagens adicionais serão adicionadas depois da escolha e validação do fornecedor.</p>
         </div>
         <div class="detail-copy">
           <p class="eyebrow">NOSKCAJ SELECT · ${category}</p>
@@ -70,20 +87,30 @@
           <p class="detail-price">${price}</p>
           <p class="detail-description">${description}</p>
           <div class="detail-highlights">
-            <div><span>01</span><p><strong>Seleção</strong><br>Parte do catálogo de demonstração NOSKCAJ.</p></div>
-            <div><span>02</span><p><strong>Disponibilidade</strong><br>A confirmar após validação de fornecedor.</p></div>
-            <div><span>03</span><p><strong>Entrega</strong><br>Custos e prazos ainda por definir.</p></div>
+            <div><span>01</span><p><strong>Categoria</strong><br>${category}</p></div>
+            <div><span>02</span><p><strong>${safe(notes[0])}</strong><br>${safe(notes[1])}</p></div>
+            <div><span>03</span><p><strong>Disponibilidade</strong><br>Fornecedor e stock ainda não confirmados.</p></div>
           </div>
-          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>Este produto ainda não está disponível para compra. O preço é ilustrativo; fornecedor, stock, portes e condições de entrega ainda não foram confirmados.</div>
+          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo. Este produto ainda não está disponível para compra; fornecedor, stock, portes, prazos e condições de entrega ainda não foram confirmados.</div>
           <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao carrinho de demonstração</button>
           <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos.</p>
         </div>
+      </section>
+      <section class="spec-section">
+        <div class="section-head"><div><p class="eyebrow">INFORMAÇÃO DO PRODUTO</p><h2>Características</h2></div></div>
+        <div class="spec-grid">
+          <div><span>Categoria</span><strong>${category}</strong></div>
+          <div><span>Referência de catálogo</span><strong>NJ-${String(product.id).padStart(3,"0")}</strong></div>
+          <div><span>Estado</span><strong>Em validação</strong></div>
+          <div><span>Preço apresentado</span><strong>Valor ilustrativo</strong></div>
+        </div>
+        <p class="spec-note">As características técnicas específicas serão preenchidas quando existir um fornecedor selecionado e informação verificável sobre o produto.</p>
+      </section>
+      <section class="review-demo">
+        <div><p class="eyebrow">OPINIÕES</p><h2>Avaliações</h2><p>As avaliações de clientes ainda não estão disponíveis.</p></div>
+        <div class="review-placeholder"><span class="demo-label">EXEMPLO VISUAL — FICTÍCIO</span><div class="demo-stars" aria-label="Estrelas ilustrativas, não representam uma classificação real">★★★★★</div><strong>Classificação de demonstração</strong><p>Este espaço será substituído por avaliações verificadas apenas depois de existirem compras e opiniões reais.</p></div>
       </section>`;
-
-    document.getElementById("demo-add").addEventListener("click", function () {
-      window.addToCart(product.id);
-    });
-
+    document.getElementById("demo-add").addEventListener("click", function () { window.addToCart(product.id); });
     const related = products.filter(item => item.id !== product.id && item.category === product.category).slice(0, 3);
     const fallback = products.filter(item => item.id !== product.id && item.category !== product.category).slice(0, 3);
     const suggestions = related.length ? related : fallback;
