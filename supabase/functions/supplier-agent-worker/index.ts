@@ -17,7 +17,7 @@ function constantTimeEqual(a: string, b: string): boolean {
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
   const expected = Deno.env.get("SUPPLIER_AGENT_CRON_SECRET") ?? "";
-  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!expected || !constantTimeEqual(supplied, expected)) return json({ error: "Unauthorized" }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
