@@ -82,3 +82,8 @@ O botão **Analisar catálogo** gera um relatório local com:
 
 O relatório não consulta serviços externos, não confirma stock, não verifica a qualidade de fornecedores e não calcula impostos ou rentabilidade final. A classificação dos fornecedores permanece manual. A seleção do fornecedor não ativa qualquer integração nem envia encomendas.
 
+
+
+## Segunda fase — área pessoal de demonstração
+
+A página `conta.html` permite criar um perfil local com nome de apresentação e destino preferido. O estado é guardado no navegador através da chave `noskcaj-demo-profile-v1`; não existe autenticação, palavra-passe, email, sincronização ou associação segura de encomendas. A página apresenta contagens locais de favoritos, produtos vistos recentemente e artigos no carrinho. Esta experiência serve apenas para testar a interface e não deve ser usada com dados pessoais reais. A autenticação verdadeira exige um serviço de backend privado, políticas de acesso por utilizador, gestão segura de sessões e revisão de segurança antes de qualquer lançamento.
