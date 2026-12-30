@@ -47,6 +47,22 @@ form.addEventListener("submit",e=>{e.preventDefault();const name=$("account-name
 $("account-edit").addEventListener("click",()=>{const p=read();if(!p)return;$("account-name").value=p.name;$("account-country").value=p.country;create.classList.remove("account-hidden");profile.classList.add("account-hidden");$("account-create-status").textContent="Edita o teu perfil de demonstração.";});
 $("account-logout").addEventListener("click",()=>{try{localStorage.removeItem(KEY);}catch(e){}render();$("account-create-status").textContent="Sessão de demonstração terminada.";});
 $("account-clear-orders").addEventListener("click",()=>{if(!confirm("Apagar todos os registos de encomendas de teste deste navegador?"))return;try{localStorage.removeItem("noskcaj-demo-orders-v1");renderOrders();$("account-orders-status").textContent="Histórico de teste apagado."; }catch(e){$("account-orders-status").textContent="Não foi possível apagar o histórico."; }});
+$("account-export-data").addEventListener("click",()=>{
+ try{
+  const payload={
+   format:"NOSKCAJ-local-data",version:1,exportedAt:new Date().toISOString(),
+   profile:read(),preferences:readPreferences(),
+   favorites:typeof window.getFavorites==="function"?window.getFavorites():[],
+   recentlyViewed:typeof window.getRecentlyViewed==="function"?window.getRecentlyViewed():[],
+   cart:typeof window.getCart==="function"?window.getCart():[]
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const link=document.createElement("a");
+  link.href=url;link.download="noskcaj-dados-locais.json";document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("account-export-status").textContent="Ficheiro de dados locais preparado. Guarda-o num local seguro.";
+ }catch(e){$("account-export-status").textContent="Não foi possível exportar os dados neste navegador.";}
+});
 $("account-delete-profile").addEventListener("click",()=>{if(!confirm("Apagar o perfil de demonstração deste navegador?"))return;try{localStorage.removeItem(KEY);render();$("account-create-status").textContent="Perfil de demonstração apagado."; }catch(e){$("account-create-status").textContent="Não foi possível apagar o perfil."; }});
 
 ["noskcaj:cart-updated","noskcaj:favorites-updated","noskcaj:recently-viewed-updated"].forEach(event=>document.addEventListener(event,updateStats));
