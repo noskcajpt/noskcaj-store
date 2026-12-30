@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id);
 const create=$("account-create"),profile=$("account-profile"),form=$("account-form");
 function read(){try{const p=JSON.parse(localStorage.getItem(KEY)||"null");if(!p||typeof p.name!=="string"||!["PT","BR","AO"].includes(p.country))return null;return {name:p.name.slice(0,24),country:p.country};}catch(e){return null;}}
 function save(p){try{localStorage.setItem(KEY,JSON.stringify(p));return true;}catch(e){return false;}}
+const PREF_KEY="noskcaj-demo-preferences-v1";
+function readPreferences(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||"null");return {saveRecent:!p||p.saveRecent!==false};}catch(e){return {saveRecent:true};}}
+function writePreferences(p){try{localStorage.setItem(PREF_KEY,JSON.stringify(p));return true;}catch(e){return false;}}
 function updateStats(){
  const fav=typeof window.getFavorites==="function"?window.getFavorites().length:0;
  const recent=typeof window.getRecentlyViewed==="function"?window.getRecentlyViewed().length:0;
@@ -32,8 +35,10 @@ function render(){
  $("account-avatar").textContent=p.name.trim().charAt(0).toUpperCase();
  $("account-heading").textContent="Olá, "+p.name+".";const names={PT:"Portugal",BR:"Brasil",AO:"Angola"};
  $("account-destination").textContent="Destino preferido: "+names[p.country];
- updateStats();renderOrders();
+ updateStats();renderOrders();$("account-save-recent").checked=readPreferences().saveRecent;
 }
+$("account-save-preferences").addEventListener("click",()=>{const enabled=$("account-save-recent").checked;if(!writePreferences({saveRecent:enabled})){$("account-preferences-status").textContent="Não foi possível guardar a preferência neste navegador.";return;}if(!enabled){try{localStorage.removeItem("noskcaj-recently-viewed-v1");}catch(e){}updateStats();} $("account-preferences-status").textContent="Preferências guardadas neste dispositivo.";});
+$("account-clear-recent").addEventListener("click",()=>{if(!confirm("Apagar a lista de produtos vistos neste navegador?"))return;try{localStorage.removeItem("noskcaj-recently-viewed-v1");updateStats();$("account-preferences-status").textContent="Histórico de produtos vistos apagado.";}catch(e){$("account-preferences-status").textContent="Não foi possível apagar o histórico."; }});
 form.addEventListener("submit",e=>{e.preventDefault();const name=$("account-name").value.trim().replace(/\s+/g," ");const country=$("account-country").value;
  if(name.length<2||name.length>24){$("account-create-status").textContent="Usa um nome de apresentação entre 2 e 24 caracteres.";return;}
  if(!save({name,country})){ $("account-create-status").textContent="Não foi possível guardar o perfil neste navegador.";return;}
