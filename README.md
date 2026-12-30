@@ -114,3 +114,8 @@ A página `conta.html` inclui uma caixa de entrada local para avisos fictícios,
 
 ### Registo de atividade local
 A área pessoal inclui um histórico opcional das ações básicas na loja (visitas a produtos, alterações aos favoritos e adições ao carrinho). O registo vem desativado por predefinição e só começa depois de o utilizador o ativar na área pessoal. Os dados ficam no navegador, limitados aos 50 eventos mais recentes, e podem ser apagados. Não inclui dados de pagamento, moradas ou palavras-passe e não é enviado para servidores.
+
+
+## Painel administrativo de demonstração
+
+Foi criada a página `painel-admin.html` como ponto de entrada separado para as ferramentas administrativas. Apresenta atalhos para o editor de catálogo, gestão de encomendas de teste, loja pública e plano de autenticação. Os indicadores leem o catálogo publicado e os diretórios/encomendas guardados localmente neste navegador; não representam vendas, clientes nem stock em tempo real. O painel não tem autenticação e não protege as páginas ligadas. Não guardar dados reais ou credenciais nestas ferramentas.
