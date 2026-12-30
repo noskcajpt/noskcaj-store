@@ -87,7 +87,7 @@ O relatório não consulta serviços externos, não confirma stock, não verific
 
 ## Segunda fase — área pessoal de demonstração
 
-A página `conta.html` permite criar um perfil local com nome de apresentação e destino preferido. O estado é guardado no navegador através da chave `noskcaj-demo-profile-v1`; não existe autenticação, palavra-passe, email, sincronização ou associação segura de encomendas. A página apresenta contagens locais de favoritos, produtos vistos recentemente e artigos no carrinho. Esta experiência serve apenas para testar a interface e não deve ser usada com dados pessoais reais. A autenticação verdadeira exige um serviço de backend privado, políticas de acesso por utilizador, gestão segura de sessões e revisão de segurança antes de qualquer lançamento.
+A página `conta.html` mantém um perfil local de demonstração separado da conta autenticada. A conta Supabase permite registo e sessão, perfil, destino preferido e favoritos sincronizados. O histórico de encomendas continua a mostrar apenas encomendas locais marcadas como demonstração; não existe ainda uma tabela de encomendas reais nem checkout comercial.
 
 A área pessoal inclui também um histórico de encomendas de teste, em modo de leitura, que só apresenta registos marcados como demonstração no navegador atual. Foram adicionados controlos para apagar o histórico de teste e o perfil local, ambos com confirmação. Isto continua sem autenticação real ou sincronização entre dispositivos.
 
@@ -100,10 +100,16 @@ A área pessoal permite ativar/desativar o histórico de produtos vistos e apag�
 Na área pessoal existe a opção **Exportar os meus dados locais**, que gera um ficheiro JSON com o perfil de demonstração, preferências, favoritos, produtos vistos e carrinho deste navegador. O ficheiro é criado localmente e não é enviado para qualquer servidor. Não inclui histórico de encomendas, credenciais, dados de pagamento ou dados de clientes.
 
 
-## Preparação para autenticação segura
+## Autenticação e segurança — estado atual
 
-Foi criado `docs/autenticacao-segura.md` com a arquitetura necessária para contas reais: serviço de autenticação, backend privado, sessões seguras, autorização por utilizador, privacidade, migração opcional e critérios de teste. A página `conta.html` apresenta este estado e liga ao documento. Isto é apenas planeamento técnico: não foram criadas contas reais, formulários de palavra-passe, endpoints de autenticação ou recolha de dados pessoais.
+O projeto NOSKCAJ tem um projeto Supabase próprio ligado ao cliente público do browser. `auth.html` e `js/auth.js` suportam registo, início/fim de sessão, edição de nome e destino, recuperação de palavra-passe e apresentação do papel devolvido por `current_user_role()`. `js/favorites-sync.js` sincroniza favoritos de utilizadores autenticados; a importação dos favoritos antigos exige ação explícita. As tabelas expostas usam RLS e a gestão de papéis permanece no schema privado. O papel inicial é `customer`; não foi atribuído papel de administrador.
 
+A autorização das mutações do catálogo é validada na Edge Function `admin-catalog` e novamente pelas políticas RLS. Apesar disso, as páginas HTML do painel e do editor continuam acessíveis como páginas estáticas; não devem guardar dados sensíveis nem ser confundidas com um painel comercial protegido. A configuração de URLs e email do Supabase e os testes de sessão/recuperação continuam na lista de validação final.
+
+
+## Produtos vistos recentemente
+
+A página `recentes.html` apresenta até oito produtos vistos neste dispositivo. Permite limpar o histórico local e respeita a preferência de desativação do histórico na área pessoal. Os dados não são enviados para o servidor.
 
 ## Notas privadas de avaliação (demonstração)
 
