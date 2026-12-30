@@ -13,7 +13,31 @@ window.getCart=function(){
  map.set(id,Math.min(MAX_QTY,(map.get(id)||0)+qty));});
  return Array.from(map,([id,qty])=>({id,qty}));}catch(e){return [];}
 };
-window.updateCount=function(){const el=document.getElementById("cart-count");if(el)el.textContent=String(window.getCart().reduce((n,x)=>n+x.qty,0));};
+window.updateCount=function(){const el=document.getElementById("cart-count");if(el)el.textContent=String(window.getCart().reduce((n,x)=>n+x.qty,0));};const FAVORITES_KEY="noskcaj-favorites-v1";
+window.getFavorites=function(){
+ try{const data=JSON.parse(getStorage(FAVORITES_KEY,"[]"));if(!Array.isArray(data))return [];
+ const valid=[...new Set(data.map(Number).filter(id=>Number.isInteger(id)&&products.some(p=>p.id===id)))];
+ if(JSON.stringify(data)!==JSON.stringify(valid))setStorage(FAVORITES_KEY,JSON.stringify(valid));
+ return valid;}catch(e){return [];}
+};
+window.isFavorite=id=>window.getFavorites().includes(Number(id));
+window.saveFavorites=function(ids){
+ const clean=[...new Set((Array.isArray(ids)?ids:[]).map(Number).filter(id=>Number.isInteger(id)&&products.some(p=>p.id===id)))];
+ setStorage(FAVORITES_KEY,JSON.stringify(clean));
+ document.dispatchEvent(new CustomEvent("noskcaj:favorites-updated",{detail:{favorites:clean}}));
+ return clean;
+};
+window.toggleFavorite=function(id){
+ const product=products.find(p=>p.id===Number(id));if(!product)return false;
+ const current=window.getFavorites(),exists=current.includes(product.id);
+ window.saveFavorites(exists?current.filter(x=>x!==product.id):[...current,product.id]);
+ let toast=document.getElementById("store-feedback");if(!toast){toast=document.createElement("div");toast.id="store-feedback";toast.className="store-feedback";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}
+ toast.textContent=exists?"Removido dos favoritos.":"Guardado nos favoritos.";
+ toast.classList.add("is-visible");window.clearTimeout(window.__noskcajToastTimer);
+ window.__noskcajToastTimer=window.setTimeout(()=>toast.classList.remove("is-visible"),2200);
+ return !exists;
+};
+
 window.saveCart=function(cart){
  const map=new Map();(Array.isArray(cart)?cart:[]).forEach(item=>{const id=Number(item&&item.id),qty=Number(item&&item.qty);
  if(!Number.isInteger(id)||!products.some(p=>p.id===id)||!Number.isInteger(qty)||qty<1)return;
@@ -33,8 +57,9 @@ window.addToCart=function(id,quantity=1){
  toast.classList.add("is-visible");window.clearTimeout(window.__noskcajToastTimer);
  window.__noskcajToastTimer=window.setTimeout(()=>toast.classList.remove("is-visible"),2200);return true;
 };
-window.card=function(p){return '<article class="product-card"><a href="produto.html?id='+encodeURIComponent(p.id)+'"><div class="product-visual"><img src="'+esc(p.image)+'" alt="Ilustração de '+esc(p.name)+'" loading="lazy"></div><h3>'+esc(p.name)+'</h3></a><p>'+esc(p.category)+'</p><p class="price">'+window.money(p.price)+'</p><button type="button" data-add-to-cart="'+encodeURIComponent(p.id)+'">Adicionar ao carrinho de demonstração</button></article>';};
+window.card=function(p){const saved=window.isFavorite(p.id);return '<article class="product-card"><div class="product-visual"><a class="product-image-link" href="produto.html?id='+encodeURIComponent(p.id)+'"><img src="'+esc(p.image)+'" alt="Ilustração de '+esc(p.name)+'" loading="lazy"></a><button class="favorite-toggle'+(saved?' is-favorite':'')+'" type="button" data-favorite-toggle="'+encodeURIComponent(p.id)+'" aria-pressed="'+String(saved)+'" aria-label="'+(saved?'Remover':'Guardar')+' '+esc(p.name)+' '+(saved?'dos':'nos')+' favoritos" title="'+(saved?'Remover dos':'Guardar nos')+' favoritos">'+(saved?'♥':'♡')+'</button></div><a href="produto.html?id='+encodeURIComponent(p.id)+'"><h3>'+esc(p.name)+'</h3></a><p>'+esc(p.category)+'</p><p class="price">'+window.money(p.price)+'</p><button type="button" data-add-to-cart="'+encodeURIComponent(p.id)+'">Adicionar ao carrinho de demonstração</button></article>';};
 document.addEventListener("click",function(e){
+ const favorite=e.target.closest("[data-favorite-toggle]");if(favorite){window.toggleFavorite(favorite.getAttribute("data-favorite-toggle"));const id=Number(favorite.getAttribute("data-favorite-toggle")),saved=window.isFavorite(id);favorite.classList.toggle("is-favorite",saved);favorite.setAttribute("aria-pressed",String(saved));const product=products.find(p=>p.id===id);favorite.setAttribute("aria-label",(saved?"Remover ":"Guardar ")+(product?product.name:"produto")+(saved?" dos":" nos")+" favoritos");favorite.textContent=saved?"♥":"♡";document.dispatchEvent(new CustomEvent("noskcaj:favorites-updated",{detail:{favorites:window.getFavorites()}}));return;}
  const add=e.target.closest("[data-add-to-cart]");if(add){window.addToCart(add.getAttribute("data-add-to-cart"));return;}
  const menu=e.target.closest(".menu-btn");if(menu){const header=menu.closest(".header");if(!header)return;const open=header.classList.toggle("menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");menu.textContent=open?"✕":"☰";return;}
  if(e.target.closest(".header nav a"))document.querySelectorAll(".header.menu-open").forEach(header=>{header.classList.remove("menu-open");const btn=header.querySelector(".menu-btn");if(btn){btn.setAttribute("aria-expanded","false");btn.setAttribute("aria-label","Abrir menu");btn.textContent="☰";}});
