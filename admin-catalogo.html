@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Editor local do catálogo de demonstração NOSKCAJ.">
+<meta name="theme-color" content="#2e1065">
+<title>Editor de catálogo — NOSKCAJ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="topbar">NOSKCAJ · FERRAMENTA LOCAL DE CATÁLOGO</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a></nav>
+<div class="actions"><a class="cart-link" href="loja.html">Ver loja ↗</a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main class="page admin-page">
+<p class="eyebrow">GESTÃO DO CATÁLOGO</p>
+<h1>Editor de produtos.</h1>
+<p class="page-lead">Edita os dados dos produtos, guarda um rascunho neste dispositivo e exporta o ficheiro atualizado quando terminares.</p>
+<div class="notice admin-warning"><strong>Importante:</strong> este editor não publica alterações no site. Depois de exportares o ficheiro, terás de substituir <code>js/products.js</code> no GitHub. Não coloques aqui palavras-passe, dados pessoais ou dados de clientes. Esta página não tem autenticação e qualquer pessoa com o endereço pode abri-la.</div>
+<div class="admin-toolbar">
+<div><strong id="product-count">0 produtos</strong><p id="draft-status" aria-live="polite">A carregar catálogo…</p></div>
+<div class="admin-toolbar-actions">
+<button type="button" class="admin-secondary" id="save-draft">Guardar rascunho</button>
+<button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
+</div>
+</div>
+<div class="admin-layout">
+<section class="admin-list-panel">
+<div class="admin-panel-head"><h2>Produtos</h2><button type="button" class="admin-primary" id="new-product">+ Novo produto</button></div>
+<label class="admin-label" for="admin-search">Pesquisar catálogo</label>
+<input id="admin-search" type="search" placeholder="Nome ou categoria">
+<div id="admin-product-list" class="admin-product-list"></div>
+<div class="admin-import-row"><button type="button" class="admin-secondary" id="import-json">Importar JSON</button><input id="json-file" type="file" accept=".json,application/json" hidden></div>
+</section>
+<section class="admin-editor-panel">
+<div class="admin-panel-head"><h2 id="editor-title">Editar produto</h2><span class="admin-tag">RASCUNHO</span></div>
+<form id="product-form" autocomplete="off">
+<input type="hidden" id="field-id">
+<label class="admin-label" for="field-name">Nome do produto</label>
+<input id="field-name" maxlength="90" required>
+<label class="admin-label" for="field-category">Categoria</label>
+<select id="field-category" required><option>Tecnologia</option><option>Acessórios</option><option>Casa</option><option>Lifestyle</option><option>Escritório</option></select>
+<label class="admin-label" for="field-price">Preço ilustrativo (€)</label>
+<input id="field-price" type="number" min="0" max="99999" step="0.01" required>
+<label class="admin-label" for="field-image">Caminho da imagem</label>
+<input id="field-image" maxlength="180" placeholder="assets/products/exemplo.svg" required>
+<label class="admin-label" for="field-icon">Símbolo</label>
+<input id="field-icon" maxlength="8" placeholder="◇">
+<label class="admin-label" for="field-description">Descrição</label>
+<textarea id="field-description" rows="5" maxlength="500"></textarea>
+<div class="admin-form-actions"><button type="submit" class="admin-primary">Guardar produto</button><button type="button" class="admin-danger" id="delete-product">Eliminar</button></div>
+<p class="admin-hint">Os preços e descrições continuam a ser demonstrativos. Confirma sempre imagens, fornecedores e informação antes de qualquer lançamento.</p>
+</form>
+</section>
+</div>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script>
+<script>
+(function(){
+"use strict";
+const KEY="noskcaj-admin-draft-v1";
+const $=id=>document.getElementById(id);
+const form=$("product-form"),list=$("admin-product-list");
+let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
+let selected=products.length?products[0].id:null;
+function validProduct(p){
+ return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&typeof p.image==="string"&&p.image.trim();
+}
+function updateCount(){$("product-count").textContent=products.length+" produto(s)";}
+function renderList(){
+ const q=$("admin-search").value.trim().toLocaleLowerCase("pt-PT");
+ list.replaceChildren();
+ products.filter(p=>(p.name+" "+p.category).toLocaleLowerCase("pt-PT").includes(q)).forEach(p=>{
+  const b=document.createElement("button");b.type="button";b.className="admin-product-option"+(p.id===selected?" is-selected":"");
+  const name=document.createElement("strong");name.textContent=p.name;
+  const meta=document.createElement("span");meta.textContent=p.category+" · "+Number(p.price).toFixed(2)+" €";
+  b.append(name,meta);b.addEventListener("click",()=>selectProduct(p.id));list.append(b);
+ });
+ if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
+ updateCount();
+}
+function selectProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ selected=id;$("editor-title").textContent="Editar produto #"+id;
+ $("field-id").value=p.id;$("field-name").value=p.name;$("field-category").value=p.category;
+ $("field-price").value=Number(p.price).toFixed(2);$("field-image").value=p.image;
+ $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";
+ $("delete-product").disabled=false;renderList();
+}
+function clearForm(){
+ selected=null;$("editor-title").textContent="Novo produto";
+ form.reset();$("field-id").value="";$("delete-product").disabled=true;
+ renderList();
+}
+function saveDraft(){
+ try{localStorage.setItem(KEY,JSON.stringify(products));$("draft-status").textContent="Rascunho guardado neste dispositivo.";}
+ catch(e){$("draft-status").textContent="Não foi possível guardar neste dispositivo. Exporta o ficheiro para não perderes as alterações.";}
+}
+function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,null,2)+";\n";}
+form.addEventListener("submit",e=>{
+ e.preventDefault();
+ const id=Number($("field-id").value)||Math.max(0,...products.map(p=>Number(p.id)||0))+1;
+ const p={id,image:$("field-image").value.trim(),name:$("field-name").value.trim(),category:$("field-category").value,price:Math.round(Number($("field-price").value)*100)/100,icon:$("field-icon").value.trim(),description:$("field-description").value.trim()};
+ if(!validProduct(p)){alert("Verifica os campos obrigatórios e o preço.");return;}
+ const index=products.findIndex(x=>x.id===id);if(index>=0)products[index]=p;else products.push(p);
+ products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();selectProduct(id);
+ $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
+});
+$("new-product").addEventListener("click",clearForm);
+$("delete-product").addEventListener("click",()=>{
+ if(selected===null)return;
+ const p=products.find(x=>x.id===selected);if(!p||!confirm("Eliminar o produto «"+p.name+"» do rascunho?"))return;
+ products=products.filter(x=>x.id!==selected);clearForm();saveDraft();
+ $("draft-status").textContent="Produto eliminado do rascunho. Exporta products.js para aplicar no site.";
+});
+$("save-draft").addEventListener("click",saveDraft);
+$("export-js").addEventListener("click",()=>{
+ const blob=new Blob([jsContent()],{type:"text/javascript;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="products.js";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("draft-status").textContent="Ficheiro products.js exportado. Substitui js/products.js no GitHub.";
+});
+$("admin-search").addEventListener("input",renderList);
+$("import-json").addEventListener("click",()=>$("json-file").click());
+$("json-file").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  const incoming=Array.isArray(parsed)?parsed:parsed.products;
+  if(!Array.isArray(incoming)||!incoming.length||!incoming.every(validProduct)){throw new Error("Formato inválido");}
+  if(!confirm("Substituir o catálogo atual por "+incoming.length+" produtos importados?"))return;
+  products=incoming.map(p=>({...p,id:Number(p.id),price:Number(p.price)})).sort((a,b)=>a.id-b.id);
+  if(new Set(products.map(p=>p.id)).size!==products.length)throw new Error("IDs repetidos");
+  selected=products[0].id;saveDraft();selectProduct(selected);
+  $("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
+ }catch(err){alert("Não foi possível importar. Usa um JSON com uma lista de produtos válida e IDs únicos.");}
+ finally{e.target.value="";}
+});
+let restored=false;
+try{
+ const saved=localStorage.getItem(KEY);
+ if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)&&parsed.every(validProduct)&&new Set(parsed.map(p=>p.id)).size===parsed.length){products=parsed;restored=true;}}
+}catch(e){}
+if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
+if(products.length)selectProduct(products[0].id);else clearForm();
+renderList();
+})();
+</script>
+</body></html>
