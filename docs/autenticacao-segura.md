@@ -91,3 +91,7 @@ Confirmar também que o fornecedor Email está ativo. A confirmação de email p
 - A função não recebe um ID de utilizador e não permite alterar papéis.
 - A verificação Security Issues do Supabase terminou sem findings após esta alteração.
 - As páginas administrativas estáticas do GitHub Pages continuam a não ser rotas protegidas pelo servidor. A segurança efetiva dos dados é aplicada pelas políticas RLS; não colocar dados reais nas ferramentas locais de demonstração.
+
+
+## Recuperação de palavra-passe
+A página pública `auth.html` solicita a recuperação com `resetPasswordForEmail`, redireciona para a própria página e apresenta o formulário de nova palavra-passe quando recebe o evento `PASSWORD_RECOVERY`. A atualização é feita com `updateUser({ password })`. A resposta visível ao pedido de recuperação é genérica para reduzir a enumeração de contas. O URL de redirecionamento da página tem de estar autorizado em Supabase Auth. O envio de emails depende da configuração do serviço de email do projeto.
