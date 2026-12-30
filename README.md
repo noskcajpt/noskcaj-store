@@ -271,3 +271,13 @@ A verificação automática em GitHub Actions está configurada para execução 
 - Produtos novos, linhas com erros e moedas diferentes de EUR ficam fora da aprovação automática. Produtos novos precisam de revisão e criação no editor de catálogo.
 - O mapeamento SKU-produto desta versão fica no armazenamento local do navegador.
 - **Limite importante:** esta versão é um motor local de regras e correspondência, não um modelo generativo/LLM. Não acede a sites privados, APIs de fornecedores, credenciais, compras ou encomendas. Não confirma stock real. A ligação a um modelo de IA e a adaptadores oficiais de fornecedores fica para uma fase posterior, com segredos apenas no servidor e supervisão adequada.
+
+
+### Monitorização automática do agente — 30-12-2026
+
+- Criada a Edge Function `supplier-agent-worker`, publicada no projeto Supabase NOSKCAJ STORE com autenticação própria por segredo de execução agendada.
+- A função verifica o catálogo ativo, deteta stock por confirmar, imagens em falta e preços iguais/inferiores a zero, e regista execuções em `public.supplier_agent_runs`.
+- A tabela de histórico tem RLS ativo e não concede acesso a `anon` ou `authenticated`; apenas o serviço de backend pode escrever nela.
+- A migração `supabase/migrations/20261230_supplier_agent_24_7_monitor.sql` cria o histórico e ativa as extensões `pg_cron` e `pg_net`.
+- O agendamento de 15 em 15 minutos ainda NÃO está ativo: é necessário definir `SUPPLIER_AGENT_CRON_SECRET` nos segredos da Edge Function e guardar o mesmo valor no Supabase Vault; depois executar o SQL indicado em `docs/agente-24-7.md`.
+- Esta etapa é monitorização periódica, não um LLM autónomo nem uma ligação a fornecedores. Não altera catálogo, preços, stock, encomendas ou pagamentos.
