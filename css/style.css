@@ -555,3 +555,16 @@ input,select,textarea{font-size:16px}
 .product-info-accordion p{margin:0;padding:0 18px 17px;color:var(--muted);font-size:13px;line-height:1.7}
 @media(min-width:761px){.sticky-product-buy{left:auto;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px));border:1px solid var(--line);border-radius:5px}}
 @media(max-width:760px){body:has(.sticky-product-buy.is-visible){padding-bottom:76px}.sticky-product-buy{padding-left:16px;padding-right:16px}}
+
+/* NOSKCAJ — ferramentas de catálogo e variantes */
+.supplier-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 24px}
+.supplier-overview>div{padding:14px;background:#f7f4fa;border:1px solid var(--line);border-radius:4px}
+.supplier-overview strong{display:block;color:var(--purple);font:800 22px Manrope}
+.supplier-overview span{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.45}
+.detail-variant-control{margin:18px 0}
+.detail-variant-control label{display:block;margin-bottom:8px;font-size:12px;font-weight:700}
+.detail-variant-control select{width:100%;max-width:320px;padding:13px;border:1px solid var(--line);border-radius:3px;background:#fff;font:inherit}
+.order-history{margin-top:20px;padding:14px;background:var(--paper);border:1px solid var(--line)}
+.order-history h3{font:700 13px Manrope;margin:0 0 10px}
+.order-history ol{margin:0;padding-left:20px;color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:600px){.supplier-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
