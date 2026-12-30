@@ -12,6 +12,7 @@ try{
   return {...base,id:Number(row.id)||row.id,name:row.name,category:row.category,description:row.description,price:Number(row.price),image:row.image,active:row.active,variants:Array.isArray(row.variants)?row.variants:base.variants||[],supplierStock:row.stock_status||base.supplierStock||"por_confirmar",priceUpdatedAt:row.price_updated_at||null};
  });
  existing.splice(0,existing.length,...mapped);
+ window.__noskcajCatalogLoaded=true;
  document.dispatchEvent(new CustomEvent("noskcaj:catalog-updated",{detail:{count:mapped.length}}));
  const {data:categories, error:categoryError}=await sb.from("product_categories").select("slug,name,sort_order").eq("active",true).order("sort_order");
  if(!categoryError&&Array.isArray(categories)){
@@ -19,5 +20,5 @@ try{
   if(select){const current=select.value;select.replaceChildren(new Option("Todas as categorias",""));categories.forEach(item=>select.add(new Option(item.name,item.name)));select.value=current;}
   window.NOSKCAJ_CATEGORIES=categories;
  }
- }catch(error){console.warn("Catálogo remoto indisponível; a versão local será utilizada.",error.message);}
+ }catch(error){window.__noskcajCatalogLoaded=true;console.warn("Catálogo remoto indisponível; a versão local será utilizada.",error.message);}
 })();
