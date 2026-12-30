@@ -2,7 +2,7 @@
 "use strict";
 let products=window.NOSKCAJ_PRODUCTS||[];const country=document.getElementById("country");
 const mainNav=document.querySelector(".header nav");
-if(mainNav&&!mainNav.querySelector('a[href="auth.html"]')){const accountLink=document.createElement("a");accountLink.href="auth.html";accountLink.textContent="Entrar / Conta";mainNav.append(accountLink);}if(mainNav&&!mainNav.querySelector('a[href="comparar.html"]')){const compareLink=document.createElement("a");compareLink.href="comparar.html";compareLink.textContent="Comparar";mainNav.append(compareLink);}
+if(mainNav&&!mainNav.querySelector('a[href="auth.html"]')){const accountLink=document.createElement("a");accountLink.href="auth.html";accountLink.textContent="Entrar / Conta";mainNav.append(accountLink);}if(mainNav&&!mainNav.querySelector('a[href="comparar.html"]')){const compareLink=document.createElement("a");compareLink.href="comparar.html";compareLink.textContent="Comparar";mainNav.append(compareLink);}if(mainNav&&!mainNav.querySelector('a[href="recentes.html"]')){const recentLink=document.createElement("a");recentLink.href="recentes.html";recentLink.textContent="Vistos recentemente";mainNav.append(recentLink);}
 document.addEventListener("noskcaj:catalog-updated",function(){
  products=window.NOSKCAJ_PRODUCTS||[];
  const featured=document.getElementById("featured-products");
