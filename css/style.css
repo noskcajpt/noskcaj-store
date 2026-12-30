@@ -465,3 +465,10 @@ footer a:hover{color:#c8b3e8}
 .admin-validation.is-valid{color:#426d4e}
 @media(max-width:760px){.advanced-filter{grid-column:1/-1}.price-range-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.price-range-fields{grid-template-columns:1fr}}
+
+
+/* Produtos vistos recentemente */
+.recently-viewed{padding:55px 8%;border-top:1px solid var(--line);background:#fff}
+.recently-viewed .section-head{margin-bottom:22px}
+.recently-viewed[hidden]{display:none}
+@media(max-width:760px){.recently-viewed{padding:42px 5%}}
