@@ -3,6 +3,7 @@
 Loja online em desenvolvimento para Portugal, Brasil e Angola.
 
 ## Estado atual
+- Comparação lado a lado de até quatro produtos, guardada localmente, com comparação de categoria, preço ilustrativo, disponibilidade indicada, variantes e descrição.
 - Interface responsiva com favicon da marca.
 - Acessibilidade: ligação para saltar diretamente ao conteúdo em todas as páginas, foco de teclado bem visível, navegação principal identificada e respeito pela preferência do sistema para reduzir animações.
 - `robots.txt` e `sitemap.xml` para orientar a indexação das páginas públicas.
