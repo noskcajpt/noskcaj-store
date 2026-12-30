@@ -231,3 +231,8 @@ As páginas administrativas servidas pelo GitHub Pages continuam a ser páginas 
 - A função Edge versionada está em `supabase/functions/admin-catalog/index.ts`.
 
 Estado: código e infraestrutura de demonstração implementados; configuração manual de Auth e testes com contas autorizadas continuam pendentes.
+
+
+## Testes finais
+
+A verificação automática em GitHub Actions está configurada para execução manual (`workflow_dispatch`), para que a bateria de testes seja realizada em conjunto na fase final, depois de concluídas as funcionalidades. O ficheiro `tests/quality-check.mjs` valida sintaxe JavaScript e verificações estruturais; não substitui testes de navegador, acessibilidade, segurança ou fluxos reais.
