@@ -107,6 +107,10 @@ O projeto NOSKCAJ tem um projeto Supabase próprio ligado ao cliente público do
 A autorização das mutações do catálogo é validada na Edge Function `admin-catalog` e novamente pelas políticas RLS. Apesar disso, as páginas HTML do painel e do editor continuam acessíveis como páginas estáticas; não devem guardar dados sensíveis nem ser confundidas com um painel comercial protegido. A configuração de URLs e email do Supabase e os testes de sessão/recuperação continuam na lista de validação final.
 
 
+## Comparação de produtos
+
+A página `comparar.html` compara até quatro produtos lado a lado. É possível adicionar produtos a partir dos cartões e da ficha individual, remover itens e limpar a seleção. A seleção fica apenas no navegador.
+
 ## Produtos vistos recentemente
 
 A página `recentes.html` apresenta até oito produtos vistos neste dispositivo. Permite limpar o histórico local e respeita a preferência de desativação do histórico na área pessoal. Os dados não são enviados para o servidor.
