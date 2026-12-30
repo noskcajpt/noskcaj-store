@@ -90,6 +90,7 @@
   <div class="wide"><button class="admin-primary" type="submit">Guardar fornecedor</button> <button class="admin-secondary" type="button" id="supplier-cancel">Cancelar</button></div>
  </form>
  <div class="supplier-agent-result" id="supplier-agent-result" aria-live="polite">Assistente de catálogo: pronto para verificar os dados dos produtos já existentes.</div>
+ <div id="supplier-catalog-report" class="supplier-agent-result" hidden aria-live="polite"></div>
  <div class="admin-toolbar-actions" style="margin-top:12px"><button type="button" class="admin-secondary" id="supplier-agent-run">Analisar catálogo</button><button type="button" class="admin-secondary" id="supplier-csv-help">Como importar catálogo CSV</button></div>
  <p class="admin-hint">Podes registar qualquer nome de fornecedor; a lista não é um inventário mundial automático. A classificação é manual e só deve ser marcada como recomendada depois de verificação independente por um adulto responsável. Esta página não liga contas nem descarrega catálogos externos.</p>
 </section>
@@ -128,6 +129,7 @@
 <section class="supplier-editor">
 <h3>Dados do fornecedor <span class="admin-tag">POR CONFIRMAR</span></h3>
 <p class="admin-hint">Preenche apenas depois de validares um fornecedor real. Estes dados são internos e não confirmam stock nem disponibilidade.</p>
+<label class="admin-label" for="field-supplier-record">Selecionar do diretório de fornecedores</label><select id="field-supplier-record"><option value="">Escolher fornecedor registado…</option></select>
 <label class="admin-label" for="field-supplier-name">Nome do fornecedor</label><input id="field-supplier-name" maxlength="100" placeholder="Fornecedor por selecionar">
 <label class="admin-label" for="field-supplier-sku">Referência / SKU no fornecedor</label><input id="field-supplier-sku" maxlength="100" placeholder="Código do produto no fornecedor">
 <div class="admin-cost-grid"><div><label class="admin-label" for="field-supplier-cost">Custo do produto (€)</label><input id="field-supplier-cost" type="text" inputmode="decimal" placeholder="Ex.: 8,50"></div><div><label class="admin-label" for="field-supplier-shipping">Portes do fornecedor (€)</label><input id="field-supplier-shipping" type="text" inputmode="decimal" placeholder="Ex.: 2,90"></div></div>
@@ -156,6 +158,13 @@ const SUPPLIER_REGISTRY_KEY="noskcaj-supplier-registry-v1";
 function getSupplierRegistry(){try{const a=JSON.parse(localStorage.getItem(SUPPLIER_REGISTRY_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveSupplierRegistry(items){try{localStorage.setItem(SUPPLIER_REGISTRY_KEY,JSON.stringify(items));return true;}catch(e){return false;}}
 const SUPPLIER_CRITERIA=[["stock","Precisão da informação de stock"],["delivery","Cumprimento dos prazos de entrega"],["quality","Qualidade dos produtos"],["returns","Política de devoluções e apoio"],["costs","Transparência de custos e portes"],["integration","Fiabilidade da integração técnica"]];
+function refreshSupplierChoices(){
+ const select=$("field-supplier-record"),currentName=$("field-supplier-name").value;select.replaceChildren();
+ const first=document.createElement("option");first.value="";first.textContent="Escolher fornecedor registado…";select.append(first);
+ getSupplierRegistry().forEach(item=>{const option=document.createElement("option");option.value=item.addedAt;option.textContent=item.provider+" · "+item.alias+" ("+item.priority+")";option.dataset.name=item.provider;option.dataset.url=item.url;select.append(option);});
+ const match=getSupplierRegistry().find(item=>item.provider===currentName);if(match)select.value=match.addedAt;
+}
+$("field-supplier-record").addEventListener("change",()=>{const option=$("field-supplier-record").selectedOptions[0];if(!option||!option.value)return;$("field-supplier-name").value=option.dataset.name||"";$("field-supplier-url").value=option.dataset.url||"";$("draft-status").textContent="Fornecedor selecionado do diretório. Confirma SKU, custos e disponibilidade do produto.";});
 function renderSupplierRegistry(){
  const root=$("supplier-registry");root.replaceChildren();const all=getSupplierRegistry();
  const query=($("supplier-directory-search")?.value||"").trim().toLowerCase();
@@ -222,16 +231,31 @@ $("supplier-register-form").addEventListener("submit",e=>{
  $("supplier-register-form").reset();$("supplier-register-form").hidden=true;renderSupplierRegistry();
  $("draft-status").textContent="Fornecedor registado localmente. A ligação à conta ainda não está ativa.";
 });
+function renderSupplierCatalogReport(){
+ const report=$("supplier-catalog-report"),registry=getSupplierRegistry();
+ const linked=products.filter(p=>p.supplierName&&registry.some(s=>s.provider.toLowerCase()===p.supplierName.toLowerCase()));
+ const noSupplier=products.filter(p=>!p.supplierName),noSku=products.filter(p=>!p.supplierSku),noCost=products.filter(p=>p.supplierCost===null||p.supplierCost===undefined||p.supplierCost===""),noShip=products.filter(p=>p.supplierShipping===null||p.supplierShipping===undefined||p.supplierShipping===""),pending=products.filter(p=>(p.supplierStock||"por_confirmar")!=="disponivel");
+ const groups=registry.map(s=>({supplier:s,count:products.filter(p=>String(p.supplierName||"").toLowerCase()===String(s.provider||"").toLowerCase()).length,score:s.evaluation?["stock","delivery","quality","returns","costs","integration"].map(k=>s.evaluation[k]).filter(v=>Number.isInteger(v)&&v>=1&&v<=5):[]})).sort((a,b)=>b.count-a.count);
+ report.replaceChildren();report.hidden=false;const title=document.createElement("strong");title.textContent="Relatório de preparação do catálogo";const summary=document.createElement("p");summary.textContent=products.length+" produtos · "+linked.length+" associados a fornecedores registados · "+noSupplier.length+" sem fornecedor · "+noSku.length+" sem SKU · "+noCost.length+" sem custo · "+noShip.length+" sem portes · "+pending.length+" sem disponibilidade confirmada.";report.append(title,summary);
+ const h=document.createElement("strong");h.textContent="Comparação de fornecedores registados";report.append(h);
+ if(!groups.length){const empty=document.createElement("p");empty.textContent="Ainda não existem fornecedores no diretório.";report.append(empty);}
+ groups.forEach(g=>{const line=document.createElement("p");const avg=g.score.length?((g.score.reduce((a,b)=>a+b,0)/g.score.length).toFixed(1)+"/5 ("+g.score.length+"/6 critérios)"):"Sem avaliação";line.textContent=g.supplier.provider+" — "+g.count+" produto(s) associados — "+avg+" — "+g.supplier.region+" — "+g.supplier.integration+" — "+(g.supplier.priority==="avoid"?"Não recomendado":g.supplier.priority==="recommended"?"Recomendado (validado por adulto)":g.supplier.priority==="standard"?"Verificado":"Por avaliar");report.append(line);});
+ const blockers=document.createElement("strong");blockers.textContent="Produtos que precisam de atenção";report.append(blockers);
+ const issueProducts=products.filter(p=>!p.supplierName||!p.supplierSku||p.supplierCost===null||p.supplierCost===undefined||p.supplierShipping===null||p.supplierShipping===undefined||(p.supplierStock||"por_confirmar")!=="disponivel");
+ issueProducts.slice(0,30).forEach(p=>{const line=document.createElement("p");const issues=[];if(!p.supplierName)issues.push("sem fornecedor");if(!p.supplierSku)issues.push("sem SKU");if(p.supplierCost===null||p.supplierCost===undefined)issues.push("sem custo");if(p.supplierShipping===null||p.supplierShipping===undefined)issues.push("sem portes");if((p.supplierStock||"por_confirmar")!=="disponivel")issues.push("disponibilidade por confirmar");line.textContent="#"+p.id+" "+p.name+" — "+issues.join(", ");report.append(line);});
+ if(issueProducts.length>30){const more=document.createElement("p");more.textContent="E mais "+(issueProducts.length-30)+" produtos com dados por completar.";report.append(more);}
+ const note=document.createElement("p");note.textContent="Este relatório usa apenas os dados locais. Não confirma a veracidade dos fornecedores, não consulta stock externo e não calcula rentabilidade final nem impostos.";report.append(note);
+}
 $("supplier-agent-run").addEventListener("click",()=>{
  const items=products.length,missing=products.filter(p=>!p.supplierName||!p.supplierSku||!p.supplierUrl).length;
  const noCost=products.filter(p=>p.supplierCost===null||p.supplierCost===undefined||p.supplierCost==="").length;
  const pending=products.filter(p=>(p.supplierStock||"por_confirmar")!=="disponivel").length;
  const duplicateSkus=new Set();let duplicates=0;
  products.forEach(p=>{const key=String(p.supplierName||"").trim().toLowerCase()+"|"+String(p.supplierSku||"").trim().toLowerCase();if(p.supplierSku&&duplicateSkus.has(key))duplicates++;if(p.supplierSku)duplicateSkus.add(key);});
- $("supplier-agent-result").textContent="Análise concluída (catálogo local): "+items+" produtos analisados; "+missing+" sem associação completa a fornecedor; "+noCost+" sem custo de aquisição; "+pending+" com disponibilidade por confirmar ou indisponível; "+duplicates+" referências de fornecedor repetidas. Esta análise não consulta plataformas externas nem usa IA remota.";
+ $("supplier-agent-result").textContent="Análise concluída (catálogo local): "+items+" produtos analisados; "+missing+" sem associação completa a fornecedor; "+noCost+" sem custo de aquisição; "+pending+" com disponibilidade por confirmar ou indisponível; "+duplicates+" referências de fornecedor repetidas. Esta análise não consulta plataformas externas nem usa IA remota.";renderSupplierCatalogReport();
 });
 $("supplier-csv-help").addEventListener("click",()=>alert("Para importar produtos exportados pelo fornecedor, adapta primeiro o ficheiro às colunas do modelo CSV NOSKCAJ e usa «Importar CSV». A importação atual não faz login nem recolhe dados de acesso."));
-renderSupplierRegistry();
+renderSupplierRegistry();refreshSupplierChoices();
 ["supplier-directory-search","supplier-directory-region","supplier-directory-status","supplier-directory-integration"].forEach(id=>$(id).addEventListener(id==="supplier-directory-search"?"input":"change",renderSupplierRegistry));
 
 let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
@@ -308,12 +332,12 @@ function selectProduct(id){
  selected=id;$("editor-title").textContent="Editar produto #"+id;
  $("field-id").value=p.id;$("field-name").value=p.name;$("field-category").value=p.category;
  $("field-price").value=Number(p.price).toFixed(2);$("field-image").value=p.image;
- $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";$("field-supplier-name").value=p.supplierName||"";$("field-supplier-sku").value=p.supplierSku||"";$("field-supplier-cost").value=p.supplierCost??"";$("field-supplier-shipping").value=p.supplierShipping??"";$("field-supplier-stock").value=p.supplierStock||"por_confirmar";$("field-delivery-min").value=p.deliveryMinDays??"";$("field-delivery-max").value=p.deliveryMaxDays??"";$("field-variants").value=Array.isArray(p.variants)?p.variants.join(", "):"";$("field-supplier-url").value=p.supplierUrl||"";
+ $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";$("field-supplier-name").value=p.supplierName||"";refreshSupplierChoices();$("field-supplier-sku").value=p.supplierSku||"";$("field-supplier-cost").value=p.supplierCost??"";$("field-supplier-shipping").value=p.supplierShipping??"";$("field-supplier-stock").value=p.supplierStock||"por_confirmar";$("field-delivery-min").value=p.deliveryMinDays??"";$("field-delivery-max").value=p.deliveryMaxDays??"";$("field-variants").value=Array.isArray(p.variants)?p.variants.join(", "):"";$("field-supplier-url").value=p.supplierUrl||"";
  updateImagePreview();$("delete-product").disabled=false;validateForm(false);renderList();
 }
 function clearForm(){
  selected=null;$("editor-title").textContent="Novo produto";
- form.reset();$("field-id").value="";$("delete-product").disabled=true;updateImagePreview();validateForm(false);
+ form.reset();$("field-id").value="";refreshSupplierChoices();$("delete-product").disabled=true;updateImagePreview();validateForm(false);
  renderList();
 }
 function saveDraft(){
