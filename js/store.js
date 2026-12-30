@@ -58,9 +58,9 @@ window.addToCart=function(id,quantity=1){
  if(item)item.qty=Math.min(MAX_QTY,item.qty+amount);else cart.push({id:p.id,qty:amount});
  window.saveCart(cart);
  let toast=document.getElementById("store-feedback");if(!toast){toast=document.createElement("div");toast.id="store-feedback";toast.className="store-feedback";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}
- toast.textContent=amount===1?"Adicionado à seleção de demonstração.":amount+" unidades adicionadas à seleção de demonstração.";
+ toast.textContent=amount===1?"Adicionado ao carrinho.":amount+" unidades adicionadas ao carrinho.";
  toast.classList.add("is-visible");window.clearTimeout(window.__noskcajToastTimer);
- window.__noskcajToastTimer=window.setTimeout(()=>toast.classList.remove("is-visible"),2200);return true;
+ window.__noskcajToastTimer=window.setTimeout(()=>toast.classList.remove("is-visible"),2200);window.setTimeout(openCartDrawer,120);return true;
 };
 window.card=function(p){const saved=window.isFavorite(p.id);return '<article class="product-card"><div class="product-visual"><a class="product-image-link" href="produto.html?id='+encodeURIComponent(p.id)+'"><img class="product-card-image is-loading" src="'+esc(p.image)+'" alt="Ilustração de '+esc(p.name)+'" loading="lazy"></a><button class="favorite-toggle'+(saved?' is-favorite':'')+'" type="button" data-favorite-toggle="'+encodeURIComponent(p.id)+'" aria-pressed="'+String(saved)+'" aria-label="'+(saved?'Remover':'Guardar')+' '+esc(p.name)+' '+(saved?'dos':'nos')+' favoritos" title="'+(saved?'Remover dos':'Guardar nos')+' favoritos">'+(saved?'♥':'♡')+'</button></div><a href="produto.html?id='+encodeURIComponent(p.id)+'"><h3>'+esc(p.name)+'</h3></a><p>'+esc(p.category)+'</p><p class="price">'+window.money(p.price)+'</p><button type="button" data-add-to-cart="'+encodeURIComponent(p.id)+'">Adicionar ao carrinho de demonstração</button></article>';};
 document.addEventListener("click",function(e){
@@ -102,5 +102,52 @@ document.addEventListener("click",function(e){
  overlay.append(enlarged,close);overlay.addEventListener("click",ev=>{if(ev.target===overlay||ev.target===close)overlay.remove();});document.body.append(overlay);close.focus();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".image-zoom-backdrop")?.remove();});
+
+/* NOSKCAJ — pesquisa instantânea e gaveta lateral do carrinho */
+(function setupHeaderExperience(){
+ const header=document.querySelector(".header");if(!header)return;
+ const actions=header.querySelector(".actions");if(!actions)return;
+ const searchToggle=document.createElement("button");searchToggle.type="button";searchToggle.className="header-icon-btn search-toggle";searchToggle.setAttribute("aria-label","Abrir pesquisa");searchToggle.setAttribute("aria-expanded","false");searchToggle.textContent="⌕";
+ actions.insertBefore(searchToggle,actions.firstChild);
+ const searchPanel=document.createElement("div");searchPanel.className="header-search-panel";searchPanel.hidden=true;
+ const searchInput=document.createElement("input");searchInput.type="search";searchInput.placeholder="Pesquisar produtos…";searchInput.setAttribute("aria-label","Pesquisar produtos");searchInput.autocomplete="off";
+ const suggestions=document.createElement("div");suggestions.className="header-search-suggestions";suggestions.setAttribute("role","listbox");
+ searchPanel.append(searchInput,suggestions);header.append(searchPanel);
+ const cartLink=header.querySelector(".cart-link");
+ if(cartLink){cartLink.setAttribute("aria-label","Abrir carrinho");cartLink.addEventListener("click",e=>{e.preventDefault();openCartDrawer();});}
+ function drawSuggestions(){
+  suggestions.replaceChildren();const q=normalizeSearch(searchInput.value);
+  const recent=JSON.parse(getStorage("noskcaj-recent-searches-v1","[]"));
+  const matches=products.filter(p=>!q||normalizeSearch([p.name,p.category,p.description].join(" ")).includes(q)).slice(0,5);
+  const heading=document.createElement("small");heading.textContent=q?"SUGESTÕES":"PESQUISAS RECENTES";suggestions.append(heading);
+  const entries=q?matches.map(p=>({label:p.name,query:p.name,meta:p.category})):recent.map(x=>({label:x,query:x,meta:"Pesquisa recente"}));
+  if(!entries.length){const empty=document.createElement("p");empty.textContent=q?"Sem sugestões. Experimenta outra palavra.":"As tuas pesquisas aparecerão aqui.";suggestions.append(empty);return;}
+  entries.forEach(entry=>{const b=document.createElement("button");b.type="button";b.className="search-suggestion";b.textContent=entry.label;const meta=document.createElement("span");meta.textContent=entry.meta;b.append(meta);b.addEventListener("click",()=>goSearch(entry.query));suggestions.append(b);});
+ }
+ function goSearch(query){const value=String(query||"").trim();if(!value)return;let recent=[];try{recent=JSON.parse(getStorage("noskcaj-recent-searches-v1","[]"));}catch(e){}recent=[value,...recent.filter(x=>normalizeSearch(x)!==normalizeSearch(value))].slice(0,5);setStorage("noskcaj-recent-searches-v1",JSON.stringify(recent));location.href="loja.html?q="+encodeURIComponent(value);}
+ searchToggle.addEventListener("click",()=>{const open=searchPanel.hidden;searchPanel.hidden=!open;searchToggle.setAttribute("aria-expanded",String(open));searchToggle.setAttribute("aria-label",open?"Fechar pesquisa":"Abrir pesquisa");if(open){searchInput.focus();drawSuggestions();}});
+ searchInput.addEventListener("input",drawSuggestions);searchInput.addEventListener("keydown",e=>{if(e.key==="Enter")goSearch(searchInput.value);if(e.key==="Escape"){searchPanel.hidden=true;searchToggle.focus();}});
+ searchInput.addEventListener("focus",drawSuggestions);
+ document.addEventListener("click",e=>{if(!header.contains(e.target)){searchPanel.hidden=true;searchToggle.setAttribute("aria-expanded","false");}});
+ const menu=header.querySelector(".menu-btn");if(menu){menu.addEventListener("click",()=>{const open=header.classList.contains("menu-open");menu.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");});}
+})();
+function openCartDrawer(){
+ let drawer=document.querySelector(".cart-drawer-backdrop");
+ if(!drawer){drawer=document.createElement("div");drawer.className="cart-drawer-backdrop";drawer.innerHTML='<aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="Carrinho de demonstração"><div class="cart-drawer-head"><div><small>A TUA SELEÇÃO</small><h2>Carrinho</h2></div><button type="button" class="cart-drawer-close" aria-label="Fechar carrinho">×</button></div><div class="cart-drawer-items"></div><div class="cart-drawer-foot"><div class="cart-drawer-total"><span>Total ilustrativo</span><strong>0,00 €</strong></div><a class="cart-drawer-checkout" href="checkout.html">Ver preparação da compra ↗</a><a class="cart-drawer-continue" href="carrinho.html">Abrir página do carrinho</a><p>Pré-visualização: não são aceites encomendas nem pagamentos.</p></div></aside>';document.body.append(drawer);
+  drawer.addEventListener("click",e=>{if(e.target===drawer||e.target.closest(".cart-drawer-close"))closeCartDrawer();});
+  drawer.querySelector(".cart-drawer-items").addEventListener("click",e=>{const b=e.target.closest("[data-drawer-action]");if(!b)return;const id=Number(b.dataset.id),act=b.dataset.drawerAction;let cart=window.getCart(),item=cart.find(x=>x.id===id);if(!item)return;if(act==="plus")item.qty=Math.min(99,item.qty+1);if(act==="minus")item.qty-=1;if(item.qty<1)cart=cart.filter(x=>x.id!==id);window.saveCart(cart);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCartDrawer();});
+ }
+ renderCartDrawer();drawer.classList.add("is-open");document.body.classList.add("drawer-open");const close=drawer.querySelector(".cart-drawer-close");if(close)close.focus();
+}
+function closeCartDrawer(){const d=document.querySelector(".cart-drawer-backdrop");if(d)d.classList.remove("is-open");document.body.classList.remove("drawer-open");}
+function renderCartDrawer(){
+ const drawer=document.querySelector(".cart-drawer-backdrop");if(!drawer)return;const list=drawer.querySelector(".cart-drawer-items");list.replaceChildren();let total=0,units=0;
+ window.getCart().forEach(item=>{const p=products.find(x=>x.id===item.id);if(!p)return;total+=p.price*item.qty;units+=item.qty;const row=document.createElement("article");row.className="cart-drawer-item";const img=document.createElement("img");img.src=p.image;img.alt="";const info=document.createElement("div");const name=document.createElement("strong");name.textContent=p.name;const price=document.createElement("small");price.textContent=window.money(p.price*item.qty);const controls=document.createElement("div");controls.className="cart-drawer-qty";[["−","minus"],[String(item.qty),"count"],["+","plus"]].forEach(([label,action])=>{const el=document.createElement(action==="count"?"span":"button");el.textContent=label;if(action!=="count"){el.type="button";el.dataset.drawerAction=action;el.dataset.id=p.id;}controls.append(el);});info.append(name,price,controls);row.append(img,info);list.append(row);});
+ if(!units){const empty=document.createElement("p");empty.className="cart-drawer-empty";empty.textContent="Ainda não adicionaste produtos.";list.append(empty);}
+ drawer.querySelector(".cart-drawer-total strong").textContent=window.money(total);drawer.querySelector(".cart-drawer-head small").textContent=units+" unidade(s) selecionada(s)";
+}
+document.addEventListener("noskcaj:cart-updated",renderCartDrawer);
+
 window.updateCount();
 })();
