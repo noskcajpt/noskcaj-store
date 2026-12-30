@@ -1,0 +1,67 @@
+# Agente NOSKCAJ STORE — monitorização 24/7
+
+## O que esta primeira etapa faz
+
+- Usa Supabase Cron (pg_cron) para chamar uma Edge Function em intervalos regulares, mesmo sem o site aberto.
+- A função verifica o catálogo publicado e regista cada execução em public.supplier_agent_runs.
+- Gera alertas para produtos ativos com stock por confirmar, imagem em falta ou preço igual/inferior a zero.
+- Não altera produtos, preços ou stock automaticamente.
+- Não acede a contas privadas de fornecedores, não faz encomendas, pagamentos ou contacto com fornecedores.
+
+Isto é um monitor automático agendado, não um modelo de IA generativa. A análise inteligente e a consulta de feeds/APIs de fornecedores só podem ser acrescentadas quando existirem fontes oficiais e autorizadas.
+
+## Componentes
+
+- Edge Function: supplier-agent-worker
+- Frequência pretendida: a cada 15 minutos.
+- Histórico: public.supplier_agent_runs (RLS ativo; sem permissões para anon/authenticated; apenas service_role).
+- Extensões: pg_cron, pg_net e Supabase Vault.
+
+## Ativação segura — requer configuração no Dashboard
+
+A função usa autenticação por segredo próprio. Nunca coloques segredos no GitHub, no site, em mensagens ou em código do navegador.
+
+1. No Supabase Dashboard do projeto NOSKCAJ STORE, abre Edge Functions → Secrets e cria SUPPLIER_AGENT_CRON_SECRET com um segredo aleatório forte (pelo menos 32 caracteres).
+2. No SQL Editor, guarda exatamente o mesmo segredo no Vault. Substitui o texto de exemplo pelo valor escolhido, sem o partilhar no chat:
+
+    select vault.create_secret('COLA_AQUI_O_MESMO_SEGREDO', 'supplier_agent_cron_secret');
+
+3. Depois de confirmar que o segredo existe nos dois locais, agenda a função:
+
+    select cron.schedule(
+      'noskcaj-supplier-agent-15m',
+      '*/15 * * * *',
+      $$
+      select net.http_post(
+        url := 'https://dzdimaeeosqwwzeuljvs.supabase.co/functions/v1/supplier-agent-worker',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'Authorization', 'Bearer ' || (
+            select decrypted_secret from vault.decrypted_secrets
+            where name = 'supplier_agent_cron_secret'
+          )
+        ),
+        body := jsonb_build_object('trigger', 'cron')
+      );
+      $$
+    );
+
+Antes de agendar, confirma se já existe um job com este nome:
+
+    select jobid, jobname, schedule, active
+    from cron.job
+    where jobname = 'noskcaj-supplier-agent-15m';
+
+Para parar:
+
+    select cron.unschedule(jobid)
+    from cron.job
+    where jobname = 'noskcaj-supplier-agent-15m';
+
+## Limites reais
+
+- “24/7” significa execução periódica em infraestrutura cloud, não uma IA a pensar continuamente. A cada 15 minutos é feita uma verificação curta.
+- A disponibilidade depende do estado e limites do projeto Supabase, da rede e das quotas do plano.
+- Ainda não existem feeds/API de fornecedores ligados. Sem uma fonte oficial, não é possível saber se o preço ou stock externo mudou.
+- O agente não toma decisões comerciais nem executa transações. Qualquer futura alteração de catálogo fica sujeita a validação e aprovação.
+- Não foram executados testes finais, conforme pedido; estes ficam para a fase final do site.
