@@ -10,7 +10,7 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
 - Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
-- Seletor de mercado com moedas ilustrativas.
+- Seletor de destino (Portugal, Brasil e Angola), guardado neste dispositivo; os preços permanecem em euros.
 
 ## Utilização do editor de catálogo
 1. Abre `admin-catalogo.html`.
