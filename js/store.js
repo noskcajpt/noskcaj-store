@@ -4,6 +4,8 @@ const products=window.NOSKCAJ_PRODUCTS||[],country=document.getElementById("coun
 const CART_KEY="noskcaj-cart",COUNTRY_KEY="noskcaj-country",MAX_QTY=99;
 function getStorage(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
 function setStorage(key,value){try{localStorage.setItem(key,value);return true;}catch(e){return false;}}
+function normalizeSearch(value){return String(value==null?"":value).toLowerCase().trim().replace(/\s+/g," ");}
+window.normalizeStoreSearch=normalizeSearch;
 function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 window.money=value=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(Number(value)||0);
 window.getCart=function(){
@@ -65,7 +67,8 @@ document.addEventListener("click",function(e){
  if(e.target.closest(".header nav a"))document.querySelectorAll(".header.menu-open").forEach(header=>{header.classList.remove("menu-open");const btn=header.querySelector(".menu-btn");if(btn){btn.setAttribute("aria-expanded","false");btn.setAttribute("aria-label","Abrir menu");btn.textContent="☰";}});
 });
 if(country){const saved=getStorage(COUNTRY_KEY,"PT");country.value=["PT","BR","AO"].includes(saved)?saved:"PT";country.addEventListener("change",()=>setStorage(COUNTRY_KEY,country.value));}
-const featured=document.getElementById("featured-products");if(featured)featured.innerHTML=products.slice(0,3).map(window.card).join("");
+window.watchProductImages=function(scope){scope.querySelectorAll(".product-card-image").forEach(img=>{if(img.dataset.watchStarted)return;img.dataset.watchStarted="1";const timer=window.setTimeout(()=>{if(!img.complete)img.classList.add("is-slow");},5000);img.addEventListener("load",()=>{window.clearTimeout(timer);img.classList.remove("is-loading","is-slow");img.classList.add("is-loaded");},{once:true});img.addEventListener("error",()=>{window.clearTimeout(timer);img.classList.remove("is-loading","is-slow");img.classList.add("is-error");},{once:true});if(img.complete){window.clearTimeout(timer);img.classList.remove("is-loading");if(img.naturalWidth)img.classList.add("is-loaded");else img.classList.add("is-error");}});};
+const featured=document.getElementById("featured-products");if(featured){featured.innerHTML=products.slice(0,3).map(window.card).join("");window.watchProductImages(featured);}
 document.addEventListener("click",function(e){
  const existing=document.querySelector(".image-zoom-backdrop");if(existing&&(e.target===existing||e.target.closest(".image-zoom-close"))){existing.remove();return;}
  const img=e.target.closest("img");if(!img||img.closest(".image-zoom-backdrop"))return;e.preventDefault();
