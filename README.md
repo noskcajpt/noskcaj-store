@@ -124,3 +124,7 @@ Foi criada a página `painel-admin.html` como ponto de entrada separado para as 
 ## Relatórios de demonstração
 
 A página `relatorios-demo.html` resume apenas encomendas marcadas como demonstração no armazenamento local do navegador: quantidade de pedidos, total e média ilustrativos, estados, produtos incluídos e margem simulada a partir dos custos registados. Não é um relatório contabilístico, não representa faturação ou lucro real e não deve ser usado para decisões comerciais. O painel administrativo inclui um atalho para esta página.
+
+## Configurações administrativas de demonstração
+
+A página `configuracoes-demo.html` permite experimentar um subtítulo e uma cor de destaque numa pré-visualização, escolher um destino preferido para o painel, selecionar uma densidade ilustrativa e definir um limite de alerta de teste. As preferências ficam no navegador em `noskcaj-admin-settings-demo-v1`. A página também lê e apresenta as categorias existentes no catálogo publicado. Não altera o tema, os preços, os destinos de envio nem os dados da loja pública; a edição real do catálogo continua em `admin-catalogo.html`. Não existe autenticação nem gestão de permissões.
