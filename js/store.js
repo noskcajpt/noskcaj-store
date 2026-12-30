@@ -36,7 +36,8 @@
     if (existing) existing.qty += 1;
     else cart.push({ id: product.id, qty: 1 });
     window.saveCart(cart);
-    alert("Adicionado ao carrinho de demonstração. Não é uma encomenda.");
+    const status = document.getElementById("store-feedback");
+    if (status) { status.textContent = "Adicionado à seleção de demonstração."; status.classList.add("is-visible"); window.setTimeout(function(){status.classList.remove("is-visible");},2200); }
   };
 
   window.card = function (product) {
