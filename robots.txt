@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-catalogo.html
+Disallow: /carrinho.html
+Disallow: /checkout.html
+
+Sitemap: https://noskcajpt.github.io/noskcaj-store/sitemap.xml
