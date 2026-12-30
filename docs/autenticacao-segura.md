@@ -57,3 +57,15 @@ A página `painel-admin.html` é apenas um agrupador visual de ferramentas de de
 ## Terceiro papel — moderador
 
 Além de `admin` e `customer`, o modelo prevê `moderator` para revisão de denúncias e moderação de conteúdo. O moderador não deve gerir catálogo comercial, fornecedores, pagamentos ou papéis, e só pode consultar os dados mínimos necessários à moderação. A matriz completa e os testes de aceitação estão em `docs/permissoes-e-papeis.md`. A página `gestao-permissoes-demo.html` é apenas informativa; não atribui papéis nem protege rotas.
+
+
+## Modelo de dados e políticas RLS — fase de preparação
+
+O desenho SQL está em `docs/database-identity-access.sql` e a explicação em `docs/estrutura-base-dados.md`. Prevê:
+- perfil e preferências separados por utilizador;
+- favoritos com chave única por utilizador/produto;
+- papéis `customer`, `moderator` e `admin` numa tabela do schema privado;
+- RLS com `auth.uid()` em todas as tabelas expostas;
+- criação automática do perfil e papel inicial `customer` através de trigger interno.
+
+Este SQL não foi executado. O projeto Supabase VibeHub existente não pertence a esta loja e não foi alterado. Antes de ativar, criar um projeto NOSKCAJ autorizado, converter o desenho numa migração com a CLI, rever grants e políticas e executar testes de isolamento para duas contas distintas. A chave `service_role` nunca pode estar no frontend.
