@@ -124,6 +124,7 @@
     if (suggestions.length) {
       document.getElementById("related-section").hidden = false;
       document.getElementById("related-products").innerHTML = suggestions.map(item => window.card(item)).join("");
+      if(window.watchProductImages)window.watchProductImages(document.getElementById("related-products"));
     }
   })();
   </script>
