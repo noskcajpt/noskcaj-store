@@ -43,3 +43,13 @@ A migração de favoritos e preferências deste navegador deve ser opcional, exp
 - [ ] Política de privacidade, termos e responsabilidades revistos por um adulto responsável antes de qualquer atividade comercial.
 
 **Até todos os critérios estarem concluídos, manter a conta como demonstração e não pedir palavras-passe, emails, moradas ou dados de pagamento nesta página.**
+
+
+## Separação futura entre administrador e cliente
+
+A interface planeada deve distinguir pelo menos dois papéis, atribuídos e validados exclusivamente no servidor:
+
+- `admin`: acesso administrativo autorizado ao catálogo, fornecedores, configurações e operações de gestão. Ações sensíveis devem ser registadas e sujeitas a permissões específicas.
+- `customer`: acesso apenas ao próprio perfil, favoritos, preferências e encomendas. Não pode consultar dados de outros clientes nem ferramentas administrativas.
+
+A página `painel-admin.html` é apenas um agrupador visual de ferramentas de demonstração. Os links, páginas ocultas, nomes de ficheiro e verificações JavaScript não constituem segurança. Antes de ativar estes papéis, implementar autenticação no backend, autorização em cada endpoint e políticas de acesso na base de dados; testar também tentativas de acesso direto às rotas administrativas com uma conta de cliente.
