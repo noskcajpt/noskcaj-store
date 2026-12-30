@@ -31,6 +31,15 @@
 .supplier-form[hidden],.supplier-hub [hidden]{display:none!important}
 .supplier-agent-result{margin-top:12px;padding:12px;border-radius:10px;background:#f2eff8;font-size:13px;line-height:1.6}
 @media(max-width:520px){.supplier-form{grid-template-columns:1fr}.supplier-form .wide{grid-column:auto}}
+.supplier-evaluation{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.supplier-evaluation summary{cursor:pointer;font-weight:800;font-size:12px}
+.supplier-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.supplier-score-grid label{font-size:11px;color:var(--muted)}
+.supplier-score-grid select,.supplier-score-grid textarea{width:100%;margin-top:4px}
+.supplier-evaluation textarea{width:100%;min-height:65px}
+.supplier-score-result{font-size:12px;font-weight:700;margin:8px 0}
+@media(max-width:520px){.supplier-score-grid{grid-template-columns:1fr}}
+
 
 </style>
 </head>
@@ -146,32 +155,38 @@ const form=$("product-form"),list=$("admin-product-list");
 const SUPPLIER_REGISTRY_KEY="noskcaj-supplier-registry-v1";
 function getSupplierRegistry(){try{const a=JSON.parse(localStorage.getItem(SUPPLIER_REGISTRY_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveSupplierRegistry(items){try{localStorage.setItem(SUPPLIER_REGISTRY_KEY,JSON.stringify(items));return true;}catch(e){return false;}}
+const SUPPLIER_CRITERIA=[["stock","Precisão da informação de stock"],["delivery","Cumprimento dos prazos de entrega"],["quality","Qualidade dos produtos"],["returns","Política de devoluções e apoio"],["costs","Transparência de custos e portes"],["integration","Fiabilidade da integração técnica"]];
 function renderSupplierRegistry(){
  const root=$("supplier-registry");root.replaceChildren();const all=getSupplierRegistry();
  const query=($("supplier-directory-search")?.value||"").trim().toLowerCase();
  const region=$("supplier-directory-region")?.value||"",statusFilter=$("supplier-directory-status")?.value||"",integration=$("supplier-directory-integration")?.value||"";
  const rank={recommended:0,standard:1,pending:2,avoid:3};
- const items=all.filter(item=>{
-  const hay=[item.provider,item.alias,item.region,item.categories,item.integration].join(" ").toLowerCase();
-  return (!query||hay.includes(query))&&(!region||item.region===region)&&(!statusFilter||item.priority===statusFilter)&&(!integration||item.integration===integration);
- }).sort((a,b)=>(rank[a.priority]??2)-(rank[b.priority]??2));
+ const items=all.filter(item=>{const hay=[item.provider,item.alias,item.region,item.categories,item.integration].join(" ").toLowerCase();return (!query||hay.includes(query))&&(!region||item.region===region)&&(!statusFilter||item.priority===statusFilter)&&(!integration||item.integration===integration);}).sort((a,b)=>(rank[a.priority]??2)-(rank[b.priority]??2));
  $("supplier-directory-count").textContent=items.length+" de "+all.length+" fornecedores registados neste diretório local.";
  if(!items.length){const p=document.createElement("p");p.className="admin-hint";p.textContent=all.length?"Nenhum fornecedor corresponde aos filtros.":"O diretório está vazio. Os registos só devem ser adicionados após pesquisa e validação por um adulto responsável.";root.append(p);return;}
- items.forEach((item)=>{
+ items.forEach(item=>{
   const card=document.createElement("article");card.className="supplier-card";
   const name=document.createElement("strong");name.textContent=item.provider+" · "+item.alias;
   const priority=document.createElement("small");priority.textContent=item.priority==="recommended"?"★ Recomendado — validado por adulto":item.priority==="standard"?"Verificado — classificação normal":item.priority==="avoid"?"Não recomendado":"Por avaliar";
   const url=document.createElement("small");url.textContent=item.url;
   const meta=document.createElement("small");meta.textContent=[item.region||"Região por confirmar",item.categories||"Categorias por confirmar",item.integration||"Integração por confirmar"].join(" · ");
   const state=document.createElement("small");state.textContent="Estado: por ligar · Não foram guardadas credenciais";
-  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";
-  remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry().filter(x=>x.addedAt!==item.addedAt);saveSupplierRegistry(next);renderSupplierRegistry();});
-  card.append(name,priority,meta,url,state,remove);root.append(card);
+  const evaluation=item.evaluation||{},scores=SUPPLIER_CRITERIA.map(([key])=>Number(evaluation[key])).filter(n=>Number.isInteger(n)&&n>=1&&n<=5);
+  const score=document.createElement("p");score.className="supplier-score-result";score.textContent=scores.length===6?"Avaliação: "+(scores.reduce((a,b)=>a+b,0)/6).toFixed(1)+"/5 · 6 critérios preenchidos":"Avaliação por concluir · "+scores.length+"/6 critérios";
+  const details=document.createElement("details");details.className="supplier-evaluation";
+  const summary=document.createElement("summary");summary.textContent="Avaliar fornecedor";
+  const form=document.createElement("form");form.className="supplier-score-grid";
+  SUPPLIER_CRITERIA.forEach(([key,label])=>{const wrap=document.createElement("div"),lab=document.createElement("label"),select=document.createElement("select");lab.textContent=label;select.name=key;[["","Por avaliar"],["1","1 — Muito fraco"],["2","2 — Fraco"],["3","3 — Aceitável"],["4","4 — Bom"],["5","5 — Muito bom"]].forEach(([v,t])=>{const opt=document.createElement("option");opt.value=v;opt.textContent=t;select.append(opt);});if(evaluation[key])select.value=String(evaluation[key]);lab.append(select);wrap.append(lab);form.append(wrap);});
+  const noteWrap=document.createElement("div");noteWrap.style.gridColumn="1/-1";const noteLabel=document.createElement("label");noteLabel.textContent="Provas, observações e data da verificação";const note=document.createElement("textarea");note.maxLength=500;note.placeholder="Regista fontes consultadas, condições, limitações ou dúvidas.";note.value=evaluation.note||"";noteLabel.append(note);noteWrap.append(noteLabel);form.append(noteWrap);
+  const save=document.createElement("button");save.type="submit";save.className="admin-secondary";save.textContent="Guardar avaliação";noteWrap.append(save);
+  form.addEventListener("submit",e=>{e.preventDefault();const next=getSupplierRegistry(),target=next.find(x=>x.addedAt===item.addedAt);if(!target)return;const result={note:note.value.trim(),checkedAt:new Date().toISOString()};SUPPLIER_CRITERIA.forEach(([key])=>{const value=Number(form.elements[key].value);result[key]=Number.isInteger(value)&&value>=1&&value<=5?value:null;});target.evaluation=result;if(!saveSupplierRegistry(next)){alert("Não foi possível guardar a avaliação neste dispositivo.");return;}renderSupplierRegistry();$("draft-status").textContent="Avaliação guardada localmente. A classificação do fornecedor não foi alterada.";});
+  details.append(summary,form);
+  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry().filter(x=>x.addedAt!==item.addedAt);saveSupplierRegistry(next);renderSupplierRegistry();});
+  card.append(name,priority,meta,url,state,score,details,remove);root.append(card);
  });
 }
-
 function validSupplierRecord(item){
- return item&&typeof item.provider==="string"&&item.provider.trim().length>0&&item.provider.length<=100&&typeof item.alias==="string"&&item.alias.trim().length>0&&item.alias.length<=70&&typeof item.url==="string"&&item.url.toLowerCase().startsWith("https://")&&item.url.length<=300&&["Europa","América do Norte","América do Sul","Ásia","África","Oceânia","Global","Por confirmar"].includes(item.region)&&["API","CSV/XML","Aplicação","Manual","Por confirmar"].includes(item.integration)&&["recommended","standard","pending","avoid"].includes(item.priority);
+ return item&&typeof item.provider==="string"&&item.provider.trim().length>0&&item.provider.length<=100&&typeof item.alias==="string"&&item.alias.trim().length>0&&item.alias.length<=70&&typeof item.url==="string"&&item.url.toLowerCase().startsWith("https://")&&item.url.length<=300&&["Europa","América do Norte","América do Sul","Ásia","África","Oceânia","Global","Por confirmar"].includes(item.region)&&["API","CSV/XML","Aplicação","Manual","Por confirmar"].includes(item.integration)&&["recommended","standard","pending","avoid"].includes(item.priority)&&(!item.evaluation||(typeof item.evaluation==="object"&&typeof item.evaluation.note==="string"&&item.evaluation.note.length<=500&&["stock","delivery","quality","returns","costs","integration"].every(k=>item.evaluation[k]===null||item.evaluation[k]===undefined||(Number.isInteger(item.evaluation[k])&&item.evaluation[k]>=1&&item.evaluation[k]<=5))));
 }
 $("supplier-export-backup").addEventListener("click",()=>{
  const data={format:"noskcaj-supplier-directory",version:1,exportedAt:new Date().toISOString(),suppliers:getSupplierRegistry()};
