@@ -36,8 +36,21 @@
     if (existing) existing.qty += 1;
     else cart.push({ id: product.id, qty: 1 });
     window.saveCart(cart);
-    const status = document.getElementById("store-feedback");
-    if (status) { status.textContent = "Adicionado à seleção de demonstração."; status.classList.add("is-visible"); window.setTimeout(function(){status.classList.remove("is-visible");},2200); }
+    let status = document.getElementById("store-feedback");
+    if (!status) {
+      status = document.createElement("div");
+      status.id = "store-feedback";
+      status.className = "store-feedback";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      document.body.appendChild(status);
+    }
+    status.textContent = "Adicionado à seleção de demonstração.";
+    status.classList.add("is-visible");
+    window.clearTimeout(window.__noskcajToastTimer);
+    window.__noskcajToastTimer = window.setTimeout(function () {
+      status.classList.remove("is-visible");
+    }, 2200);
   };
 
   window.card = function (product) {
