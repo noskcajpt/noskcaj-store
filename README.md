@@ -159,3 +159,18 @@ Foram adicionados:
 - Testar isolamento com duas contas diferentes: perfil, preferências e favoritos.
 - Atribuição de `admin` e `moderator` permanece reservada a uma operação administrativa segura; nenhum utilizador é promovido pelo frontend.
 - Não existem pagamentos, moradas, encomendas reais, compras ou integrações reais de fornecedores.
+
+
+### Autorização da camada de dados
+
+- A tabela `public.products` permite leitura pública apenas de produtos ativos.
+- Escrita em produtos está concedida apenas ao papel `authenticated` e protegida por políticas RLS que exigem `public.current_user_role() = 'admin'` para inserir, atualizar ou eliminar.
+- `public.current_user_role()` não recebe um identificador de utilizador; consulta sempre `auth.uid()`. A função é SECURITY DEFINER, isolada com `search_path = ''`, e não pode ser executada por `anon`.
+- O Supabase Advisor assinala a função porque utilizadores autenticados podem executá-la. A função foi desenhada apenas para devolver o papel da própria sessão, sem permitir alterar papéis. A tabela `private.user_roles` continua sem acesso direto dos clientes.
+- A atribuição de papéis administrativos não está disponível na interface pública. Deve ser feita por um responsável autorizado através de um canal privado.
+
+### Passos manuais de configuração Auth
+
+No Supabase, confirmar que Email Auth está ativo e adicionar aos Redirect URLs:
+`https://noskcajpt.github.io/noskcaj-store/auth.html`
+O Site URL deve apontar para `https://noskcajpt.github.io/noskcaj-store/`.
