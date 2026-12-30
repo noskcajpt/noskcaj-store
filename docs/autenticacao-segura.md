@@ -69,3 +69,16 @@ O desenho SQL está em `docs/database-identity-access.sql` e a explicação em `
 - criação automática do perfil e papel inicial `customer` através de trigger interno.
 
 Este SQL não foi executado. O projeto Supabase VibeHub existente não pertence a esta loja e não foi alterado. Antes de ativar, criar um projeto NOSKCAJ autorizado, converter o desenho numa migração com a CLI, rever grants e políticas e executar testes de isolamento para duas contas distintas. A chave `service_role` nunca pode estar no frontend.
+
+
+## Autorização de catálogo
+
+As políticas de escrita de `public.products` exigem o papel `admin` consultado a partir de `private.user_roles`. A função `current_user_role()` só consulta o ID da sessão atual e não recebe IDs arbitrários. O Advisor apresenta um aviso sobre a execução autenticada de uma função SECURITY DEFINER; este endpoint foi intencionalmente limitado a devolver o papel da própria sessão, e não executa mutações. A tabela de papéis permanece inacessível diretamente aos clientes.
+
+## Configuração manual pendente
+
+No Supabase Authentication → URL Configuration:
+- Site URL: `https://noskcajpt.github.io/noskcaj-store/`
+- Redirect URL: `https://noskcajpt.github.io/noskcaj-store/auth.html`
+
+Confirmar também que o fornecedor Email está ativo. A confirmação de email pode estar ativa e, nesse caso, o utilizador tem de seguir a mensagem de confirmação antes de iniciar sessão.
