@@ -21,11 +21,16 @@ window.saveCart=function(cart){
  const clean=Array.from(map,([id,qty])=>({id,qty}));setStorage(CART_KEY,JSON.stringify(clean));window.updateCount();
  document.dispatchEvent(new CustomEvent("noskcaj:cart-updated",{detail:{cart:clean}}));return clean;
 };
-window.addToCart=function(id){
- const p=products.find(x=>x.id===Number(id));if(!p)return false;const cart=window.getCart(),item=cart.find(x=>x.id===p.id);
- if(item)item.qty=Math.min(MAX_QTY,item.qty+1);else cart.push({id:p.id,qty:1});window.saveCart(cart);
+window.addToCart=function(id,quantity=1){
+ const p=products.find(x=>x.id===Number(id));if(!p)return false;
+ const requested=Number(quantity);
+ if(!Number.isInteger(requested)||requested<1)return false;
+ const amount=Math.min(MAX_QTY,requested),cart=window.getCart(),item=cart.find(x=>x.id===p.id);
+ if(item)item.qty=Math.min(MAX_QTY,item.qty+amount);else cart.push({id:p.id,qty:amount});
+ window.saveCart(cart);
  let toast=document.getElementById("store-feedback");if(!toast){toast=document.createElement("div");toast.id="store-feedback";toast.className="store-feedback";toast.setAttribute("role","status");toast.setAttribute("aria-live","polite");document.body.append(toast);}
- toast.textContent="Adicionado à seleção de demonstração.";toast.classList.add("is-visible");window.clearTimeout(window.__noskcajToastTimer);
+ toast.textContent=amount===1?"Adicionado à seleção de demonstração.":amount+" unidades adicionadas à seleção de demonstração.";
+ toast.classList.add("is-visible");window.clearTimeout(window.__noskcajToastTimer);
  window.__noskcajToastTimer=window.setTimeout(()=>toast.classList.remove("is-visible"),2200);return true;
 };
 window.card=function(p){return '<article class="product-card"><a href="produto.html?id='+encodeURIComponent(p.id)+'"><div class="product-visual"><img src="'+esc(p.image)+'" alt="Ilustração de '+esc(p.name)+'" loading="lazy"></div><h3>'+esc(p.name)+'</h3></a><p>'+esc(p.category)+'</p><p class="price">'+window.money(p.price)+'</p><button type="button" data-add-to-cart="'+encodeURIComponent(p.id)+'">Adicionar ao carrinho de demonstração</button></article>';};
