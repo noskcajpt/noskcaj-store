@@ -17,6 +17,21 @@
 .admin-product-meta{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:3px}
 .admin-product-status{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:20px;background:#eee9f7;color:#432078;font-size:10px;font-weight:800}
 @media(max-width:480px){.admin-cost-grid{grid-template-columns:1fr}}
+
+.supplier-hub{margin:24px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.supplier-hub-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.supplier-hub h2{margin:0;font:800 19px Manrope}
+.supplier-hub p{color:var(--muted);font-size:13px;line-height:1.55}
+.supplier-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.supplier-card{padding:14px;border:1px solid var(--line);border-radius:12px;background:#faf9fc}
+.supplier-card strong{display:block;margin-bottom:5px}
+.supplier-card small{display:block;color:var(--muted);line-height:1.45}
+.supplier-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.supplier-form .wide{grid-column:1/-1}
+.supplier-form[hidden],.supplier-hub [hidden]{display:none!important}
+.supplier-agent-result{margin-top:12px;padding:12px;border-radius:10px;background:#f2eff8;font-size:13px;line-height:1.6}
+@media(max-width:520px){.supplier-form{grid-template-columns:1fr}.supplier-form .wide{grid-column:auto}}
+
 </style>
 </head>
 <body>
@@ -41,6 +56,22 @@
 <button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
+
+<section class="supplier-hub" aria-labelledby="supplier-hub-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">CENTRO DE INTEGRAÇÕES</p><h2 id="supplier-hub-title">Fornecedores</h2></div><button type="button" class="admin-primary" id="supplier-add-toggle">+ Adicionar fornecedor</button></div>
+ <p>Regista os fornecedores que pretendes utilizar e acompanha o estado da integração. Nesta versão, os dados ficam apenas neste dispositivo: não introduzas palavras-passe, tokens ou chaves API.</p>
+ <div id="supplier-registry" class="supplier-hub-grid" aria-live="polite"></div>
+ <form id="supplier-register-form" class="supplier-form" hidden>
+  <div><label class="admin-label" for="supplier-provider">Plataforma</label><select id="supplier-provider" required><option value="CJdropshipping">CJdropshipping</option><option value="BigBuy">BigBuy</option><option value="Spocket">Spocket</option><option value="Outro">Outro fornecedor</option></select></div>
+  <div><label class="admin-label" for="supplier-alias">Nome para identificar a ligação</label><input id="supplier-alias" maxlength="70" placeholder="Ex.: Conta principal" required></div>
+  <div class="wide"><label class="admin-label" for="supplier-public-url">Site oficial do fornecedor</label><input id="supplier-public-url" type="url" maxlength="300" placeholder="https://..." required></div>
+  <div class="wide"><p class="admin-hint">Não pedimos dados de acesso. A autenticação real terá de ser configurada por um adulto responsável num servidor privado, nunca nesta página pública.</p></div>
+  <div class="wide"><button class="admin-primary" type="submit">Guardar fornecedor</button> <button class="admin-secondary" type="button" id="supplier-cancel">Cancelar</button></div>
+ </form>
+ <div class="supplier-agent-result" id="supplier-agent-result" aria-live="polite">Assistente de catálogo: pronto para verificar os dados dos produtos já existentes.</div>
+ <div class="admin-toolbar-actions" style="margin-top:12px"><button type="button" class="admin-secondary" id="supplier-agent-run">Analisar catálogo</button><button type="button" class="admin-secondary" id="supplier-csv-help">Como importar catálogo CSV</button></div>
+ <p class="admin-hint">A análise atual verifica o catálogo local. Ainda não liga contas nem descarrega produtos dos fornecedores. A importação automática em tempo real exige API oficial, servidor seguro e autorização do fornecedor.</p>
+</section>
 <section class="supplier-overview" aria-label="Resumo de fornecedores"><div><strong id="supplier-total">0</strong><span>Produtos no catálogo</span></div><div><strong id="supplier-confirmed">0</strong><span>Disponibilidade indicada como confirmada</span></div><div><strong id="supplier-pending">0</strong><span>Por validar</span></div><div><strong id="supplier-paused">0</strong><span>Indisponíveis ou pausados</span></div></section>
 <div class="admin-layout">
 <section class="admin-list-panel">
@@ -99,6 +130,44 @@
 const KEY="noskcaj-admin-draft-v1";
 const $=id=>document.getElementById(id);
 const form=$("product-form"),list=$("admin-product-list");
+
+const SUPPLIER_REGISTRY_KEY="noskcaj-supplier-registry-v1";
+function getSupplierRegistry(){try{const a=JSON.parse(localStorage.getItem(SUPPLIER_REGISTRY_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveSupplierRegistry(items){try{localStorage.setItem(SUPPLIER_REGISTRY_KEY,JSON.stringify(items));return true;}catch(e){return false;}}
+function renderSupplierRegistry(){
+ const root=$("supplier-registry");root.replaceChildren();const items=getSupplierRegistry();
+ if(!items.length){const p=document.createElement("p");p.className="admin-hint";p.textContent="Ainda não adicionaste fornecedores.";root.append(p);return;}
+ items.forEach((item,index)=>{
+  const card=document.createElement("article");card.className="supplier-card";
+  const name=document.createElement("strong");name.textContent=item.provider+" · "+item.alias;
+  const url=document.createElement("small");url.textContent=item.url;
+  const state=document.createElement("small");state.textContent="Estado: por ligar · Não foram guardadas credenciais";
+  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";
+  remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry();next.splice(index,1);saveSupplierRegistry(next);renderSupplierRegistry();});
+  card.append(name,url,state,remove);root.append(card);
+ });
+}
+$("supplier-add-toggle").addEventListener("click",()=>{$("supplier-register-form").hidden=!$("supplier-register-form").hidden;});
+$("supplier-cancel").addEventListener("click",()=>{$("supplier-register-form").reset();$("supplier-register-form").hidden=true;});
+$("supplier-register-form").addEventListener("submit",e=>{
+ e.preventDefault();const provider=$("supplier-provider").value,alias=$("supplier-alias").value.trim(),url=$("supplier-public-url").value.trim();
+ if(!alias||!/^https:\/\//i.test(url)){alert("Indica um nome e um endereço HTTPS válido.");return;}
+ const items=getSupplierRegistry();items.push({provider,alias,url,addedAt:new Date().toISOString(),status:"not_connected"});
+ if(!saveSupplierRegistry(items)){alert("Não foi possível guardar neste dispositivo.");return;}
+ $("supplier-register-form").reset();$("supplier-register-form").hidden=true;renderSupplierRegistry();
+ $("draft-status").textContent="Fornecedor registado localmente. A ligação à conta ainda não está ativa.";
+});
+$("supplier-agent-run").addEventListener("click",()=>{
+ const items=products.length,missing=products.filter(p=>!p.supplierName||!p.supplierSku||!p.supplierUrl).length;
+ const noCost=products.filter(p=>p.supplierCost===null||p.supplierCost===undefined||p.supplierCost==="").length;
+ const pending=products.filter(p=>(p.supplierStock||"por_confirmar")!=="disponivel").length;
+ const duplicateSkus=new Set();let duplicates=0;
+ products.forEach(p=>{const key=String(p.supplierName||"").trim().toLowerCase()+"|"+String(p.supplierSku||"").trim().toLowerCase();if(p.supplierSku&&duplicateSkus.has(key))duplicates++;if(p.supplierSku)duplicateSkus.add(key);});
+ $("supplier-agent-result").textContent="Análise concluída (catálogo local): "+items+" produtos analisados; "+missing+" sem associação completa a fornecedor; "+noCost+" sem custo de aquisição; "+pending+" com disponibilidade por confirmar ou indisponível; "+duplicates+" referências de fornecedor repetidas. Esta análise não consulta plataformas externas nem usa IA remota.";
+});
+$("supplier-csv-help").addEventListener("click",()=>alert("Para importar produtos exportados pelo fornecedor, adapta primeiro o ficheiro às colunas do modelo CSV NOSKCAJ e usa «Importar CSV». A importação atual não faz login nem recolhe dados de acesso."));
+renderSupplierRegistry();
+
 let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
 let selected=products.length?products[0].id:null;
 function safeImagePath(value){
