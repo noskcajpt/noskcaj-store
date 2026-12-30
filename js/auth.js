@@ -7,8 +7,8 @@ const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("a
 const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites");
 let syncing=false;
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
-function localFavs(){return typeof window.getFavorites==="function"?window.getFavorites().map(String):[];}
-function saveLocal(ids){if(typeof window.saveFavorites==="function")window.saveFavorites(ids.map(Number));}
+function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
+function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
@@ -20,7 +20,7 @@ async function loadAccount(user){
  $("auth-admin-link").hidden=role!=="admin";
  const {data:remote,error}=await sb.from("favorites").select("product_id");
  if(error){say("Sessão iniciada, mas não foi possível carregar os favoritos: "+error.message,true);return;}
- syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
+ try{sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}\n syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
  say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
 }
 async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user)await loadAccount(user);else{signed.hidden=true;formWrap.hidden=false;}}
