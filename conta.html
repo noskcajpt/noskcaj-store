@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Área pessoal de demonstração NOSKCAJ.">
+<meta name="theme-color" content="#2e1065">
+<meta name="robots" content="noindex,nofollow">
+<title>A minha conta — NOSKCAJ</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.account-page{max-width:980px;margin:0 auto;padding:64px 24px 90px}.account-intro{max-width:650px;margin-bottom:32px}.account-panel{background:var(--surface,#fff);border:1px solid var(--line,#e8e4ef);border-radius:20px;padding:clamp(22px,4vw,38px);box-shadow:0 14px 40px #20103d0c}.account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.account-field label{display:block;font-weight:650;margin-bottom:8px}.account-field input,.account-field select{width:100%;min-height:48px;border:1px solid #d8d1e4;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:#201b2b}.account-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.account-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}.account-stat{padding:18px;border:1px solid #e8e2f0;border-radius:14px}.account-stat strong{display:block;font-size:1.55rem;color:#2e1065}.account-stat span{font-size:.88rem;color:#686174}.account-avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#2e1065;color:white;font-size:1.5rem;font-weight:800;margin-bottom:16px}.account-note{margin-top:20px;padding:16px;border-radius:12px;background:#f4f0fa;color:#504661;font-size:.92rem}.account-hidden{display:none!important}.account-status{min-height:24px;margin-top:12px;color:#2e1065}@media(max-width:650px){.account-grid,.account-summary{grid-template-columns:1fr}.account-page{padding:42px 18px 70px}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Saltar para o conteúdo</a>
+<div class="topbar">NOSKCAJ · ÁREA PESSOAL</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="favoritos.html">Favoritos</a><a href="conta.html" aria-current="page">A minha conta</a><a href="sobre.html">Sobre</a><a href="faq.html">Ajuda</a></nav>
+<div class="actions"><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main id="main-content" tabindex="-1" class="account-page">
+<div class="account-intro"><p class="eyebrow">A TUA ÁREA NOSKCAJ</p><h1>A tua conta.</h1><p class="page-lead">Uma primeira versão da área pessoal, preparada para evoluir para contas seguras e sincronizadas.</p></div>
+<section id="account-create" class="account-panel">
+<h2>Criar perfil de demonstração</h2><p>Escolhe apenas um nome de apresentação e um destino. Não introduzas email, palavra-passe, morada ou outros dados pessoais.</p>
+<form id="account-form">
+<div class="account-grid">
+<div class="account-field"><label for="account-name">Nome de apresentação</label><input id="account-name" maxlength="24" minlength="2" autocomplete="off" placeholder="Como queres aparecer?" required></div>
+<div class="account-field"><label for="account-country">Destino preferido</label><select id="account-country"><option value="PT">Portugal</option><option value="BR">Brasil</option><option value="AO">Angola</option></select></div>
+</div>
+<div class="account-actions"><button class="button" type="submit">Criar perfil de demonstração</button></div><p id="account-create-status" class="account-status" role="status"></p>
+</form>
+<div class="account-note">Isto não é um registo nem um início de sessão real. O perfil é guardado apenas neste navegador e pode ser apagado ao limpar os dados do site.</div>
+</section>
+<section id="account-profile" class="account-panel account-hidden">
+<div class="account-avatar" id="account-avatar">N</div><p class="eyebrow">PERFIL NESTE DISPOSITIVO</p><h2 id="account-heading">Olá!</h2><p id="account-destination"></p>
+<div class="account-summary">
+<div class="account-stat"><strong id="account-favorites">0</strong><span>Favoritos guardados</span></div>
+<div class="account-stat"><strong id="account-recent">0</strong><span>Produtos vistos recentemente</span></div>
+<div class="account-stat"><strong id="account-cart">0</strong><span>Artigos no carrinho</span></div>
+</div>
+<div class="account-actions"><a class="button" href="favoritos.html">Ver favoritos</a><a class="button button-secondary" href="loja.html">Explorar loja</a><button id="account-edit" class="button button-secondary" type="button">Editar perfil</button><button id="account-logout" class="button button-secondary" type="button">Terminar sessão de demonstração</button></div>
+<div class="account-note">Este perfil não protege o acesso ao site, não sincroniza dados entre dispositivos e não está ligado a encomendas. Não uses esta página para dados reais.</div>
+</section>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script><script src="js/store.js"></script><script src="js/account-demo.js"></script>
+</body></html>
