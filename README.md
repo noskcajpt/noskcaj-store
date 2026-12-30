@@ -67,3 +67,18 @@ GitHub Pages: ativar em Settings → Pages → Deploy from a branch → main →
 7. **Regra dos 0,1 segundos:** as ações apresentam confirmação imediata e acessível.
 8. **Efeito do padrão:** Portugal, ordenação por destaque e quantidade inicial de uma unidade são valores predefinidos.
 9. **Espera com prazo:** imagens que continuam a carregar após cinco segundos apresentam um aviso; o prazo só começa quando a imagem entra na área visível.
+
+
+## Gestão integrada de fornecedores e catálogo
+
+Na página `admin-catalogo.html`, o editor de produtos permite selecionar um fornecedor já registado no diretório local. A seleção preenche o nome do fornecedor e o respetivo site oficial; a referência/SKU, os custos, os portes, a disponibilidade, os prazos e as variantes continuam a ser confirmados individualmente para cada produto.
+
+O botão **Analisar catálogo** gera um relatório local com:
+- produtos associados a fornecedores registados;
+- produtos sem fornecedor, SKU, custo ou portes;
+- disponibilidade ainda por confirmar;
+- comparação dos fornecedores registados pelo número de produtos associados e pela avaliação manual;
+- lista dos produtos que precisam de atenção.
+
+O relatório não consulta serviços externos, não confirma stock, não verifica a qualidade de fornecedores e não calcula impostos ou rentabilidade final. A classificação dos fornecedores permanece manual. A seleção do fornecedor não ativa qualquer integração nem envia encomendas.
+
