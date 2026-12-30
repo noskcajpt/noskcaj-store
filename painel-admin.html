@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2e1065">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Painel administrativo de demonstração NOSKCAJ.">
+<title>Painel de administração — NOSKCAJ</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.admin-dashboard{max-width:1180px;margin:auto}.admin-alert{margin:20px 0}.admin-dash-head{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap}.admin-dash-head h1{margin-bottom:8px}.admin-dash-meta{color:var(--muted);font-size:12px}.admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:26px 0}.admin-kpi{padding:20px;border:1px solid var(--line);background:#fff;border-radius:12px}.admin-kpi strong{display:block;color:var(--purple);font:800 30px Manrope}.admin-kpi span{display:block;margin-top:7px;color:var(--muted);font-size:12px}.admin-dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.admin-dash-card{padding:22px;border:1px solid var(--line);border-radius:14px;background:#fff}.admin-dash-card h2{font:800 19px Manrope;margin:0 0 8px}.admin-dash-card p{color:var(--muted);font-size:13px;line-height:1.65}.admin-dash-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.admin-dash-link{display:inline-flex;align-items:center;padding:11px 15px;border-radius:4px;background:var(--purple);color:white;font-size:12px;font-weight:700}.admin-dash-link.secondary{background:#f1edf6;color:var(--purple);border:1px solid #e4dced}.admin-dash-foot{margin:22px 0;padding:16px;background:var(--paper);font-size:12px;line-height:1.7;color:var(--muted)}@media(max-width:760px){.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-dash-grid{grid-template-columns:1fr}.admin-kpi{padding:15px}.admin-kpi strong{font-size:25px}}@media(max-width:380px){.admin-kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Saltar para o conteúdo</a>
+<div class="topbar">NOSKCAJ · PAINEL ADMINISTRATIVO DE DEMONSTRAÇÃO</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="painel-admin.html" aria-current="page">Painel</a><a href="admin-catalogo.html">Catálogo</a><a href="gestao-encomendas.html">Encomendas teste</a></nav>
+<div class="actions"><a class="cart-link" href="index.html">Ver loja ↗</a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main id="main-content" tabindex="-1" class="page admin-dashboard">
+<div class="admin-dash-head"><div><p class="eyebrow">CENTRO DE CONTROLO · DEMONSTRAÇÃO</p><h1>Painel de administração.</h1><p class="page-lead">Atalhos e indicadores locais para acompanhar a construção da NOSKCAJ.</p></div><p class="admin-dash-meta" id="dash-updated">Resumo deste navegador</p></div>
+<div class="notice admin-alert"><strong>Área não protegida.</strong> Este painel e as ferramentas ligadas a ele são páginas públicas estáticas. Não existe login nem controlo de permissões. Os números são dados de demonstração guardados neste navegador. Não introduzas dados reais de clientes, credenciais, moradas ou pagamentos.</div>
+<section class="admin-kpis" aria-label="Indicadores locais">
+<div class="admin-kpi"><strong id="kpi-products">—</strong><span>Produtos no catálogo publicado</span></div>
+<div class="admin-kpi"><strong id="kpi-suppliers">—</strong><span>Fornecedores no diretório local</span></div>
+<div class="admin-kpi"><strong id="kpi-orders">—</strong><span>Encomendas de teste neste navegador</span></div>
+<div class="admin-kpi"><strong id="kpi-pending">—</strong><span>Produtos com fornecedor por validar</span></div>
+</section>
+<section class="admin-dash-grid" aria-label="Ferramentas administrativas">
+<article class="admin-dash-card"><p class="eyebrow">CATÁLOGO</p><h2>Produtos e fornecedores</h2><p>Editar os 15 produtos de demonstração, importar/exportar CSV, manter o diretório de fornecedores e analisar campos por confirmar.</p><div class="admin-dash-actions"><a class="admin-dash-link" href="admin-catalogo.html">Abrir gestão de catálogo</a></div></article>
+<article class="admin-dash-card"><p class="eyebrow">OPERAÇÕES</p><h2>Encomendas de teste</h2><p>Consultar pedidos simulados, testar estados, histórico, tracking fictício e custos ilustrativos. Não existe envio real a fornecedores ou transportadoras.</p><div class="admin-dash-actions"><a class="admin-dash-link" href="gestao-encomendas.html">Abrir encomendas</a></div></article>
+<article class="admin-dash-card"><p class="eyebrow">LOJA PÚBLICA</p><h2>Pré-visualizar experiência</h2><p>Abre a loja como um visitante e confirma a apresentação do catálogo, filtros, fichas de produto, favoritos e carrinho de demonstração.</p><div class="admin-dash-actions"><a class="admin-dash-link secondary" href="index.html">Página inicial</a><a class="admin-dash-link secondary" href="loja.html">Ver catálogo público</a></div></article>
+<article class="admin-dash-card"><p class="eyebrow">SEGURANÇA</p><h2>Preparação de contas e permissões</h2><p>Consulta a arquitetura prevista para separar administradores e clientes. A interface atual não consegue garantir essa separação sem autenticação e autorização no servidor.</p><div class="admin-dash-actions"><a class="admin-dash-link secondary" href="docs/autenticacao-segura.md">Plano de autenticação</a><a class="admin-dash-link secondary" href="conta.html">Área pessoal demo</a></div></article>
+</section>
+<div class="admin-dash-foot"><strong>Como ler os indicadores:</strong> os produtos vêm do catálogo publicado; fornecedores e encomendas são lidos do armazenamento local deste dispositivo. Os contadores não representam vendas, clientes, stock em tempo real nem desempenho comercial. Limpar os dados do navegador pode apagar os registos locais.</div>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+function read(key){try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
+const products=Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSKCAJ_PRODUCTS:[];
+const suppliers=read("noskcaj-supplier-registry-v1");
+const orders=read("noskcaj-demo-orders-v1").filter(o=>o&&o.demo===true);
+const pending=products.filter(p=>!p.supplierName||!p.supplierSku||p.supplierStock==="por_confirmar").length;
+$("kpi-products").textContent=String(products.length);
+$("kpi-suppliers").textContent=String(suppliers.length);
+$("kpi-orders").textContent=String(orders.length);
+$("kpi-pending").textContent=String(pending);
+$("dash-updated").textContent="Resumo local · "+new Date().toLocaleString("pt-PT");
+})();
+</script>
+</body>
+</html>
