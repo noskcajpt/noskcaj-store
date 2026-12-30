@@ -128,3 +128,7 @@ A página `relatorios-demo.html` resume apenas encomendas marcadas como demonstr
 ## Configurações administrativas de demonstração
 
 A página `configuracoes-demo.html` permite experimentar um subtítulo e uma cor de destaque numa pré-visualização, escolher um destino preferido para o painel, selecionar uma densidade ilustrativa e definir um limite de alerta de teste. As preferências ficam no navegador em `noskcaj-admin-settings-demo-v1`. A página também lê e apresenta as categorias existentes no catálogo publicado. Não altera o tema, os preços, os destinos de envio nem os dados da loja pública; a edição real do catálogo continua em `admin-catalogo.html`. Não existe autenticação nem gestão de permissões.
+
+## Terceira fase — papéis e permissões
+
+A página `gestao-permissoes-demo.html` apresenta a matriz prevista para três papéis: `admin`, `moderator` e `customer`. A especificação técnica e os testes de aceitação estão em `docs/permissoes-e-papeis.md`. Isto não é autenticação nem autorização ativa: não cria contas ou papéis, e não protege páginas. Antes de qualquer conta real, as permissões devem ser aplicadas no backend e nas políticas de acesso à base de dados, com testes de isolamento entre utilizadores.
