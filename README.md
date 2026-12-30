@@ -93,3 +93,7 @@ A área pessoal inclui também um histórico de encomendas de teste, em modo de 
 
 ### Preferências locais da área pessoal
 A área pessoal permite ativar/desativar o histórico de produtos vistos e apagá-lo manualmente. A preferência é guardada em `noskcaj-demo-preferences-v1`; quando o histórico está desativado, novas visitas não são registadas. A alteração é apenas local, não cria perfil autenticado e não envia dados para servidores.
+
+
+### Exportação dos dados locais
+Na área pessoal existe a opção **Exportar os meus dados locais**, que gera um ficheiro JSON com o perfil de demonstração, preferências, favoritos, produtos vistos e carrinho deste navegador. O ficheiro é criado localmente e não é enviado para qualquer servidor. Não inclui histórico de encomendas, credenciais, dados de pagamento ou dados de clientes.
