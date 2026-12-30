@@ -147,3 +147,5 @@ create index if not exists favorites_product_id_idx
 -- O acesso administrativo a private.user_roles deve ser feito apenas por
 -- backend confiável, nunca pelo JavaScript público. Não criar políticas de
 -- escrita para authenticated e nunca expor a service_role key no navegador.
+grant usage on schema private to service_role;
+grant select, insert, update, delete on table private.user_roles to service_role;
