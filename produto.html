@@ -102,6 +102,7 @@
           ${Array.isArray(product.variants)&&product.variants.length?`<div class="detail-variant-control"><label for="demo-variant">Escolher variante</label><select id="demo-variant">${product.variants.map(v=>`<option value="${safe(v)}">${safe(v)}</option>`).join("")}</select></div>`:""}
           <div class="detail-purchase-controls"><label for="demo-quantity">Quantidade</label><div class="detail-quantity"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><input id="demo-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div></div>
           <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao Carrinho</button>
+          <button class="detail-compare-button compare-toggle" type="button" data-compare-toggle="${safe(product.id)}" aria-pressed="${String(window.isCompared&&window.isCompared(product.id))}">${window.isCompared&&window.isCompared(product.id)?"Na comparação":"Comparar produto"}</button>
           <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
         </div>
       </section>
