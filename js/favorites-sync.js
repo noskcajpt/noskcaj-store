@@ -21,6 +21,6 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
  if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
  if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
 });
-sb.auth.onAuthStateChange((_event,session)=>{ready=false;if(session?.user)start();});
+sb.auth.onAuthStateChange((_event,session)=>{ready=false;if(session?.user)start();else{writing=true;localSave([]);writing=false;try{sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}}});
 start();
 })();
