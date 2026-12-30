@@ -246,3 +246,5 @@ A verificação automática em GitHub Actions está configurada para execução 
 - `conta.html` mostra o histórico sincronizado da conta, com opção para apagar registos de demonstração.
 - Os registos não incluem moradas, contactos ou dados de pagamento. Não há checkout comercial, pagamentos, expedição nem pedidos reais a fornecedores.
 - Migração: `supabase/migrations/20261230_create_user_owned_demo_orders.sql`.
+
+- `rastreio-demo.html` também consulta as encomendas de demonstração da sessão autenticada; RLS mantém o acesso limitado ao proprietário. Os registos locais continuam visíveis no mesmo dispositivo.
