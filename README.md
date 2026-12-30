@@ -248,3 +248,12 @@ A verificação automática em GitHub Actions está configurada para execução 
 - Migração: `supabase/migrations/20261230_create_user_owned_demo_orders.sql`.
 
 - `rastreio-demo.html` também consulta as encomendas de demonstração da sessão autenticada; RLS mantém o acesso limitado ao proprietário. Os registos locais continuam visíveis no mesmo dispositivo.
+
+
+### Notificações de demonstração sincronizadas — 30-12-2026
+
+- A tabela `public.user_notifications` guarda avisos de teste por utilizador, com categorias limitadas, mensagem curta e estado lido/não lido.
+- RLS permite a cada conta consultar e gerir apenas os próprios avisos.
+- A página `conta.html` permite criar, marcar como lido e apagar avisos sincronizados.
+- Não existe envio real de email, SMS ou notificações push; os avisos são apenas dados de demonstração.
+- Migração: `supabase/migrations/20261230_create_user_notifications.sql`.
