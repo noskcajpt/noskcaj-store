@@ -472,3 +472,11 @@ footer a:hover{color:#c8b3e8}
 .recently-viewed .section-head{margin-bottom:22px}
 .recently-viewed[hidden]{display:none}
 @media(max-width:760px){.recently-viewed{padding:42px 5%}}
+
+
+/* Acessibilidade global: salto de conteúdo, foco visível e movimento reduzido */
+.skip-link{position:fixed;z-index:10000;top:10px;left:10px;transform:translateY(-160%);padding:12px 16px;background:var(--purple);color:#fff;border:2px solid #fff;border-radius:4px;font:700 12px Manrope,sans-serif;box-shadow:0 4px 18px #17151c33}
+.skip-link:focus{transform:translateY(0);outline:3px solid #b99be0;outline-offset:3px}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #8a63bd;outline-offset:3px}
+main:focus{outline:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
