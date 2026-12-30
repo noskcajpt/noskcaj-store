@@ -4,7 +4,8 @@
 
 - Usa Supabase Cron (pg_cron) para chamar uma Edge Function em intervalos regulares, mesmo sem o site aberto.
 - A função verifica o catálogo publicado e regista cada execução em public.supplier_agent_runs.
-- Gera alertas para produtos ativos com stock por confirmar, imagem em falta ou preço igual/inferior a zero.
+- Gera alertas para produtos ativos com stock por confirmar, imagem em falta ou preço inválido.
+- Cria sugestões na tabela `public.supplier_agent_suggestions`; as sugestões são fechadas automaticamente quando o problema deixa de ser detetado.
 - Não altera produtos, preços ou stock automaticamente.
 - Não acede a contas privadas de fornecedores, não faz encomendas, pagamentos ou contacto com fornecedores.
 
@@ -12,15 +13,17 @@ Isto é um monitor automático agendado, não um modelo de IA generativa. A aná
 
 ## Painel de monitorização
 
-- A página `agente-fornecedores.html` apresenta o estado e as últimas 10 execuções através de um endpoint GET de leitura.
-- O endpoint só expõe métricas agregadas e alertas de catálogo; nunca devolve segredos nem dados de clientes.
+- A página `agente-fornecedores.html` apresenta o estado, as últimas 10 execuções e até 30 sugestões abertas através de um endpoint GET de leitura.
+- A fila de revisão mostra o produto, o problema, uma recomendação e a última deteção; não oferece publicação automática.
+- O endpoint só expõe métricas e informação de catálogo público; nunca devolve segredos nem dados de clientes.
 - A página atualiza automaticamente ao abrir e tem um botão para atualizar manualmente.
 
 ## Componentes
 
 - Edge Function: supplier-agent-worker
 - Frequência pretendida: a cada 15 minutos.
-- Histórico: public.supplier_agent_runs (RLS ativo; sem permissões para anon/authenticated; apenas service_role).
+- Histórico: `public.supplier_agent_runs` (RLS ativo; apenas `service_role`).
+- Fila: `public.supplier_agent_suggestions` (RLS ativo; apenas `service_role`); guarda apenas sugestões, não altera o catálogo.
 - Extensões: pg_cron, pg_net e Supabase Vault.
 
 ## Ativação segura — requer configuração no Dashboard
