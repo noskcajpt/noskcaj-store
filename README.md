@@ -110,3 +110,7 @@ As fichas de produto incluem uma área para testar uma classificação de 1 a 5 
 
 ### Centro de notificações de demonstração
 A página `conta.html` inclui uma caixa de entrada local para avisos fictícios, com contagem de não lidos, marcação individual ou em massa, eliminação de avisos e preferências por categoria. Os avisos são criados manualmente para testar a interface e ficam no armazenamento local do navegador (`noskcaj-demo-notifications-v1`). As preferências ficam em `noskcaj-demo-notification-preferences-v1`. Não existem notificações push, emails, SMS, comunicações reais nem sincronização com encomendas ou servidores.
+
+
+### Registo de atividade local
+A área pessoal inclui um histórico opcional das ações básicas na loja (visitas a produtos, alterações aos favoritos e adições ao carrinho). O registo vem desativado por predefinição e só começa depois de o utilizador o ativar na área pessoal. Os dados ficam no navegador, limitados aos 50 eventos mais recentes, e podem ser apagados. Não inclui dados de pagamento, moradas ou palavras-passe e não é enviado para servidores.
