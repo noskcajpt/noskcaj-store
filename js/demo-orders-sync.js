@@ -35,5 +35,5 @@ async function load(){
  render(data||[]);message("Histórico sincronizado: "+(data||[]).length+" registo(s) de demonstração.");
 }
 load();
-if(sb)sb.auth.onAuthStateChange(()=>{load();});
+if(sb)sb.auth.onAuthStateChange(()=>{setTimeout(()=>{load();},0);});
 })();
