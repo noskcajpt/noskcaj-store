@@ -9,7 +9,7 @@
 <p id="checkout-feedback" role="status" aria-live="polite"></p><section id="created-order" class="checkout-status" hidden><div><strong>Encomenda de demonstração criada</strong><p id="created-order-text"></p><a class="primary-link" href="gestao-encomendas.html">Abrir gestão de encomendas ↗</a></div></section>
 <div class="notice"><strong>Importante:</strong> pagamentos, fornecedores, disponibilidade, moradas, transportadoras, impostos e condições de venda não estão configurados. Para uma futura atividade comercial, um adulto responsável terá de acompanhar contratos, pagamentos e obrigações legais.</div></main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p><div><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="envios.html">Envios & devoluções</a><a href="faq.html">Ajuda</a></div></footer>
-<script src="js/products.js"></script><script src="js/store.js"></script><script>
+<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/store.js"></script><script>
 (function(){"use strict";
 const KEY="noskcaj-demo-orders-v1",products=window.NOSKCAJ_PRODUCTS||[],itemsEl=document.getElementById("checkout-items"),totalEl=document.getElementById("checkout-total"),button=document.getElementById("create-demo-order"),feedback=document.getElementById("checkout-feedback");
 function current(){return window.getCart().map(row=>{const p=products.find(x=>x.id===row.id);return p?{id:p.id,name:p.name,variant:row.variant||"",qty:row.qty,unitPrice:Number(p.price)||0}:null;}).filter(Boolean);}
