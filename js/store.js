@@ -1,12 +1,73 @@
-const country=document.getElementById("country");
-function selectedCountry(){return localStorage.getItem("noskcaj-country")||"PT"}
-function money(value){return new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(value)}
-if(country){country.value=selectedCountry();country.addEventListener("change",()=>{localStorage.setItem("noskcaj-country",country.value);location.reload()})}
-function getCart(){try{return JSON.parse(localStorage.getItem("noskcaj-cart")||"[]").filter(x=>Number.isInteger(x.id)&&Number.isInteger(x.qty)&&x.qty>0)}catch{return[]}}
-function saveCart(cart){localStorage.setItem("noskcaj-cart",JSON.stringify(cart));updateCount()}
-function updateCount(){const el=document.getElementById("cart-count");if(el)el.textContent=getCart().reduce((n,x)=>n+x.qty,0)}
-function addToCart(id){const p=NOSKCAJ_PRODUCTS.find(x=>x.id===Number(id));if(!p)return;const cart=getCart(),item=cart.find(x=>x.id===p.id);if(item)item.qty++;else cart.push({id:p.id,qty:1});saveCart(cart);alert("Adicionado ao carrinho de demonstração. Não é uma encomenda.")}
-function card(p){return `<article class="product-card"><a href="produto.html?id=${p.id}"><div class="product-visual">${p.icon}</div><h3>${p.name}</h3></a><p>${p.category}</p><p class="price">${money(p.price)}</p><button onclick="addToCart(${p.id})">Adicionar ao carrinho de demonstração</button></article>`}
-const featured=document.getElementById("featured-products");if(featured)featured.innerHTML=NOSKCAJ_PRODUCTS.slice(0,3).map(card).join("");
-document.querySelectorAll(".menu-btn").forEach(button=>{button.setAttribute("aria-expanded","false");button.addEventListener("click",()=>{const header=button.closest(".header");const open=header.classList.toggle("menu-open");button.setAttribute("aria-expanded",String(open));button.setAttribute("aria-label",open?"Fechar menu":"Abrir menu");button.textContent=open?"✕":"☰"})});
-updateCount();
+(function () {
+  "use strict";
+  const products = window.NOSKCAJ_PRODUCTS || [];
+  const country = document.getElementById("country");
+
+  window.money = function (value) {
+    return new Intl.NumberFormat("pt-PT", {
+      style: "currency", currency: "EUR", maximumFractionDigits: 2
+    }).format(Number(value) || 0);
+  };
+
+  window.getCart = function () {
+    try {
+      const value = JSON.parse(localStorage.getItem("noskcaj-cart") || "[]");
+      return Array.isArray(value) ? value.filter(item =>
+        Number.isInteger(item.id) && Number.isInteger(item.qty) && item.qty > 0
+      ) : [];
+    } catch (error) { return []; }
+  };
+
+  window.updateCount = function () {
+    const element = document.getElementById("cart-count");
+    if (element) element.textContent = window.getCart().reduce((sum, item) => sum + item.qty, 0);
+  };
+
+  window.saveCart = function (cart) {
+    localStorage.setItem("noskcaj-cart", JSON.stringify(cart));
+    window.updateCount();
+  };
+
+  window.addToCart = function (id) {
+    const product = products.find(item => item.id === Number(id));
+    if (!product) return;
+    const cart = window.getCart();
+    const existing = cart.find(item => item.id === product.id);
+    if (existing) existing.qty += 1;
+    else cart.push({ id: product.id, qty: 1 });
+    window.saveCart(cart);
+    alert("Adicionado ao carrinho de demonstração. Não é uma encomenda.");
+  };
+
+  window.card = function (product) {
+    return '<article class="product-card">' +
+      '<a href="produto.html?id=' + product.id + '">' +
+      '<div class="product-visual">' + product.icon + '</div><h3>' + product.name + '</h3></a>' +
+      '<p>' + product.category + '</p><p class="price">' + window.money(product.price) + '</p>' +
+      '<button type="button" onclick="window.addToCart(' + product.id + ')">Adicionar ao carrinho de demonstração</button>' +
+      '</article>';
+  };
+
+  if (country) {
+    country.value = localStorage.getItem("noskcaj-country") || "PT";
+    country.addEventListener("change", function () {
+      localStorage.setItem("noskcaj-country", country.value);
+    });
+  }
+
+  const featured = document.getElementById("featured-products");
+  if (featured) featured.innerHTML = products.slice(0, 3).map(window.card).join("");
+
+  document.querySelectorAll(".menu-btn").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const header = button.closest(".header");
+      if (!header) return;
+      const isOpen = header.classList.toggle("menu-open");
+      button.setAttribute("aria-expanded", String(isOpen));
+      button.setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
+      button.textContent = isOpen ? "✕" : "☰";
+    });
+  });
+
+  window.updateCount();
+})();
