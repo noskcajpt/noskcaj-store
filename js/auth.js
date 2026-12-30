@@ -56,7 +56,7 @@ $("auth-profile-save").addEventListener("click",async()=>{
  const {error}=await sb.from("profiles").update({display_name:display,updated_at:new Date().toISOString()}).eq("user_id",user.id);
  say(error?error.message:"Perfil atualizado.",!!error);
 });
-$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{signed.hidden=true;formWrap.hidden=false;say("Sessão terminada.");}});
+$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
 importBtn.addEventListener("click",async()=>{
  const {data:{user}}=await sb.auth.getUser();if(!user)return;
  let ids=[];try{ids=JSON.parse(sessionStorage.getItem("noskcaj-pending-favorites")||"[]");}catch(e){}if(!Array.isArray(ids)||!ids.length)ids=localFavs();if(!ids.length){say("Não existem favoritos locais para importar.");return;}
