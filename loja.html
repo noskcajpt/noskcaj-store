@@ -46,8 +46,8 @@ const allowedSort=["featured","price-asc","price-desc","name"];
 const initialCategory=params.get("categoria")||"";
 search.value=params.get("q")||"";
 category.value=[...category.options].some(o=>o.value===initialCategory)?initialCategory:"";
-minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min")))&&Number(params.get("min"))>=0?params.get("min"):"";
-maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max")))&&Number(params.get("max"))>=0?params.get("max"):"";
+minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min").replace(",", ".")))&&Number(params.get("min").replace(",", "."))>=0?params.get("min"):"";
+maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max").replace(",", ".")))&&Number(params.get("max").replace(",", "."))>=0?params.get("max"):"";
 sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
 let favoritesOnly=params.get("favoritos")==="1";
 if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value.replace(",", "."))>Number(maxPrice.value.replace(",", "."))){const temp=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=temp;}
