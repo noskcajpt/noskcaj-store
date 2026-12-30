@@ -117,9 +117,56 @@
         <p class="spec-note">As características técnicas específicas serão preenchidas quando existir um fornecedor selecionado e informação verificável sobre o produto.</p>
       </section>
       <section class="review-demo">
-        <div><p class="eyebrow">OPINIÕES</p><h2>Avaliações</h2><p>As avaliações de clientes ainda não estão disponíveis.</p></div>
-        <div class="review-placeholder"><span class="demo-label">EXEMPLO VISUAL — FICTÍCIO</span><div class="demo-stars" aria-label="Estrelas ilustrativas, não representam uma classificação real">★★★★★</div><strong>Classificação de demonstração</strong><p>Este espaço será substituído por avaliações verificadas apenas depois de existirem compras e opiniões reais.</p></div>
+        <div><p class="eyebrow">OPINIÕES</p><h2>Avaliações</h2><p>Avaliações públicas e verificadas ainda não estão disponíveis.</p></div>
+        <div class="review-placeholder">
+          <span class="demo-label">ÁREA DE TESTE — PRIVADA</span>
+          <strong>Experimenta avaliar este produto</strong>
+          <p>A tua avaliação fica apenas neste navegador. Não é publicada, não é enviada à NOSKCAJ e não conta para uma classificação real.</p>
+          <form id="demo-review-form" class="demo-review-form">
+            <label for="demo-review-rating">A tua classificação de teste</label>
+            <select id="demo-review-rating" required><option value="5">★★★★★ — 5 estrelas</option><option value="4">★★★★☆ — 4 estrelas</option><option value="3">★★★☆☆ — 3 estrelas</option><option value="2">★★☆☆☆ — 2 estrelas</option><option value="1">★☆☆☆☆ — 1 estrela</option></select>
+            <label for="demo-review-text">Nota privada (máximo 300 caracteres)</label>
+            <textarea id="demo-review-text" maxlength="300" rows="3" placeholder="Escreve uma nota de teste, sem dados pessoais." required></textarea>
+            <button class="button" type="submit">Guardar nota neste dispositivo</button>
+          </form>
+          <p id="demo-review-status" class="review-status" role="status" aria-live="polite"></p>
+          <div id="demo-review-saved" class="demo-review-saved" hidden></div>
+          <button id="demo-review-delete" class="button button-secondary" type="button" hidden>Apagar nota de teste</button>
+        </div>
       </section>`;
+    // Notas privadas de demonstração: nunca são publicadas nem enviadas para servidores.
+    const reviewKey="noskcaj-demo-review-v1-"+product.id;
+    const reviewForm=document.getElementById("demo-review-form");
+    const reviewStatus=document.getElementById("demo-review-status");
+    const reviewSaved=document.getElementById("demo-review-saved");
+    const reviewDelete=document.getElementById("demo-review-delete");
+    function renderDemoReview(){
+      let saved=null;
+      try{saved=JSON.parse(localStorage.getItem(reviewKey)||"null");}catch(e){}
+      reviewSaved.replaceChildren();
+      if(!saved||![1,2,3,4,5].includes(Number(saved.rating))||typeof saved.text!=="string"){reviewSaved.hidden=true;reviewDelete.hidden=true;return;}
+      const title=document.createElement("strong");title.textContent="A tua nota privada · "+Number(saved.rating)+"/5";
+      const note=document.createElement("p");note.textContent=saved.text;
+      const label=document.createElement("small");label.textContent="Guardada apenas neste navegador — não é uma avaliação pública.";
+      reviewSaved.append(title,note,label);reviewSaved.hidden=false;reviewDelete.hidden=false;
+      document.getElementById("demo-review-rating").value=String(saved.rating);
+      document.getElementById("demo-review-text").value=saved.text;
+    }
+    reviewForm.addEventListener("submit",event=>{
+      event.preventDefault();
+      const rating=Number(document.getElementById("demo-review-rating").value);
+      const textValue=document.getElementById("demo-review-text").value.trim().slice(0,300);
+      if(!Number.isInteger(rating)||rating<1||rating>5||!textValue){reviewStatus.textContent="Escolhe uma classificação e escreve uma nota.";return;}
+      try{localStorage.setItem(reviewKey,JSON.stringify({rating,text:textValue,savedAt:new Date().toISOString()}));reviewStatus.textContent="Nota de teste guardada apenas neste dispositivo.";renderDemoReview();}
+      catch(e){reviewStatus.textContent="Não foi possível guardar a nota neste navegador.";}
+    });
+    reviewDelete.addEventListener("click",()=>{
+      if(!confirm("Apagar a tua nota privada deste produto?"))return;
+      try{localStorage.removeItem(reviewKey);reviewForm.reset();reviewStatus.textContent="Nota de teste apagada.";renderDemoReview();}
+      catch(e){reviewStatus.textContent="Não foi possível apagar a nota.";}
+    });
+    renderDemoReview();
+
     const quantityInput=document.getElementById("demo-quantity");
     const clampQuantity=value=>Math.max(1,Math.min(99,Math.floor(Number(value)||1)));
     document.getElementById("quantity-minus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)-1);});
