@@ -14,8 +14,9 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Feedback imediato no carrinho e nos favoritos; ordenação e destino com valores predefinidos.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
+- Resumo do estado do catálogo no editor: produtos com disponibilidade indicada como confirmada, por validar e indisponíveis/pausados.
 - Ficha de fornecedor por produto: nome, SKU, custo e portes internos, disponibilidade manual, prazos, variantes e URL de origem; os campos começam por confirmar e não sincronizam stock automaticamente.
-- Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, tracking fictício e cálculo de margem estimada.
+- Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, histórico datado de alterações, tracking fictício e cálculo de margem estimada.
 - Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub. Inclui modelo CSV, exportação de cópia CSV do catálogo completo e importação por ID: produtos com ID existente são atualizados e IDs novos são acrescentados ao rascunho.
 - Seletor de destino (Portugal, Brasil e Angola), guardado neste dispositivo; os preços permanecem em euros.
 
@@ -35,6 +36,8 @@ O campo `variants` usa a barra vertical (`|`) para separar opções; na ficha do
 4. Usa **Restaurar catálogo publicado** para descartar o rascunho local e recuperar a versão atualmente publicada.
 5. Substitui `js/products.js` no GitHub pelo ficheiro exportado.
 6. Confirma a loja e as páginas de produto.
+
+A exportação CSV permite criar uma cópia integral do catálogo para folha de cálculo. A importação rejeita cabeçalhos repetidos/desconhecidos e linhas com número de campos diferente.
 
 O editor não tem autenticação nem publica alterações automaticamente. Não introduzas dados pessoais, palavras-passe ou dados de clientes.
 
