@@ -48,6 +48,7 @@
 <input id="field-price" type="number" min="0" max="99999" step="0.01" required>
 <label class="admin-label" for="field-image">Caminho da imagem</label>
 <input id="field-image" maxlength="180" placeholder="assets/products/exemplo.svg" required>
+<div class="admin-image-preview"><img id="image-preview" alt="Pré-visualização da imagem do produto" hidden><p id="image-preview-status" aria-live="polite">A pré-visualização da imagem aparece aqui.</p></div>
 <label class="admin-label" for="field-icon">Símbolo</label>
 <input id="field-icon" maxlength="8" placeholder="◇">
 <label class="admin-label" for="field-description">Descrição</label>
@@ -68,8 +69,22 @@ const $=id=>document.getElementById(id);
 const form=$("product-form"),list=$("admin-product-list");
 let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
 let selected=products.length?products[0].id:null;
+function safeImagePath(value){
+ if(typeof value!=="string"||!value.trim())return false;
+ const path=value.trim();
+ return !/^(?:javascript:|data:|vbscript:|https?:|\/\/)/i.test(path)&&!path.includes("..")&&!path.startsWith("/");
+}
 function validProduct(p){
- return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&typeof p.image==="string"&&p.image.trim();
+ return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"].includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
+}
+function updateImagePreview(){
+ const value=$("field-image").value.trim(),img=$("image-preview"),status=$("image-preview-status");
+ img.hidden=true;img.removeAttribute("src");
+ if(!value){status.textContent="Indica o caminho de uma imagem para a pré-visualizar.";return;}
+ if(!safeImagePath(value)){status.textContent="Caminho inválido. Usa um ficheiro dentro da pasta assets/.";return;}
+ img.onload=()=>{img.hidden=false;status.textContent="Pré-visualização carregada.";};
+ img.onerror=()=>{img.hidden=true;status.textContent="Não foi possível carregar esta imagem. Confirma o caminho e o nome do ficheiro.";};
+ img.src=value;
 }
 function updateCount(){$("product-count").textContent=products.length+" produto(s)";}
 function renderList(){
@@ -90,11 +105,11 @@ function selectProduct(id){
  $("field-id").value=p.id;$("field-name").value=p.name;$("field-category").value=p.category;
  $("field-price").value=Number(p.price).toFixed(2);$("field-image").value=p.image;
  $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";
- $("delete-product").disabled=false;renderList();
+ updateImagePreview();$("delete-product").disabled=false;renderList();
 }
 function clearForm(){
  selected=null;$("editor-title").textContent="Novo produto";
- form.reset();$("field-id").value="";$("delete-product").disabled=true;
+ form.reset();$("field-id").value="";$("delete-product").disabled=true;updateImagePreview();
  renderList();
 }
 function saveDraft(){
@@ -126,6 +141,7 @@ $("export-js").addEventListener("click",()=>{
  $("draft-status").textContent="Ficheiro products.js exportado. Substitui js/products.js no GitHub.";
 });
 $("admin-search").addEventListener("input",renderList);
+ $("field-image").addEventListener("input",updateImagePreview);
 $("import-json").addEventListener("click",()=>$("json-file").click());
 $("json-file").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
@@ -133,9 +149,10 @@ $("json-file").addEventListener("change",async e=>{
   const parsed=JSON.parse(await file.text());
   const incoming=Array.isArray(parsed)?parsed:parsed.products;
   if(!Array.isArray(incoming)||!incoming.length||!incoming.every(validProduct)){throw new Error("Formato inválido");}
-  if(!confirm("Substituir o catálogo atual por "+incoming.length+" produtos importados?"))return;
-  products=incoming.map(p=>({...p,id:Number(p.id),price:Number(p.price)})).sort((a,b)=>a.id-b.id);
-  if(new Set(products.map(p=>p.id)).size!==products.length)throw new Error("IDs repetidos");
+  const normalized=incoming.map(p=>({...p,id:Number(p.id),price:Number(p.price)})).sort((a,b)=>a.id-b.id);
+  if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
+  if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
+  products=normalized;
   selected=products[0].id;saveDraft();selectProduct(selected);
   $("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
  }catch(err){alert("Não foi possível importar. Usa um JSON com uma lista de produtos válida e IDs únicos.");}
