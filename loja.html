@@ -29,7 +29,7 @@
 <div class="shop-filter-field"><label for="max-price">Preço máximo (€)</label><input id="max-price" type="number" min="0" step="0.50" inputmode="decimal" placeholder="Sem limite"></div>
 <div class="shop-filter-field"><label for="sort">Ordenar por</label><select id="sort"><option value="featured">Destaque</option><option value="price-asc">Preço: mais baixo</option><option value="price-desc">Preço: mais alto</option><option value="name">Nome: A–Z</option></select></div>
 </div>
-<div class="shop-filter-footer"><p id="result-count" class="result-count" aria-live="polite"></p><button id="reset-filters" class="reset-filters" type="button">Limpar filtros</button></div>
+<div class="shop-filter-footer"><p id="result-count" class="result-count" aria-live="polite"></p><div class="shop-filter-actions"><button id="favorites-only" class="favorites-filter" type="button" aria-pressed="false">♡ Mostrar favoritos</button><button id="reset-filters" class="reset-filters" type="button">Limpar filtros</button></div></div>
 <div id="active-filters" class="active-filters" aria-live="polite"></div>
 </section>
 <div id="products" class="product-grid" aria-live="polite"></div>
@@ -40,7 +40,7 @@
 <script>
 (function(){
 "use strict";
-const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters");
+const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters"),favoritesButton=document.getElementById("favorites-only");
 const all=window.NOSKCAJ_PRODUCTS||[];
 const params=new URLSearchParams(location.search);
 const allowedSort=["featured","price-asc","price-desc","name"];
@@ -49,7 +49,7 @@ search.value=params.get("q")||"";
 category.value=[...category.options].some(o=>o.value===initialCategory)?initialCategory:"";
 minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min")))&&Number(params.get("min"))>=0?params.get("min"):"";
 maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max")))&&Number(params.get("max"))>=0?params.get("max"):"";
-sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
+sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";\nlet favoritesOnly=params.get("favoritos")==="1";
 if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const temp=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=temp;}
 function syncUrl(){
  const next=new URLSearchParams();
@@ -57,7 +57,7 @@ function syncUrl(){
  if(category.value)next.set("categoria",category.value);
  if(minPrice.value!=="")next.set("min",minPrice.value);
  if(maxPrice.value!=="")next.set("max",maxPrice.value);
- if(sort.value!=="featured")next.set("ordenar",sort.value);
+ if(sort.value!=="featured")next.set("ordenar",sort.value);\n if(favoritesOnly)next.set("favoritos","1");
  const query=next.toString();
  history.replaceState(null,"",location.pathname+(query?"?"+query:""));
 }
@@ -68,7 +68,7 @@ function render(){
  let list=all.filter(p=>{
   const price=Number(p.price);
   const matchesText=[p.name,p.category,p.description||""].some(v=>String(v).toLocaleLowerCase("pt-PT").includes(q));
-  return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max));
+  return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max))&&(!favoritesOnly||favorites.includes(Number(p.id)));
  });
  if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
  else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
@@ -92,7 +92,7 @@ function render(){
  reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured");
  syncUrl();
 }
-function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";render();}
+function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;render();}\nfavoritesButton.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;render();});\ndocument.addEventListener("noskcaj:favorites-updated",render);
 [search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
 [category,sort].forEach(el=>el.addEventListener("change",render));
 reset.addEventListener("click",clearAll);
