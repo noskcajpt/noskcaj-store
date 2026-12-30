@@ -87,3 +87,5 @@ O relatório não consulta serviços externos, não confirma stock, não verific
 ## Segunda fase — área pessoal de demonstração
 
 A página `conta.html` permite criar um perfil local com nome de apresentação e destino preferido. O estado é guardado no navegador através da chave `noskcaj-demo-profile-v1`; não existe autenticação, palavra-passe, email, sincronização ou associação segura de encomendas. A página apresenta contagens locais de favoritos, produtos vistos recentemente e artigos no carrinho. Esta experiência serve apenas para testar a interface e não deve ser usada com dados pessoais reais. A autenticação verdadeira exige um serviço de backend privado, políticas de acesso por utilizador, gestão segura de sessões e revisão de segurança antes de qualquer lançamento.
+
+A área pessoal inclui também um histórico de encomendas de teste, em modo de leitura, que só apresenta registos marcados como demonstração no navegador atual. Foram adicionados controlos para apagar o histórico de teste e o perfil local, ambos com confirmação. Isto continua sem autenticação real ou sincronização entre dispositivos.
