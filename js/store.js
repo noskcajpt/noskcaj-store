@@ -42,7 +42,7 @@
   window.card = function (product) {
     return '<article class="product-card">' +
       '<a href="produto.html?id=' + product.id + '">' +
-      '<div class="product-visual">' + product.icon + '</div><h3>' + product.name + '</h3></a>' +
+      '<div class="product-visual"><img src="' + product.image + '" alt="Ilustração de ' + product.name + '" loading="lazy"></div><h3>' + product.name + '</h3></a>' +
       '<p>' + product.category + '</p><p class="price">' + window.money(product.price) + '</p>' +
       '<button type="button" onclick="window.addToCart(' + product.id + ')">Adicionar ao carrinho de demonstração</button>' +
       '</article>';
