@@ -53,7 +53,7 @@ grant update (display_name) on table public.profiles to authenticated;
 
 grant select, insert, update, delete
   on table public.user_preferences to authenticated;
-grant select, insert, delete
+grant select, insert, update, delete
   on table public.favorites to authenticated;
 
 -- Perfil e papel customer são criados automaticamente quando Auth cria a conta.
@@ -140,6 +140,12 @@ drop policy if exists "favorites_delete_own" on public.favorites;
 create policy "favorites_delete_own"
 on public.favorites for delete to authenticated
 using ((select auth.uid()) = user_id);
+
+drop policy if exists "favorites_update_own" on public.favorites;
+create policy "favorites_update_own"
+on public.favorites for update to authenticated
+using ((select auth.uid()) = user_id)
+with check ((select auth.uid()) = user_id);
 
 create index if not exists favorites_product_id_idx
   on public.favorites (product_id);
