@@ -97,6 +97,8 @@ function snapshotFromAnalysis(){
  return {id:Date.now(),createdAt:new Date().toISOString(),supplier:analysis.supplier,currency:analysis.currency,items:entries,count:Object.keys(entries).length};
 }
 function compareSnapshots(previous,current){
+ if(previous.supplier!==current.supplier)throw new Error("O nome do fornecedor não coincide com a versão guardada.");
+ if(previous.currency!==current.currency)throw new Error("A moeda não coincide com a versão guardada.");
  const changes=[],before=previous.items||{},after=current.items||{};
  const keys=new Set([...Object.keys(before),...Object.keys(after)]);
  keys.forEach(key=>{
