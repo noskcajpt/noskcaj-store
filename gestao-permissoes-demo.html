@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2e1065"><meta name="robots" content="noindex,nofollow">
+<title>Papéis e permissões — NOSKCAJ</title><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
+<style>
+.roles{max-width:1120px;margin:auto}.role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}.role-card{border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff}.role-card h2{font:800 18px Manrope;margin:8px 0}.role-card p,.role-card li{font-size:12px;color:var(--muted);line-height:1.65}.role-label{display:inline-block;background:#f1edf6;color:var(--purple);padding:6px 9px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.5px}.matrix-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:20px 0}.matrix{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}.matrix th,.matrix td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--line)}.matrix th{background:#f8f7fa;color:var(--purple);font-weight:800}.matrix td:not(:first-child){text-align:center}.yes{color:#267448;font-weight:800}.no{color:#a34b4b;font-weight:700}.limited{color:#8a641c;font-weight:700}.security-note{margin:20px 0;padding:16px;background:var(--paper);border-left:3px solid var(--purple);font-size:12px;line-height:1.7;color:var(--muted)}.steps{padding-left:20px;color:var(--muted);font-size:13px;line-height:1.8}@media(max-width:760px){.role-grid{grid-template-columns:1fr}.page{padding:40px 6%}.page h1{font-size:36px}}
+</style></head>
+<body>
+<a class="skip-link" href="#main-content">Saltar para o conteúdo</a><div class="topbar">NOSKCAJ · MODELO DE ACESSO DE DEMONSTRAÇÃO</div>
+<header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="painel-admin.html">Painel</a><a href="admin-catalogo.html">Catálogo</a><a href="gestao-encomendas.html">Encomendas teste</a></nav><div class="actions"><a class="cart-link" href="index.html">Ver loja ↗</a></div><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
+<main id="main-content" tabindex="-1" class="page roles">
+<p class="eyebrow">PRÓXIMA FASE · CONTAS E SEGURANÇA</p><h1>Papéis e permissões.</h1><p class="page-lead">Modelo de acesso previsto para a NOSKCAJ: cada pessoa deve ter apenas as permissões necessárias à sua função.</p>
+<div class="notice"><strong>Não é um sistema de login.</strong> Esta página é uma especificação visual. Não cria contas, não atribui papéis e não protege as páginas administrativas. O site continua público enquanto estiver alojado apenas no GitHub Pages.</div>
+<section class="role-grid" aria-label="Papéis definidos">
+<article class="role-card"><span class="role-label">ADMIN</span><h2>Administrador</h2><p>Responsável pela gestão global da plataforma.</p><ul><li>Gerir catálogo e categorias.</li><li>Validar fornecedores e integrações.</li><li>Gerir configurações e operações.</li><li>Gerir papéis, com registo de auditoria.</li></ul></article>
+<article class="role-card"><span class="role-label">MODERATOR</span><h2>Moderador</h2><p>Responsável pela segurança e qualidade do conteúdo.</p><ul><li>Rever denúncias e conteúdo reportado.</li><li>Ocultar conteúdo que viole regras.</li><li>Consultar apenas dados necessários à moderação.</li><li>Não gerir pagamentos, fornecedores ou papéis.</li></ul></article>
+<article class="role-card"><span class="role-label">CUSTOMER</span><h2>Cliente</h2><p>Utilizador normal da loja.</p><ul><li>Gerir o próprio perfil e favoritos.</li><li>Consultar apenas as próprias encomendas.</li><li>Publicar conteúdo permitido, se existir essa função.</li><li>Não aceder a ferramentas administrativas.</li></ul></article>
+</section>
+<h2 style="font:800 21px Manrope">Matriz de permissões proposta</h2><p class="page-lead">A matriz tem de ser aplicada e verificada no servidor, não apenas escondida na interface.</p>
+<div class="matrix-wrap"><table class="matrix"><thead><tr><th>Área / ação</th><th>Admin</th><th>Moderador</th><th>Cliente</th></tr></thead><tbody>
+<tr><td>Ver e editar o próprio perfil</td><td class="yes">Sim</td><td class="yes">Sim</td><td class="yes">Sim</td></tr>
+<tr><td>Consultar encomendas próprias</td><td class="yes">Sim</td><td class="limited">Só se necessário</td><td class="yes">Sim</td></tr>
+<tr><td>Consultar encomendas de outros</td><td class="limited">Acesso justificado</td><td class="no">Não</td><td class="no">Não</td></tr>
+<tr><td>Gerir catálogo e categorias</td><td class="yes">Sim</td><td class="no">Não</td><td class="no">Não</td></tr>
+<tr><td>Gerir fornecedores</td><td class="yes">Sim</td><td class="no">Não</td><td class="no">Não</td></tr>
+<tr><td>Rever denúncias e moderar conteúdo</td><td class="yes">Sim</td><td class="yes">Sim</td><td class="no">Não</td></tr>
+<tr><td>Alterar papéis e permissões</td><td class="yes">Sim*</td><td class="no">Não</td><td class="no">Não</td></tr>
+<tr><td>Ver configurações internas</td><td class="yes">Sim</td><td class="limited">Só as necessárias</td><td class="no">Não</td></tr>
+</tbody></table></div>
+<p class="page-lead">* A alteração de papéis deve exigir uma sessão administrativa válida, verificação adicional, validação no servidor e registo de auditoria. Não deve ser possível um utilizador promover a própria conta.</p>
+<div class="security-note"><strong>Regra essencial:</strong> nunca confiar num papel enviado pelo navegador. O servidor deve obter a identidade da sessão, consultar o papel guardado de forma protegida e validar a permissão em cada operação. Esconder um botão ou bloquear uma página com JavaScript não é controlo de acesso.</div>
+<h2 style="font:800 21px Manrope">Etapas para ativar contas reais</h2>
+<ol class="steps"><li>Escolher e configurar um serviço de autenticação com backend privado.</li><li>Criar perfis ligados ao identificador imutável da conta autenticada.</li><li>Guardar os papéis numa tabela protegida, sem permitir que o próprio utilizador os altere.</li><li>Aplicar políticas de acesso por linha (RLS) e verificações de autorização no servidor.</li><li>Registar alterações administrativas sem guardar palavras-passe, tokens ou dados sensíveis nos logs.</li><li>Testar acesso direto, tentativa de elevação de privilégios e separação entre contas antes de lançar.</li></ol>
+<div class="settings-actions"><a class="button" href="docs/permissoes-e-papeis.md">Consultar especificação técnica ↗</a><a class="button" href="docs/autenticacao-segura.md">Plano de autenticação ↗</a></div>
+</main><footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer><script src="js/store.js"></script>
+</body></html>
