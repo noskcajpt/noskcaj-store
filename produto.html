@@ -62,7 +62,7 @@
     root.innerHTML = `
       <section class="product-detail">
         <div class="detail-art" role="img" aria-label="Representação ilustrativa de ${name}">
-          <span>${safe(product.icon)}</span><small>IMAGEM ILUSTRATIVA</small>
+          <img src="${safe(product.image)}" alt="Ilustração de ${name}" loading="eager"><small>ILUSTRAÇÃO DE CATÁLOGO</small>
         </div>
         <div class="detail-copy">
           <p class="eyebrow">NOSKCAJ SELECT · ${category}</p>
