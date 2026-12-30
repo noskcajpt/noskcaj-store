@@ -6,7 +6,8 @@ let ready=false,writing=false;
 function localSave(ids){if(typeof window.saveFavorites==="function")window.saveFavorites(ids.map(Number));}
 async function start(){
  const {data:{user},error}=await sb.auth.getUser();if(error||!user)return;
- const localBefore=window.getFavorites?window.getFavorites().map(String):[];try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localBefore));}catch(e){}\n const {data,error:readError}=await sb.from("favorites").select("product_id");
+ const localBefore=window.getFavorites?window.getFavorites().map(String):[];try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localBefore));}catch(e){}
+ const {data,error:readError}=await sb.from("favorites").select("product_id");
  if(readError){console.warn("Não foi possível sincronizar favoritos.",readError.message);return;}
  writing=true;localSave((data||[]).map(x=>x.product_id));writing=false;ready=true;
 }
