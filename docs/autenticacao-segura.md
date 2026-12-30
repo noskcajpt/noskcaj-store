@@ -53,3 +53,7 @@ A interface planeada deve distinguir pelo menos dois papéis, atribuídos e vali
 - `customer`: acesso apenas ao próprio perfil, favoritos, preferências e encomendas. Não pode consultar dados de outros clientes nem ferramentas administrativas.
 
 A página `painel-admin.html` é apenas um agrupador visual de ferramentas de demonstração. Os links, páginas ocultas, nomes de ficheiro e verificações JavaScript não constituem segurança. Antes de ativar estes papéis, implementar autenticação no backend, autorização em cada endpoint e políticas de acesso na base de dados; testar também tentativas de acesso direto às rotas administrativas com uma conta de cliente.
+
+## Terceiro papel — moderador
+
+Além de `admin` e `customer`, o modelo prevê `moderator` para revisão de denúncias e moderação de conteúdo. O moderador não deve gerir catálogo comercial, fornecedores, pagamentos ou papéis, e só pode consultar os dados mínimos necessários à moderação. A matriz completa e os testes de aceitação estão em `docs/permissoes-e-papeis.md`. A página `gestao-permissoes-demo.html` é apenas informativa; não atribui papéis nem protege rotas.
