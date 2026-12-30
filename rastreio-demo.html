@@ -34,6 +34,6 @@ async function load(){
  orders.sort((a,b)=>new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0));renderList();
 }
 load();
-if(sb)sb.auth.onAuthStateChange(()=>{load();});
+if(sb)sb.auth.onAuthStateChange(()=>{setTimeout(()=>{load();},0);});
 })();
 </script></body></html>
