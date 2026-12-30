@@ -79,5 +79,27 @@
     });
   });
 
+
+  // Ampliação individual de imagens: tocar numa imagem abre-a em ecrã inteiro.
+  document.addEventListener("click", function (event) {
+    const image = event.target.closest("img");
+    const existing = document.querySelector(".image-zoom-backdrop");
+    if (existing && (event.target === existing || event.target.closest(".image-zoom-close"))) { existing.remove(); return; }
+    if (!image || image.closest(".image-zoom-backdrop")) return;
+    event.preventDefault();
+    const overlay = document.createElement("div");
+    overlay.className = "image-zoom-backdrop";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Imagem ampliada");
+    const enlarged = document.createElement("img");
+    enlarged.src = image.currentSrc || image.src;
+    enlarged.alt = image.alt || "";
+    const close = document.createElement("button");
+    close.className = "image-zoom-close"; close.type = "button"; close.setAttribute("aria-label", "Fechar imagem"); close.textContent = "×";
+    overlay.append(enlarged, close);
+    overlay.addEventListener("click", function(e){ if(e.target === overlay || e.target === close) overlay.remove(); });
+    document.body.appendChild(overlay);
+  });
+  document.addEventListener("keydown", function(event){ if(event.key === "Escape") document.querySelector(".image-zoom-backdrop")?.remove(); });
   window.updateCount();
 })();
