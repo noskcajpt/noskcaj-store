@@ -37,7 +37,10 @@ Deno.serve(async(req)=>{
   if(!items.length||items.length>500)return reply({error:"Número de produtos inválido."},400);
   const rows=items.map(x=>x&&typeof x==="object"?validateProduct(x):null);
   if(rows.some(x=>!x))return reply({error:"Um ou mais produtos têm campos inválidos."},422);
-  const {data,error}=await sb.from("products").upsert(rows,{onConflict:"id"}).select("id");
+  const safeRows=rows.filter((row):row is NonNullable<typeof row>=>row!==null);
+  const ids=safeRows.map(row=>row.id);
+  if(new Set(ids).size!==ids.length)return reply({error:"O ficheiro contém IDs de produto repetidos."},422);
+  const {data,error}=await sb.from("products").upsert(safeRows,{onConflict:"id"}).select("id");
   if(error)return reply({error:error.message},400);
   return reply({saved:data?.length??0});
  }
