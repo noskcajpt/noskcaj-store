@@ -1,59 +1,31 @@
 <!doctype html>
-<html lang="pt">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="description" content="Revê a tua seleção NOSKCAJ.">
-<title>Carrinho — NOSKCAJ</title><link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<div class="topbar">NOSKCAJ · A TUA SELEÇÃO</div>
-<header class="header">
-<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
-<nav><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="faq.html">Ajuda</a></nav>
-<div class="actions"><select id="country" aria-label="País de destino"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div>
-<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
-</header>
-<main class="page cart-page">
-<p class="eyebrow">A TUA SELEÇÃO</p><h1>Carrinho.</h1>
-<p class="page-lead">Confirma os artigos que escolheste e ajusta as quantidades.</p>
-<div id="cart" aria-live="polite"></div>
-<div class="cart-bottom"><a class="button" href="loja.html">Continuar a explorar <span>↗</span></a><button type="button" id="clear-cart" class="clear-cart">Limpar carrinho</button></div>
-<div class="notice cart-notice"><strong>Modo de demonstração.</strong> Os preços são ilustrativos. Não há checkout, pagamentos ou encomendas reais. Fornecedores, stock, portes, impostos e condições de venda ainda não foram confirmados.</div>
-</main>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="description" content="Revê a tua seleção NOSKCAJ."><meta name="theme-color" content="#2e1065"><title>Carrinho — NOSKCAJ</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="topbar">NOSKCAJ · A TUA SELEÇÃO</div>
+<header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="faq.html">Ajuda</a></nav><div class="actions"><select id="country" aria-label="País de destino"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html" aria-current="page">Carrinho <b id="cart-count">0</b></a></div><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
+<main class="page cart-page"><p class="eyebrow">A TUA SELEÇÃO</p><h1>Carrinho.</h1><p class="page-lead">Confirma os artigos que escolheste e ajusta as quantidades.</p><div id="cart" aria-live="polite"></div><div class="cart-bottom"><a class="button" href="loja.html">Continuar a explorar <span>↗</span></a><button type="button" id="clear-cart" class="clear-cart">Limpar carrinho</button></div><div class="notice cart-notice"><strong>Modo de demonstração.</strong> Os preços são ilustrativos. Não há checkout, pagamentos ou encomendas reais. Fornecedores, stock, portes, impostos e condições de venda ainda não foram confirmados.</div></main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p><div><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="envios.html">Envios & devoluções</a><a href="faq.html">Ajuda</a></div></footer>
-<script src="js/products.js"></script><script src="js/store.js"></script>
-<script>
-(function(){
- const root=document.getElementById("cart");
- const clear=document.getElementById("clear-cart");
- const products=window.NOSKCAJ_PRODUCTS||[];
- function draw(){
-  const cart=window.getCart();
-  const valid=cart.map(item=>({item,product:products.find(p=>p.id===item.id)})).filter(row=>row.product);
-  if(!valid.length){
-   root.innerHTML='<div class="cart-empty"><span>◇</span><h2>O teu carrinho está vazio.</h2><p>Descobre a coleção e adiciona os teus favoritos.</p><a class="primary-link" href="loja.html">Explorar a loja</a></div>';
-   clear.disabled=true;return;
-  }
-  clear.disabled=false;
-  let total=0,units=0;
-  const rows=valid.map(({item,product})=>{
-   const line=product.price*item.qty;total+=line;units+=item.qty;
-   return '<article class="cart-item"><a class="cart-thumb" href="produto.html?id='+product.id+'"><img src="'+product.image+'" alt="Ilustração de '+product.name+'"></a><div class="cart-item-info"><p class="cart-category">'+product.category+'</p><a href="produto.html?id='+product.id+'"><h3>'+product.name+'</h3></a><p class="cart-unit">'+window.money(product.price)+' / unidade</p><div class="quantity-control"><button type="button" data-action="minus" data-id="'+product.id+'" aria-label="Diminuir quantidade">−</button><span>'+item.qty+'</span><button type="button" data-action="plus" data-id="'+product.id+'" aria-label="Aumentar quantidade">+</button></div></div><div class="cart-item-end"><strong>'+window.money(line)+'</strong><button class="remove-item" type="button" data-action="remove" data-id="'+product.id+'">Remover</button></div></article>';
-  }).join("");
-  root.innerHTML='<div class="cart-layout"><section class="cart-items"><div class="cart-list-head"><strong>Artigos selecionados</strong><span>'+units+' unidade(s)</span></div>'+rows+'</section><aside class="cart-summary"><p class="eyebrow">RESUMO</p><h2>Resumo da seleção</h2><div class="summary-line"><span>Artigos</span><strong>'+units+'</strong></div><div class="summary-line"><span>Subtotal ilustrativo</span><strong>'+window.money(total)+'</strong></div><div class="summary-line"><span>Envio</span><span>A definir</span></div><div class="summary-total"><span>Total ilustrativo</span><strong>'+window.money(total)+'</strong></div><button type="button" class="checkout-disabled" disabled>Checkout indisponível</button><p class="summary-note">A loja ainda não aceita encomendas.</p></aside></div>';
- }
- root.addEventListener("click",function(event){
-  const button=event.target.closest("[data-action]");if(!button)return;
-  const id=Number(button.dataset.id),action=button.dataset.action;
-  let cart=window.getCart();
-  const item=cart.find(row=>row.id===id);if(!item)return;
-  if(action==="plus")item.qty=Math.min(99,item.qty+1);
-  if(action==="minus")item.qty-=1;
-  if(action==="remove"||item.qty<=0)cart=cart.filter(row=>row.id!==id);
-  window.saveCart(cart);draw();
+<script src="js/products.js"></script><script src="js/store.js"></script><script>
+(function(){"use strict";
+const root=document.getElementById("cart"),clear=document.getElementById("clear-cart"),products=window.NOSKCAJ_PRODUCTS||[];
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n;};
+function draw(){
+ const cart=window.getCart(),valid=cart.map(item=>({item,product:products.find(p=>p.id===item.id)})).filter(x=>x.product);root.replaceChildren();
+ if(!valid.length){const empty=el("section","cart-empty");empty.append(el("span","","◇"),el("h2","","O teu carrinho está vazio."),el("p","","Descobre a coleção e adiciona os teus favoritos."));const link=el("a","primary-link","Explorar a loja");link.href="loja.html";empty.append(link);root.append(empty);clear.disabled=true;return;}
+ clear.disabled=false;let total=0,units=0;const layout=el("div","cart-layout"),items=el("section","cart-items"),summary=el("aside","cart-summary"),head=el("div","cart-list-head");
+ head.append(el("strong","","Artigos selecionados"));const rows=el("div","cart-rows");
+ valid.forEach(({item,product})=>{
+ const line=product.price*item.qty;total+=line;units+=item.qty;const article=el("article","cart-item"),thumbLink=el("a","cart-thumb");thumbLink.href="produto.html?id="+encodeURIComponent(product.id);
+ const img=el("img");img.src=product.image;img.alt="Ilustração de "+product.name;img.loading="lazy";thumbLink.append(img);
+ const info=el("div","cart-item-info");info.append(el("p","cart-category",product.category));const productLink=el("a","");productLink.href=thumbLink.href;productLink.append(el("h3","",product.name));info.append(productLink,el("p","cart-unit",window.money(product.price)+" / unidade"));
+ const controls=el("div","quantity-control");const minus=el("button","","−");minus.type="button";minus.dataset.action="minus";minus.dataset.id=product.id;minus.setAttribute("aria-label","Diminuir quantidade de "+product.name);
+ const qty=el("span","",item.qty);const plus=el("button","","+");plus.type="button";plus.dataset.action="plus";plus.dataset.id=product.id;plus.disabled=item.qty>=99;plus.setAttribute("aria-label","Aumentar quantidade de "+product.name);controls.append(minus,qty,plus);info.append(controls);
+ const end=el("div","cart-item-end");end.append(el("strong","",window.money(line)));const remove=el("button","remove-item","Remover");remove.type="button";remove.dataset.action="remove";remove.dataset.id=product.id;remove.setAttribute("aria-label","Remover "+product.name);end.append(remove);article.append(thumbLink,info,end);rows.append(article);
  });
- clear.addEventListener("click",function(){window.saveCart([]);draw();});
- draw();
-})();
-</script>
-</body></html>
+ head.append(el("span","",units+" unidade(s)"));items.append(head,rows);summary.append(el("p","eyebrow","RESUMO"),el("h2","","Resumo da seleção"));
+ const summaryLine=(label,value)=>{const line=el("div","summary-line");line.append(el("span","",label),el("strong","",value));return line;};
+ summary.append(summaryLine("Artigos",units),summaryLine("Subtotal ilustrativo",window.money(total)),summaryLine("Envio","A definir"));const totalLine=el("div","summary-total");totalLine.append(el("span","","Total ilustrativo"),el("strong","",window.money(total)));summary.append(totalLine);
+ const checkout=el("button","checkout-disabled","Checkout indisponível");checkout.type="button";checkout.disabled=true;summary.append(checkout,el("p","summary-note","A loja ainda não aceita encomendas. Nenhum pagamento será efetuado."));layout.append(items,summary);root.append(layout);
+}
+root.addEventListener("click",function(e){const btn=e.target.closest("[data-action]");if(!btn)return;const id=Number(btn.dataset.id),action=btn.dataset.action;let cart=window.getCart();const item=cart.find(x=>x.id===id);if(!item)return;if(action==="plus")item.qty=Math.min(99,item.qty+1);if(action==="minus")item.qty-=1;if(action==="remove"||item.qty<=0)cart=cart.filter(x=>x.id!==id);window.saveCart(cart);draw();});
+clear.addEventListener("click",function(){window.saveCart([]);draw();});document.addEventListener("noskcaj:cart-updated",draw);draw();
+})();</script></body></html>
