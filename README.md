@@ -33,3 +33,14 @@ O editor não tem autenticação nem publica alterações automaticamente. Não 
 - Nunca recolher dados de pagamento nesta versão estática.
 
 GitHub Pages: ativar em Settings → Pages → Deploy from a branch → main → /(root).
+
+## Nove princípios de experiência aplicados
+1. **Lei de Postel:** pesquisa tolerante a acentos, espaços e formatos de preço com vírgula decimal.
+2. **Ilusão do trabalho:** a importação do catálogo mostra etapas reais de leitura, validação e aplicação, sem percentagens inventadas.
+3. **Validação na hora:** o editor valida nome, preço e caminho da imagem enquanto os campos são preenchidos.
+4. **Mostrar aos poucos:** os filtros de preço ficam recolhidos até serem necessários.
+5. **Tela esqueleto:** as imagens dos cartões mostram um estado de carregamento enquanto carregam.
+6. **Interface otimista:** carrinho e favoritos atualizam localmente de imediato.
+7. **Regra dos 0,1 segundos:** as ações apresentam confirmação imediata e acessível.
+8. **Efeito do padrão:** Portugal, ordenação por destaque e quantidade inicial de uma unidade são valores predefinidos.
+9. **Espera com prazo:** imagens que continuam a carregar após cinco segundos apresentam um aviso; o prazo só começa quando a imagem entra na área visível.
