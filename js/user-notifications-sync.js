@@ -53,5 +53,5 @@ $("account-cloud-notifications-clear").addEventListener("click",async()=>{
  const {error}=await sb.from("user_notifications").delete().eq("user_id",userId);
  if(error)say(error.message,true);else{say("Avisos apagados.");await load();}
 });
-load();if(sb)sb.auth.onAuthStateChange(()=>load());
+load();if(sb)sb.auth.onAuthStateChange(()=>{setTimeout(()=>{load();},0);});
 })();
