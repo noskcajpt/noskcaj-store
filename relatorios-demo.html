@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2e1065"><meta name="robots" content="noindex,nofollow">
+<title>Relatórios de demonstração — NOSKCAJ</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
+<style>
+.report-page{max-width:1120px;margin:auto}.report-warning{margin:18px 0}.report-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.report-stat{border:1px solid var(--line);border-radius:12px;padding:18px}.report-stat strong{display:block;color:var(--purple);font:800 25px Manrope}.report-stat span{display:block;color:var(--muted);font-size:12px;margin-top:7px}.report-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}.report-panel{border:1px solid var(--line);border-radius:14px;padding:20px}.report-panel h2{font:800 18px Manrope;margin:0 0 14px}.report-list{list-style:none;padding:0;margin:0}.report-list li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.report-list li:last-child{border-bottom:0}.report-empty{color:var(--muted);font-size:13px;line-height:1.6}.report-bar{height:8px;background:#eee9f4;border-radius:20px;overflow:hidden;flex:1;min-width:40px}.report-bar i{display:block;height:100%;background:var(--purple)}.report-status-row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12px}.report-status-row b{min-width:22px;text-align:right}.report-foot{margin:20px 0;padding:16px;background:var(--paper);font-size:12px;color:var(--muted);line-height:1.7}@media(max-width:760px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-panels{grid-template-columns:1fr}}@media(max-width:380px){.report-grid{grid-template-columns:1fr 1fr}.report-stat{padding:13px}.report-stat strong{font-size:21px}}
+</style></head>
+<body><a class="skip-link" href="#main-content">Saltar para o conteúdo</a>
+<div class="topbar">NOSKCAJ · RELATÓRIOS DE DEMONSTRAÇÃO</div>
+<header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="painel-admin.html">Painel</a><a href="admin-catalogo.html">Catálogo</a><a href="gestao-encomendas.html">Encomendas teste</a><a href="relatorios-demo.html" aria-current="page">Relatórios</a></nav><div class="actions"><a class="cart-link" href="index.html">Ver loja ↗</a></div><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
+<main id="main-content" tabindex="-1" class="page report-page">
+<p class="eyebrow">ANÁLISE · DADOS LOCAIS</p><h1>Relatórios.</h1><p class="page-lead">Resumo dos pedidos simulados guardados neste navegador.</p>
+<div class="notice report-warning"><strong>Apenas demonstração.</strong> Estes valores não são vendas, faturação, lucro, clientes nem dados contabilísticos reais. Não existe ligação a pagamentos, fornecedores ou encomendas externas.</div>
+<section class="report-grid" aria-label="Indicadores">
+<div class="report-stat"><strong id="report-orders">0</strong><span>Pedidos de teste</span></div>
+<div class="report-stat"><strong id="report-sales">0 €</strong><span>Total ilustrativo</span></div>
+<div class="report-stat"><strong id="report-average">0 €</strong><span>Média por pedido</span></div>
+<div class="report-stat"><strong id="report-margin">0 €</strong><span>Margem simulada</span></div>
+</section>
+<section class="report-panels">
+<article class="report-panel"><h2>Estados dos pedidos</h2><div id="report-statuses"></div></article>
+<article class="report-panel"><h2>Produtos mais presentes</h2><ol class="report-list" id="report-products"></ol></article>
+</section>
+<div class="report-foot" id="report-note">Os relatórios só leem encomendas marcadas como demonstração neste navegador. Não incluem dados pessoais.</div>
+<div class="admin-dash-actions"><a class="admin-dash-link" href="gestao-encomendas.html">Abrir gestão de encomendas</a><a class="admin-dash-link secondary" href="painel-admin.html">Voltar ao painel</a></div>
+</main><footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/store.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const money=n=>typeof window.money==="function"?window.money(Number(n)||0):(Number(n)||0).toFixed(2).replace(".",",")+" €";
+let orders=[];try{const a=JSON.parse(localStorage.getItem("noskcaj-demo-orders-v1")||"[]");if(Array.isArray(a))orders=a.filter(o=>o&&o.demo===true&&Array.isArray(o.items));}catch(e){}
+const sum=orders.reduce((s,o)=>s+(Number(o.subtotal)||0),0);
+const costs=orders.reduce((s,o)=>s+["supplierCost","supplierShipping","paymentFees","advertising","taxes"].reduce((t,k)=>t+(Number(o[k])||0),0),0);
+$("report-orders").textContent=String(orders.length);$("report-sales").textContent=money(sum);$("report-average").textContent=money(orders.length?sum/orders.length:0);$("report-margin").textContent=money(sum-costs);
+const statuses={};orders.forEach(o=>{const s=String(o.status||"Sem estado");statuses[s]=(statuses[s]||0)+1;});
+const statusRoot=$("report-statuses");const max=Math.max(1,...Object.values(statuses));
+if(!orders.length){statusRoot.innerHTML='<p class="report-empty">Ainda não existem pedidos de demonstração neste navegador.</p>';}
+else Object.entries(statuses).sort((a,b)=>b[1]-a[1]).forEach(([name,count])=>{const row=document.createElement("div");row.className="report-status-row";const label=document.createElement("span");label.textContent=name;const bar=document.createElement("div");bar.className="report-bar";const fill=document.createElement("i");fill.style.width=(count/max*100)+"%";bar.append(fill);const num=document.createElement("b");num.textContent=String(count);row.append(label,bar,num);statusRoot.append(row);});
+const tally={};orders.forEach(o=>(o.items||[]).forEach(item=>{const name=String(item.name||"Produto");tally[name]=(tally[name]||0)+Math.max(0,Number(item.qty)||0);}));
+const root=$("report-products");Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([name,qty])=>{const li=document.createElement("li");const n=document.createElement("span");n.textContent=name;const q=document.createElement("strong");q.textContent=qty+" un.";li.append(n,q);root.append(li);});
+if(!Object.keys(tally).length){const li=document.createElement("li");li.className="report-empty";li.textContent="Sem produtos nos pedidos de teste.";root.append(li);}
+$("report-note").textContent="Atualizado em "+new Date().toLocaleString("pt-PT")+". Margem simulada = total ilustrativo menos custos registados nos pedidos de teste. Custos incompletos tornam este valor meramente indicativo.";
+})();
+</script></body></html>
