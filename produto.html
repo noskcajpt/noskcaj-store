@@ -97,9 +97,9 @@
           <div class="detail-highlights">
             <div><span>01</span><p><strong>Categoria</strong><br>${category}</p></div>
             <div><span>02</span><p><strong>${safe(notes[0])}</strong><br>${safe(notes[1])}</p></div>
-            <div><span>03</span><p><strong>Disponibilidade</strong><br>Fornecedor e stock ainda não confirmados.</p></div>
+            <div><span>03</span><p><strong>Disponibilidade</strong><br>${safe(stockLabels[product.supplierStock]||"Por confirmar")}</p></div>
           </div>
-          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo. Este produto ainda não está disponível para compra; fornecedor, stock, portes, prazos e condições de entrega ainda não foram confirmados.</div>
+          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo e este produto não está disponível para compra. Os dados de fornecedor e disponibilidade são registos manuais de catálogo, não uma confirmação em tempo real.</div>
           <div class="detail-purchase-controls"><label for="demo-quantity">Quantidade</label><div class="detail-quantity"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><input id="demo-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div></div>
           <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao Carrinho</button>
           <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
