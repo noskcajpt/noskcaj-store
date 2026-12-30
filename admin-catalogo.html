@@ -184,6 +184,7 @@ $("json-file").addEventListener("change",async e=>{
  try{
   $("draft-status").textContent="A ler o ficheiro selecionado…";
   const fileText=await file.text();$("draft-status").textContent="A validar os dados importados…";
+  await new Promise(resolve=>requestAnimationFrame(resolve));
   const parsed=JSON.parse(fileText);
   const incoming=Array.isArray(parsed)?parsed:parsed.products;
   if(!Array.isArray(incoming)||!incoming.length||!incoming.every(validProduct)){throw new Error("Formato inválido");}
@@ -191,6 +192,7 @@ $("json-file").addEventListener("change",async e=>{
   if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
   if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
   products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
+  await new Promise(resolve=>requestAnimationFrame(resolve));
   selected=products[0].id;saveDraft();selectProduct(selected);
   $("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
  }catch(err){alert("Não foi possível importar. Usa um JSON com uma lista de produtos válida e IDs únicos.");}
