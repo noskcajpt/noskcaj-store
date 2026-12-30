@@ -18,6 +18,13 @@ Isto é um monitor automático agendado, não um modelo de IA generativa. A aná
 - O endpoint só expõe métricas e informação de catálogo público; nunca devolve segredos nem dados de clientes.
 - A página atualiza automaticamente ao abrir e tem um botão para atualizar manualmente.
 
+## Simulador de versões de feeds
+
+- A página do agente permite guardar até 20 versões de catálogos CSV no armazenamento local do navegador.
+- Compara versões do mesmo fornecedor e moeda por SKU, nome, custo, disponibilidade, imagem, categoria e variantes; identifica produtos novos ou removidos do ficheiro.
+- Permite exportar as diferenças em JSON. Não envia dados para o servidor, não consulta URLs e não publica alterações no catálogo.
+- É um simulador manual de snapshots, não uma integração automática de feeds nem uma confirmação de que o fornecedor autorizou os dados.
+
 ## Componentes
 
 - Edge Function: supplier-agent-worker
