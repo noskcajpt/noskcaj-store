@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Os teus produtos favoritos guardados neste dispositivo.">
+<meta name="theme-color" content="#2e1065">
+<meta name="robots" content="noindex,follow">
+<title>Favoritos — NOSKCAJ</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="topbar">NOSKCAJ · A TUA LISTA</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="favoritos.html" aria-current="page">Favoritos</a><a href="sobre.html">Sobre</a><a href="faq.html">Ajuda</a></nav>
+<div class="actions"><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main class="page favorites-page">
+<p class="eyebrow">A TUA SELEÇÃO PESSOAL</p>
+<h1>Os teus favoritos.</h1>
+<p class="page-lead">Produtos guardados neste dispositivo. Podes adicionar ou remover favoritos a qualquer momento.</p>
+<p id="favorites-count" class="result-count" aria-live="polite"></p>
+<div id="favorites-products" class="product-grid" aria-live="polite"></div>
+<div class="notice">A lista é guardada apenas neste navegador. Não é sincronizada entre dispositivos ou contas.</div>
+<a class="button" href="loja.html">Continuar a explorar <span>↗</span></a>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script><script src="js/store.js"></script>
+<script>
+(function(){
+"use strict";
+const root=document.getElementById("favorites-products"),count=document.getElementById("favorites-count"),all=window.NOSKCAJ_PRODUCTS||[];
+function render(){
+ const ids=window.getFavorites(),items=all.filter(p=>ids.includes(Number(p.id)));
+ count.textContent=items.length+" produto(s) guardado(s)";root.replaceChildren();
+ if(!items.length){const empty=document.createElement("section");empty.className="favorites-empty";const title=document.createElement("h2");title.textContent="Ainda não guardaste favoritos.";const note=document.createElement("p");note.textContent="Na loja, seleciona o coração de um produto para o adicionares aqui.";const link=document.createElement("a");link.className="primary-link";link.href="loja.html";link.textContent="Explorar produtos";empty.append(title,note,link);root.append(empty);return;}
+ root.innerHTML=items.map(window.card).join("");if(window.watchProductImages)window.watchProductImages(root);
+}
+document.addEventListener("noskcaj:favorites-updated",render);render();
+})();
+</script>
+</body></html>
