@@ -1,0 +1,83 @@
+(function(){
+"use strict";
+const sb=window.noskcajSupabase;
+const $=id=>document.getElementById(id);
+if(!sb)return;
+const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
+const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites");
+let syncing=false;
+function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
+function localFavs(){return typeof window.getFavorites==="function"?window.getFavorites().map(String):[];}
+function saveLocal(ids){if(typeof window.saveFavorites==="function")window.saveFavorites(ids.map(Number));}
+async function loadAccount(user){
+ formWrap.hidden=true;signed.hidden=false;
+ $("auth-user-email").textContent=user.email||"Conta autenticada";
+ const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
+ $("auth-display-name").value=profile?.display_name||"";
+ const {data:roleData,error:roleError}=await sb.rpc("current_user_role");
+ const role=roleError?"customer":roleData;
+ $("auth-role").textContent=role==="admin"?"Administrador":role==="moderator"?"Moderador":"Cliente";
+ $("auth-admin-link").hidden=role!=="admin";
+ const {data:remote,error}=await sb.from("favorites").select("product_id");
+ if(error){say("Sessão iniciada, mas não foi possível carregar os favoritos: "+error.message,true);return;}
+ syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
+ say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
+}
+async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user)await loadAccount(user);else{signed.hidden=true;formWrap.hidden=false;}}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();const mode=document.querySelector('input[name="auth-mode"]:checked')?.value||"signin";
+ const mail=email.value.trim(),pass=password.value,display=(name.value||"").trim();
+ if(pass.length<8){say("A palavra-passe deve ter pelo menos 8 caracteres.",true);return;}
+ say("A processar…");form.querySelectorAll("button").forEach(b=>b.disabled=true);
+ try{
+  if(mode==="signup"){
+   if(display.length<2||display.length>40)throw new Error("O nome deve ter entre 2 e 40 caracteres.");
+   const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{data:{display_name:display},emailRedirectTo:location.origin+location.pathname}});
+   if(error)throw error;
+   if(data.session)await loadAccount(data.user);
+   else say("Registo iniciado. Se a confirmação por email estiver ativa, confirma a conta antes de iniciar sessão.");
+  }else{
+   const {data,error}=await sb.auth.signInWithPassword({email:mail,password:pass});
+   if(error)throw error;await loadAccount(data.user);
+  }
+ }catch(err){say(err.message||"Não foi possível concluir a operação.",true);}
+ finally{form.querySelectorAll("button").forEach(b=>b.disabled=false);}
+});
+document.querySelectorAll('input[name="auth-mode"]').forEach(r=>r.addEventListener("change",()=>{
+ const signup=document.querySelector('input[name="auth-mode"]:checked').value==="signup";
+ name.closest(".auth-field").hidden=!signup;
+ document.querySelectorAll(".auth-signup-only").forEach(el=>el.hidden=!signup);
+ document.querySelectorAll(".auth-signin-only").forEach(el=>el.hidden=signup);
+}));
+$("auth-profile-save").addEventListener("click",async()=>{
+ const display=$("auth-display-name").value.trim();
+ if(display.length<2||display.length>40){say("O nome deve ter entre 2 e 40 caracteres.",true);return;}
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ const {error}=await sb.from("profiles").update({display_name:display,updated_at:new Date().toISOString()}).eq("user_id",user.id);
+ say(error?error.message:"Perfil atualizado.",!!error);
+});
+$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{signed.hidden=true;formWrap.hidden=false;say("Sessão terminada.");}});
+importBtn.addEventListener("click",async()=>{
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ const ids=localFavs();if(!ids.length){say("Não existem favoritos locais para importar.");return;}
+ const rows=ids.map(product_id=>({user_id:user.id,product_id}));
+ const {error}=await sb.from("favorites").upsert(rows,{onConflict:"user_id,product_id"});
+ if(error){say(error.message,true);return;}
+ const {data}=await sb.from("favorites").select("product_id");
+ syncing=true;saveLocal((data||[]).map(x=>x.product_id));syncing=false;
+ say("Favoritos deste dispositivo importados para a tua conta.");
+});
+document.addEventListener("noskcaj:favorites-updated",async()=>{
+ if(syncing)return;const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ const local=new Set(localFavs());
+ const {data:remote,error}=await sb.from("favorites").select("product_id");
+ if(error)return;
+ const remoteSet=new Set((remote||[]).map(x=>String(x.product_id)));
+ const add=[...local].filter(id=>!remoteSet.has(id)).map(product_id=>({user_id:user.id,product_id}));
+ const remove=[...remoteSet].filter(id=>!local.has(id));
+ if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
+ if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
+});
+sb.auth.onAuthStateChange((_event,session)=>{if(session?.user)loadAccount(session.user);else{signed.hidden=true;formWrap.hidden=false;}});
+refresh();
+})();
