@@ -62,7 +62,7 @@
 <div class="admin-toolbar-actions">
 <button type="button" class="admin-secondary" id="save-draft">Guardar rascunho</button>
 <button type="button" class="admin-secondary" id="restore-published">Restaurar catálogo publicado</button>
-<button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
+<button type="button" class="admin-secondary" id="sync-database">Sincronizar catálogo com Supabase</button><button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
 
@@ -258,7 +258,7 @@ $("supplier-csv-help").addEventListener("click",()=>alert("Para importar produto
 renderSupplierRegistry();refreshSupplierChoices();
 ["supplier-directory-search","supplier-directory-region","supplier-directory-status","supplier-directory-integration"].forEach(id=>$(id).addEventListener(id==="supplier-directory-search"?"input":"change",renderSupplierRegistry));
 
-let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
+let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));\nwindow.getNoskcajAdminDraft=()=>products.map(p=>({...p,variants:Array.isArray(p.variants)?[...p.variants]:[]}));
 let selected=products.length?products[0].id:null;
 function safeImagePath(value){
  if(typeof value!=="string"||!value.trim())return false;
