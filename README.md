@@ -89,3 +89,7 @@ O relatório não consulta serviços externos, não confirma stock, não verific
 A página `conta.html` permite criar um perfil local com nome de apresentação e destino preferido. O estado é guardado no navegador através da chave `noskcaj-demo-profile-v1`; não existe autenticação, palavra-passe, email, sincronização ou associação segura de encomendas. A página apresenta contagens locais de favoritos, produtos vistos recentemente e artigos no carrinho. Esta experiência serve apenas para testar a interface e não deve ser usada com dados pessoais reais. A autenticação verdadeira exige um serviço de backend privado, políticas de acesso por utilizador, gestão segura de sessões e revisão de segurança antes de qualquer lançamento.
 
 A área pessoal inclui também um histórico de encomendas de teste, em modo de leitura, que só apresenta registos marcados como demonstração no navegador atual. Foram adicionados controlos para apagar o histórico de teste e o perfil local, ambos com confirmação. Isto continua sem autenticação real ou sincronização entre dispositivos.
+
+
+### Preferências locais da área pessoal
+A área pessoal permite ativar/desativar o histórico de produtos vistos e apagá-lo manualmente. A preferência é guardada em `noskcaj-demo-preferences-v1`; quando o histórico está desativado, novas visitas não são registadas. A alteração é apenas local, não cria perfil autenticado e não envia dados para servidores.
