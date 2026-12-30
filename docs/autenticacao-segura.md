@@ -82,3 +82,12 @@ No Supabase Authentication → URL Configuration:
 - Redirect URL: `https://noskcajpt.github.io/noskcaj-store/auth.html`
 
 Confirmar também que o fornecedor Email está ativo. A confirmação de email pode estar ativa e, nesse caso, o utilizador tem de seguir a mensagem de confirmação antes de iniciar sessão.
+
+
+## Revisão de segurança — 30-12-2026
+
+- `public.current_user_role()` executa agora como `SECURITY INVOKER`, sem privilégios elevados.
+- `private.user_roles` mantém RLS ativo e a política `Users can read own role` limita a leitura a `auth.uid() = user_id`.
+- A função não recebe um ID de utilizador e não permite alterar papéis.
+- A verificação Security Issues do Supabase terminou sem findings após esta alteração.
+- As páginas administrativas estáticas do GitHub Pages continuam a não ser rotas protegidas pelo servidor. A segurança efetiva dos dados é aplicada pelas políticas RLS; não colocar dados reais nas ferramentas locais de demonstração.
