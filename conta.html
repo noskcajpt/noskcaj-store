@@ -23,7 +23,8 @@
 <button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
 </header>
 <main id="main-content" tabindex="-1" class="account-page">
-<div class="account-intro"><p class="eyebrow">A TUA ÁREA NOSKCAJ</p><h1>A tua conta.</h1><p class="page-lead">Uma primeira versão da área pessoal, preparada para evoluir para contas seguras e sincronizadas.</p></div>
+<div class="account-intro"><p class="eyebrow">A TUA ÁREA NOSKCAJ</p><h1>A tua conta.</h1><p class="page-lead">Gere o teu perfil local de demonstração e acede à conta sincronizada NOSKCAJ.</p></div>
+<section class="account-panel" aria-labelledby="account-real-title"><p class="eyebrow">CONTA SINCRONIZADA</p><h2 id="account-real-title">A tua conta NOSKCAJ</h2><p>Usa a autenticação para iniciar sessão, guardar o teu perfil na base de dados e sincronizar os favoritos entre dispositivos.</p><div class="account-actions"><a class="button" href="auth.html">Entrar ou criar conta</a><a class="button button-secondary" href="favoritos.html">Ver favoritos</a></div><p class="account-note">O perfil de demonstração abaixo continua separado e guardado apenas neste navegador. Não substitui a conta autenticada.</p></section>
 <section id="account-create" class="account-panel">
 <h2>Criar perfil de demonstração</h2><p>Escolhe apenas um nome de apresentação e um destino. Não introduzas email, palavra-passe, morada ou outros dados pessoais.</p>
 <form id="account-form">
@@ -36,16 +37,16 @@
 <div class="account-note">Isto não é um registo nem um início de sessão real. O perfil é guardado apenas neste navegador e pode ser apagado ao limpar os dados do site.</div>
 </section>
 <section class="account-panel" style="margin-top:22px" aria-labelledby="account-security-title">
-<h2 id="account-security-title">Contas reais: preparação de segurança</h2>
-<p>A autenticação verdadeira ainda não está ativa. Antes de permitir registos, a NOSKCAJ precisa de um serviço privado para gerir identidades, sessões e permissões.</p>
+<h2 id="account-security-title">Privacidade e segurança</h2>
+<p>A autenticação Supabase já está integrada na página de conta sincronizada. O perfil e os favoritos autenticados são associados à sessão; as políticas da base de dados limitam os registos ao respetivo utilizador.</p>
 <ul>
-<li>Registo e recuperação geridos por um serviço de autenticação.</li>
-<li>Dados privados separados por utilizador e protegidos no servidor.</li>
-<li>Nenhuma palavra-passe ou chave secreta guardada nesta página pública.</li>
-<li>Migração de favoritos apenas com autorização explícita.</li>
+<li>O perfil de demonstração e a conta autenticada são áreas separadas.</li>
+<li>A importação de favoritos locais exige uma ação explícita.</li>
+<li>Não introduzas moradas nem dados de pagamento: a loja ainda não aceita compras.</li>
+<li>As ferramentas administrativas e as integrações de fornecedores continuam em desenvolvimento.</li>
 </ul>
-<p><a href="docs/autenticacao-segura.md">Consultar o plano técnico de autenticação segura</a></p>
-<div class="account-note">Por enquanto, utiliza apenas o perfil de demonstração. Não introduzas dados pessoais nesta página.</div>
+<p><a href="docs/autenticacao-segura.md">Consultar a arquitetura de autenticação segura</a></p>
+<div class="account-note">Usa apenas uma conta de teste controlada. Nunca partilhes a palavra-passe ou códigos de confirmação.</div>
 </section>
 <section id="account-profile" class="account-panel account-hidden">
 <div class="account-avatar" id="account-avatar">N</div><p class="eyebrow">PERFIL NESTE DISPOSITIVO</p><h2 id="account-heading">Olá!</h2><p id="account-destination"></p>
