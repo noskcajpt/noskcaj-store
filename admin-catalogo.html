@@ -25,6 +25,7 @@
 <div><strong id="product-count">0 produtos</strong><p id="draft-status" aria-live="polite">A carregar catálogo…</p></div>
 <div class="admin-toolbar-actions">
 <button type="button" class="admin-secondary" id="save-draft">Guardar rascunho</button>
+<button type="button" class="admin-secondary" id="restore-published">Restaurar catálogo publicado</button>
 <button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
@@ -72,7 +73,7 @@ let selected=products.length?products[0].id:null;
 function safeImagePath(value){
  if(typeof value!=="string"||!value.trim())return false;
  const path=value.trim();
- return !/^(?:javascript:|data:|vbscript:|https?:|\/\/)/i.test(path)&&!path.includes("..")&&!path.startsWith("/");
+ return /^assets\/[a-zA-Z0-9_./-]+\.(?:svg|png|jpe?g|webp)$/i.test(path)&&!path.includes("..");
 }
 function validProduct(p){
  return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"].includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
@@ -90,11 +91,20 @@ function updateCount(){$("product-count").textContent=products.length+" produto(
 function renderList(){
  const q=$("admin-search").value.trim().toLocaleLowerCase("pt-PT");
  list.replaceChildren();
- products.filter(p=>(p.name+" "+p.category).toLocaleLowerCase("pt-PT").includes(q)).forEach(p=>{
-  const b=document.createElement("button");b.type="button";b.className="admin-product-option"+(p.id===selected?" is-selected":"");
-  const name=document.createElement("strong");name.textContent=p.name;
-  const meta=document.createElement("span");meta.textContent=p.category+" · "+Number(p.price).toFixed(2)+" €";
-  b.append(name,meta);b.addEventListener("click",()=>selectProduct(p.id));list.append(b);
+ const filtered=products.filter(p=>(p.name+" "+p.category).toLocaleLowerCase("pt-PT").includes(q));
+ const categories=["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"];
+ categories.forEach(category=>{
+  const group=filtered.filter(p=>p.category===category);
+  if(!group.length)return;
+  const heading=document.createElement("h3");heading.className="admin-category-heading";heading.textContent=category+" · "+group.length;list.append(heading);
+  group.forEach(p=>{
+   const b=document.createElement("button");b.type="button";b.className="admin-product-option"+(p.id===selected?" is-selected":"");
+   const thumb=document.createElement("img");thumb.className="admin-product-thumb";thumb.src=p.image;thumb.alt="";thumb.loading="lazy";thumb.onerror=()=>{thumb.hidden=true;};
+   const details=document.createElement("span");details.className="admin-product-details";
+   const name=document.createElement("strong");name.textContent=p.name;
+   const meta=document.createElement("span");meta.textContent="Produto #"+p.id+" · "+Number(p.price).toFixed(2)+" €";
+   details.append(name,meta);b.append(thumb,details);b.addEventListener("click",()=>selectProduct(p.id));list.append(b);
+  });
  });
  if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
  updateCount();
@@ -134,6 +144,14 @@ $("delete-product").addEventListener("click",()=>{
  $("draft-status").textContent="Produto eliminado do rascunho. Exporta products.js para aplicar no site.";
 });
 $("save-draft").addEventListener("click",saveDraft);
+$("restore-published").addEventListener("click",()=>{
+ if(!confirm("Descartar o rascunho deste dispositivo e recuperar os produtos publicados no site?"))return;
+ try{localStorage.removeItem(KEY);}catch(e){}
+ products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
+ selected=products.length?products[0].id:null;
+ if(selected!==null)selectProduct(selected);else clearForm();
+ $("draft-status").textContent="Catálogo publicado restaurado. O rascunho local foi descartado.";
+});
 $("export-js").addEventListener("click",()=>{
  const blob=new Blob([jsContent()],{type:"text/javascript;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
