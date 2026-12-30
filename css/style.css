@@ -431,3 +431,16 @@ footer a:hover{color:#c8b3e8}
 .detail-copy .detail-cart-button{width:100%;min-height:48px;font:700 12px 'DM Sans',sans-serif}
 .detail-copy .detail-cart-button:hover{background:#47218a}
 @media(max-width:760px){.detail-purchase-controls{margin-top:17px}.detail-quantity button{width:44px;height:44px}.detail-quantity input{height:44px}}
+
+/* Favoritos locais */
+.product-visual{position:relative;overflow:hidden}
+.product-image-link{width:100%;height:100%;display:grid;place-items:center}
+.product-image-link img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+.favorite-toggle{position:absolute;z-index:2;top:10px;right:10px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffffaa;border-radius:50%;background:#fff;color:var(--purple);font:700 22px/1 'DM Sans',sans-serif;box-shadow:0 3px 12px #17151c18;cursor:pointer}
+.favorite-toggle:hover,.favorite-toggle.is-favorite{background:var(--purple);color:#fff;border-color:var(--purple)}
+.favorite-toggle:focus-visible,.favorites-filter:focus-visible{outline:3px solid #a98bd1;outline-offset:3px}
+.shop-filter-actions{display:flex;align-items:center;gap:9px}
+.favorites-filter{border:1px solid #d8cce8;background:#fff;color:var(--purple);padding:10px 13px;border-radius:3px;font:600 11px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.favorites-filter[aria-pressed="true"]{background:var(--purple);border-color:var(--purple);color:#fff}
+@media(max-width:760px){.favorite-toggle{top:7px;right:7px;width:34px;height:34px}.shop-filter-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.shop-filter-actions button{width:100%}}
+@media(max-width:420px){.shop-filter-actions{grid-template-columns:1fr}}
