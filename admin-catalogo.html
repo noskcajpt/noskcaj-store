@@ -67,6 +67,7 @@
   <div><label class="admin-label" for="supplier-directory-integration">Integração</label><select id="supplier-directory-integration"><option value="">Todos os tipos</option><option>API</option><option>CSV/XML</option><option>Aplicação</option><option>Manual</option><option>Por confirmar</option></select></div>
  </div>
  <p class="admin-hint" id="supplier-directory-count" aria-live="polite">0 fornecedores registados neste diretório local.</p>
+ <div class="admin-toolbar-actions" style="margin:10px 0"><button type="button" class="admin-secondary" id="supplier-export-backup">Exportar diretório (JSON)</button><button type="button" class="admin-secondary" id="supplier-import-backup">Importar cópia JSON</button><input id="supplier-backup-file" type="file" accept=".json,application/json" hidden></div>
  <div id="supplier-registry" class="supplier-hub-grid" aria-live="polite"></div>
  <form id="supplier-register-form" class="supplier-form" hidden>
   <div><label class="admin-label" for="supplier-provider">Nome do fornecedor / plataforma</label><input id="supplier-provider" maxlength="100" placeholder="Escreve qualquer fornecedor" required></div>
@@ -168,6 +169,34 @@ function renderSupplierRegistry(){
   card.append(name,priority,meta,url,state,remove);root.append(card);
  });
 }
+
+function validSupplierRecord(item){
+ return item&&typeof item.provider==="string"&&item.provider.trim().length>0&&item.provider.length<=100&&typeof item.alias==="string"&&item.alias.trim().length>0&&item.alias.length<=70&&typeof item.url==="string"&&item.url.toLowerCase().startsWith("https://")&&item.url.length<=300&&["Europa","América do Norte","América do Sul","Ásia","África","Oceânia","Global","Por confirmar"].includes(item.region)&&["API","CSV/XML","Aplicação","Manual","Por confirmar"].includes(item.integration)&&["recommended","standard","pending","avoid"].includes(item.priority);
+}
+$("supplier-export-backup").addEventListener("click",()=>{
+ const data={format:"noskcaj-supplier-directory",version:1,exportedAt:new Date().toISOString(),suppliers:getSupplierRegistry()};
+ const blob=new Blob(["\\ufeff",JSON.stringify(data,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="noskcaj-fornecedores-backup.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("draft-status").textContent="Cópia do diretório de fornecedores exportada.";
+});
+$("supplier-import-backup").addEventListener("click",()=>$("supplier-backup-file").click());
+$("supplier-backup-file").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  if(!parsed||parsed.format!=="noskcaj-supplier-directory"||parsed.version!==1||!Array.isArray(parsed.suppliers)||parsed.suppliers.length>500||!parsed.suppliers.every(validSupplierRecord))throw new Error("O ficheiro não corresponde a uma cópia válida do diretório NOSKCAJ.");
+  const current=getSupplierRegistry(),merged=[...current],seen=new Set(current.map(x=>(x.provider+"|"+x.url).toLowerCase()));
+  let added=0;
+  parsed.suppliers.forEach((item,i)=>{
+   const key=(item.provider+"|"+item.url).toLowerCase();if(seen.has(key))return;seen.add(key);added++;
+   merged.push({...item,priority:"pending",status:"not_connected",addedAt:new Date(Date.now()+i).toISOString()});
+  });
+  if(!confirm("Foram encontrados "+parsed.suppliers.length+" registos. Serão adicionados "+added+" novos; os importados ficam todos «Por avaliar». Continuar?"))return;
+  if(!saveSupplierRegistry(merged))throw new Error("Não foi possível guardar os registos neste dispositivo.");
+  renderSupplierRegistry();$("draft-status").textContent=added+" fornecedor(es) importado(s). Todos ficaram por avaliar e não estão ligados.";
+ }catch(err){alert(err.message||"Não foi possível importar esta cópia.");}
+ finally{e.target.value="";}
+});
 $("supplier-add-toggle").addEventListener("click",()=>{$("supplier-register-form").hidden=!$("supplier-register-form").hidden;});
 $("supplier-cancel").addEventListener("click",()=>{$("supplier-register-form").reset();$("supplier-register-form").hidden=true;});
 $("supplier-register-form").addEventListener("submit",e=>{
