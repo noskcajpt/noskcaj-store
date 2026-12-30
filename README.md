@@ -186,6 +186,8 @@ As páginas administrativas servidas pelo GitHub Pages continuam a ser páginas 
 ## Fase de integração Supabase e testes — 30-12-2026
 
 ### 1–3. Autenticação e favoritos
+- A página `auth.html` inclui pedido de recuperação por email e formulário para definir uma nova palavra-passe após o evento `PASSWORD_RECOVERY` do Supabase Auth. A resposta do pedido é genérica para não revelar se um email está registado.
+- A página `conta.html` separa a conta autenticada do perfil local de demonstração e encaminha para a área de autenticação.
 - A página `auth.html` permite registo e início de sessão através do Supabase Auth.
 - O utilizador pode guardar o nome de apresentação e o destino preferido.
 - Os favoritos são sincronizados por utilizador com RLS. A importação dos favoritos locais é uma ação explícita.
