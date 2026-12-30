@@ -18,6 +18,7 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Ficha de fornecedor por produto: nome, SKU, custo e portes internos, disponibilidade manual, prazos, variantes e URL de origem; os campos começam por confirmar e não sincronizam stock automaticamente.
 - Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, histórico datado de alterações, tracking fictício e cálculo de margem estimada.
 - Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub. Inclui modelo CSV, exportação de cópia CSV do catálogo completo e importação por ID: produtos com ID existente são atualizados e IDs novos são acrescentados ao rascunho.
+- Diretório local de fornecedores em `admin-catalogo.html`: permite registar nomes livres, região, categorias, tipo de integração e classificação; pesquisa e filtros por região, estado de validação e integração; os fornecedores recomendados aparecem primeiro. O diretório não é uma lista mundial completa nem verifica automaticamente empresas: os registos e classificações são locais e exigem validação independente.
 - Seletor de destino (Portugal, Brasil e Angola), guardado neste dispositivo; os preços permanecem em euros.
 
 ## Importação CSV
