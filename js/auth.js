@@ -14,13 +14,16 @@ async function loadAccount(user){
  $("auth-user-email").textContent=user.email||"Conta autenticada";
  const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
  $("auth-display-name").value=profile?.display_name||"";
+ const {data:prefs}=await sb.from("user_preferences").select("destination").eq("user_id",user.id).maybeSingle();
+ if($("auth-destination"))$("auth-destination").value=prefs?.destination||"PT";
  const {data:roleData,error:roleError}=await sb.rpc("current_user_role");
  const role=roleError?"customer":roleData;
  $("auth-role").textContent=role==="admin"?"Administrador":role==="moderator"?"Moderador":"Cliente";
  $("auth-admin-link").hidden=role!=="admin";
  const {data:remote,error}=await sb.from("favorites").select("product_id");
  if(error){say("Sessão iniciada, mas não foi possível carregar os favoritos: "+error.message,true);return;}
- try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}\n syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
+ try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}
+ syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
  say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
 }
 async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user)await loadAccount(user);else{signed.hidden=true;formWrap.hidden=false;}}
@@ -54,7 +57,10 @@ $("auth-profile-save").addEventListener("click",async()=>{
  if(display.length<2||display.length>40){say("O nome deve ter entre 2 e 40 caracteres.",true);return;}
  const {data:{user}}=await sb.auth.getUser();if(!user)return;
  const {error}=await sb.from("profiles").update({display_name:display,updated_at:new Date().toISOString()}).eq("user_id",user.id);
- say(error?error.message:"Perfil atualizado.",!!error);
+ if(error){say(error.message,true);return;}
+ const destination=$("auth-destination")?.value||"PT";
+ const {error:prefsError}=await sb.from("user_preferences").upsert({user_id:user.id,destination,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ say(prefsError?prefsError.message:"Perfil e destino preferido atualizados.",!!prefsError);
 });
 $("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
 importBtn.addEventListener("click",async()=>{
