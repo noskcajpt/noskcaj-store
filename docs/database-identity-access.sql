@@ -188,3 +188,8 @@ drop policy if exists "Admins delete products" on public.products;
 create policy "Admins delete products" on public.products
 for delete to authenticated
 using (public.current_user_role() = 'admin');
+
+drop policy if exists "Admins read all products" on public.products;
+create policy "Admins read all products" on public.products
+for select to authenticated
+using (public.current_user_role() = 'admin');
