@@ -48,6 +48,7 @@
 <input id="admin-search" type="search" placeholder="Nome ou categoria">
 <div id="admin-product-list" class="admin-product-list"></div>
 <div class="admin-import-row">
+<button type="button" class="admin-secondary" id="export-csv-catalog">Exportar catálogo CSV</button>
 <button type="button" class="admin-secondary" id="export-csv-template">Descarregar modelo CSV</button>
 <button type="button" class="admin-secondary" id="import-csv">Importar CSV</button><input id="csv-file" type="file" accept=".csv,text/csv" hidden>
 <button type="button" class="admin-secondary" id="import-json">Importar JSON</button><input id="json-file" type="file" accept=".json,application/json" hidden>
@@ -216,13 +217,15 @@ function parseOptionalNumber(value){
  return Math.round(n*100)/100;
 }
 function csvRowsToProducts(text){
- const rows=parseCSV(text);
+ const rows=parseCSV(String(text).replace(/^\ufeff/,""));
  if(rows.length<2)throw new Error("O CSV precisa de cabeçalho e pelo menos um produto.");
  const headers=rows.shift().map(h=>h.trim().replace(/^\ufeff/,""));
+ if(new Set(headers).size!==headers.length||headers.some(h=>!csvColumns.includes(h)))throw new Error("O cabeçalho contém colunas repetidas ou desconhecidas.");
  const missing=["id","name","category","price","image"].filter(k=>!headers.includes(k));
  if(missing.length)throw new Error("Faltam colunas: "+missing.join(", "));
  const seen=new Set();
  return rows.map((values,index)=>{
+  if(values.length!==headers.length)throw new Error("Número de campos incorreto na linha "+(index+2));
   const raw={};headers.forEach((h,i)=>raw[h]=values[i]??"");
   const id=Number(raw.id),price=Number(String(raw.price).trim().replace(",","."));
   const minDays=String(raw.deliveryMinDays||"").trim()?Number(raw.deliveryMinDays):null;
@@ -239,8 +242,13 @@ function csvRowsToProducts(text){
   return p;
  });
 }
+$("export-csv-catalog").addEventListener("click",()=>{
+ const lines=[csvColumns.join(";"),...products.map(p=>csvColumns.map(k=>csvCell(p[k])).join(";"))];
+ downloadText("noskcaj-catalogo-backup.csv",lines.join("\r\n"),"text/csv");
+ $("draft-status").textContent="Cópia CSV do catálogo atual descarregada ("+products.length+" produtos).";
+});
 $("export-csv-template").addEventListener("click",()=>{
- const sample={id:"16",name:"Produto de exemplo",category:"Tecnologia",price:"19.90",image:"assets/products/exemplo.svg",icon:"◇",description:"Descrição demonstrativa",supplierName:"",supplierSku:"",supplierCost:"",supplierShipping:"",supplierStock:"por_confirmar",deliveryMinDays:"",deliveryMaxDays:"",variants:"Preto|Branco",supplierUrl:""};
+ const sample={id:"16",name:"Produto de exemplo",category:"Tecnologia",price:"19.90",image:"assets/products/suporte-telemovel.svg",icon:"◇",description:"Descrição demonstrativa",supplierName:"",supplierSku:"",supplierCost:"",supplierShipping:"",supplierStock:"por_confirmar",deliveryMinDays:"",deliveryMaxDays:"",variants:"Preto|Branco",supplierUrl:""};
  const header=csvColumns.join(";");
  const row=csvColumns.map(k=>csvCell(sample[k])).join(";");
  downloadText("noskcaj-modelo-catalogo.csv",header+"\r\n"+row,"text/csv");
