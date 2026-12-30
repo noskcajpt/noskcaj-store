@@ -149,3 +149,25 @@ create index if not exists favorites_product_id_idx
 -- escrita para authenticated e nunca expor a service_role key no navegador.
 grant usage on schema private to service_role;
 grant select, insert, update, delete on table private.user_roles to service_role;
+
+
+-- Papel do utilizador autenticado: só devolve o próprio papel.
+-- SECURITY DEFINER é necessário porque private.user_roles não é exposta aos clientes.
+-- A função não aceita user_id como argumento e usa sempre auth.uid().
+create or replace function public.current_user_role()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select role from private.user_roles where user_id = (select auth.uid())),
+    'customer'
+  );
+$$;
+revoke all on function public.current_user_role() from public, anon;
+grant execute on function public.current_user_role() to authenticated;
+
+-- Índice de suporte à chave estrangeira favorites.product_id.
+create index if not exists favorites_product_id_idx on public.favorites(product_id);
