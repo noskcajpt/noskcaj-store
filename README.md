@@ -289,3 +289,10 @@ A verificação automática em GitHub Actions está configurada para execução 
 
 - A versão 3 do worker cria uma fila de revisão em `public.supplier_agent_suggestions`: stock por confirmar, imagem em falta e preço inválido. As sugestões desaparecem da fila aberta quando a próxima análise já não deteta o problema; nenhuma alteração é aplicada ao catálogo.
 - Migração da fila: `supabase/migrations/20261230_supplier_agent_review_queue.sql`. A página `agente-fornecedores.html` mostra estas recomendações juntamente com o histórico.
+
+
+### Simulador de versões de feeds
+
+- O agente permite guardar até 20 snapshots CSV no navegador e comparar versões do mesmo fornecedor/moeda por SKU, nome, custo, disponibilidade, imagem, categoria e variantes.
+- Deteta produtos adicionados/removidos no ficheiro e alterações de campos; permite exportar as diferenças em JSON.
+- É uma ferramenta manual de demonstração. Não consulta URLs ou APIs, não guarda snapshots na cloud e não publica alterações no catálogo.
