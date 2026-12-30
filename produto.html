@@ -1,1 +1,97 @@
-<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Produto — NOSKCAJ</title><link rel="stylesheet" href="css/style.css"></head><body><div class="topbar">PORTUGAL · BRASIL · ANGOLA</div><header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a></nav><div class="actions"><select id="country"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div><button class="menu-btn" aria-label="Abrir menu">☰</button></header><main class="page" id="detail"></main><footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ.</p></footer><script src="js/products.js"></script><script src="js/store.js"></script><script>(function(){const id=Number(new URLSearchParams(location.search).get('id'));const products=window.NOSKCAJ_PRODUCTS||[];const product=products.find(item=>item.id===id);const root=document.getElementById('detail');if(product){document.title=product.name+' — NOSKCAJ';root.innerHTML='<div class="product-detail"><div class="detail-art">'+product.icon+'</div><div class="detail-copy"><p class="eyebrow">'+product.category+'</p><h1>'+product.name+'</h1><h2>'+window.money(product.price)+'</h2><p>'+product.description+'</p><div class="notice">Produto demonstrativo. Não disponível para compra nesta fase.</div><p><button type="button" onclick="window.addToCart('+product.id+')">Adicionar ao carrinho de demonstração</button></p><a href="loja.html">← Voltar à loja</a></div></div>';}else{root.innerHTML='<h1>Produto não encontrado</h1><a href="loja.html">Voltar à loja</a>';}})();</script></body></html>
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="description" content="Conhece os detalhes dos produtos da coleção NOSKCAJ.">
+  <title>Produto — NOSKCAJ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="topbar">PORTUGAL · BRASIL · ANGOLA</div>
+  <header class="header">
+    <a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+    <nav><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a></nav>
+    <div class="actions">
+      <select id="country" aria-label="País de destino">
+        <option value="PT">🇵🇹 Destino: Portugal</option>
+        <option value="BR">🇧🇷 Destino: Brasil</option>
+        <option value="AO">🇦🇴 Destino: Angola</option>
+      </select>
+      <a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a>
+    </div>
+    <button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  </header>
+
+  <main class="page product-page">
+    <a class="back-link" href="loja.html">← Voltar à loja</a>
+    <div id="detail" aria-live="polite"><p>A carregar produto…</p></div>
+    <section class="related-section" id="related-section" hidden>
+      <div class="section-head">
+        <div><p class="eyebrow">CONTINUA A EXPLORAR</p><h2>Também podes gostar</h2></div>
+        <a class="text-link" href="loja.html">Ver toda a loja →</a>
+      </div>
+      <div class="product-grid" id="related-products"></div>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ.</p></footer>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+  (function () {
+    const id = Number(new URLSearchParams(location.search).get("id"));
+    const products = window.NOSKCAJ_PRODUCTS || [];
+    const product = products.find(item => item.id === id);
+    const root = document.getElementById("detail");
+
+    if (!product) {
+      root.innerHTML = '<div class="product-not-found"><p class="eyebrow">NOSKCAJ COLLECTION</p><h1>Produto não encontrado</h1><p>Este produto pode já não estar disponível no catálogo de demonstração.</p><a class="primary-link" href="loja.html">Explorar a loja</a></div>';
+      return;
+    }
+
+    document.title = product.name + " — NOSKCAJ";
+    const safe = value => String(value).replace(/[&<>"']/g, char => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[char]));
+    const name = safe(product.name);
+    const category = safe(product.category);
+    const description = safe(product.description);
+    const price = window.money(product.price);
+
+    root.innerHTML = `
+      <section class="product-detail">
+        <div class="detail-art" role="img" aria-label="Representação ilustrativa de ${name}">
+          <span>${safe(product.icon)}</span><small>IMAGEM ILUSTRATIVA</small>
+        </div>
+        <div class="detail-copy">
+          <p class="eyebrow">NOSKCAJ SELECT · ${category}</p>
+          <h1>${name}</h1>
+          <p class="detail-price">${price}</p>
+          <p class="detail-description">${description}</p>
+          <div class="detail-highlights">
+            <div><span>01</span><p><strong>Seleção</strong><br>Parte do catálogo de demonstração NOSKCAJ.</p></div>
+            <div><span>02</span><p><strong>Disponibilidade</strong><br>A confirmar após validação de fornecedor.</p></div>
+            <div><span>03</span><p><strong>Entrega</strong><br>Custos e prazos ainda por definir.</p></div>
+          </div>
+          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>Este produto ainda não está disponível para compra. O preço é ilustrativo; fornecedor, stock, portes e condições de entrega ainda não foram confirmados.</div>
+          <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao carrinho de demonstração</button>
+          <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos.</p>
+        </div>
+      </section>`;
+
+    document.getElementById("demo-add").addEventListener("click", function () {
+      window.addToCart(product.id);
+    });
+
+    const related = products.filter(item => item.id !== product.id && item.category === product.category).slice(0, 3);
+    const fallback = products.filter(item => item.id !== product.id && item.category !== product.category).slice(0, 3);
+    const suggestions = related.length ? related : fallback;
+    if (suggestions.length) {
+      document.getElementById("related-section").hidden = false;
+      document.getElementById("related-products").innerHTML = suggestions.map(item => window.card(item)).join("");
+    }
+  })();
+  </script>
+</body>
+</html>
