@@ -20,7 +20,7 @@ async function loadAccount(user){
  $("auth-admin-link").hidden=role!=="admin";
  const {data:remote,error}=await sb.from("favorites").select("product_id");
  if(error){say("Sessão iniciada, mas não foi possível carregar os favoritos: "+error.message,true);return;}
- try{sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}\n syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
+ try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}\n syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
  say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
 }
 async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user)await loadAccount(user);else{signed.hidden=true;formWrap.hidden=false;}}
