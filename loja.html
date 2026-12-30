@@ -25,7 +25,7 @@
 <section class="shop-filter-panel" aria-label="Pesquisa e filtros de produtos">
 <div class="shop-search-wrap"><label for="search">Pesquisa</label><input id="search" type="search" placeholder="O que procuras?" autocomplete="off"><span class="search-hint">Pesquisa instantânea por nome, categoria ou descrição.</span></div>
 <div class="shop-filter-row">
-<div class="shop-filter-field"><label for="category">Categoria</label><select id="category"><option value="">Todas as categorias</option><option value="Tecnologia">Tecnologia</option><option value="Acessórios">Acessórios</option><option value="Casa">Casa</option><option value="Lifestyle">Lifestyle</option><option value="Escritório">Escritório</option></select></div>
+<div class="shop-filter-field"><label for="category">Categoria</label><select id="category"><option value="">Todas as categorias</option><option value="Tecnologia">Tecnologia</option><option value="Acessórios">Acessórios</option><option value="Casa">Casa</option><option value="Lifestyle">Lifestyle</option><option value="Escritório">Escritório</option></select><select id="availability" aria-label="Disponibilidade"><option value="">Qualquer disponibilidade</option><option value="disponivel">Indicada como disponível</option><option value="por_confirmar">Por confirmar</option><option value="indisponivel">Indisponível</option><option value="pausado">Pausado</option></select></div>
 <details class="advanced-filter"><summary>Faixa de preço (opcional)</summary><div class="price-range-fields"><div class="shop-filter-field"><label for="min-price">Preço mínimo (€)</label><input id="min-price" type="text" inputmode="decimal" placeholder="Ex.: 10,00"></div><div class="shop-filter-field"><label for="max-price">Preço máximo (€)</label><input id="max-price" type="text" inputmode="decimal" placeholder="Sem limite"></div></div></details>
 <div class="shop-filter-field"><label for="sort">Ordenar por</label><select id="sort"><option value="featured">Destaque</option><option value="price-asc">Preço: mais baixo</option><option value="price-desc">Preço: mais alto</option><option value="name">Nome: A–Z</option></select></div>
 </div>
@@ -40,7 +40,7 @@
 <script>
 (function(){
 "use strict";
-const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters"),favoritesButton=document.getElementById("favorites-only");
+const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),availability=document.getElementById("availability"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters"),favoritesButton=document.getElementById("favorites-only");
 const all=window.NOSKCAJ_PRODUCTS||[];
 const params=new URLSearchParams(location.search);
 const allowedSort=["featured","price-asc","price-desc","name"];
@@ -51,6 +51,7 @@ minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min").repla
 maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max").replace(",", ".")))&&Number(params.get("max").replace(",", "."))>=0?params.get("max"):"";
 sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
 let favoritesOnly=params.get("favoritos")==="1";
+ availability.value=["disponivel","por_confirmar","indisponivel","pausado"].includes(params.get("disponibilidade"))?params.get("disponibilidade"):"";
 if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value.replace(",", "."))>Number(maxPrice.value.replace(",", "."))){const temp=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=temp;}
 function syncUrl(){
  const next=new URLSearchParams();
@@ -59,6 +60,7 @@ function syncUrl(){
  if(minPrice.value!=="")next.set("min",minPrice.value);
  if(maxPrice.value!=="")next.set("max",maxPrice.value);
  if(sort.value!=="featured")next.set("ordenar",sort.value);
+ if(availability.value)next.set("disponibilidade",availability.value);
  if(favoritesOnly)next.set("favoritos","1");
  const query=next.toString();
  history.replaceState(null,"",location.pathname+(query?"?"+query:""));
@@ -73,7 +75,7 @@ function render(){
  let list=all.filter(p=>{
   const price=Number(p.price);
   const matchesText=[p.name,p.category,p.description||""].some(v=>normalize(v).includes(q));
-  return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max))&&(!favoritesOnly||favorites.includes(Number(p.id)));
+  return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max))&&(!favoritesOnly||favorites.includes(Number(p.id)))&&(!availability.value||(p.supplierStock||"por_confirmar")===availability.value);
  });
  if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
  else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
@@ -95,14 +97,15 @@ function render(){
  if(max!==null)activeChip("Máx. €"+max,()=>{maxPrice.value="";render();});
  if(sort.value!=="featured")activeChip("Ordem: "+sort.options[sort.selectedIndex].text,()=>{sort.value="featured";render();});
  if(favoritesOnly)activeChip("Apenas favoritos",()=>{favoritesOnly=false;render();});
- reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured"||favoritesOnly);
+ if(availability.value)activeChip("Disponibilidade: "+availability.options[availability.selectedIndex].text,()=>{availability.value="";render();});
+ reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured"||favoritesOnly||availability.value);
  syncUrl();
 }
-function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;document.querySelector(".advanced-filter").open=false;render();}
+function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;availability.value="";document.querySelector(".advanced-filter").open=false;render();}
 favoritesButton.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;render();});
 document.addEventListener("noskcaj:favorites-updated",render);
 [search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
-[category,sort].forEach(el=>el.addEventListener("change",render));
+[category,sort,availability].forEach(el=>el.addEventListener("change",render));
 reset.addEventListener("click",clearAll);
 [minPrice,maxPrice].forEach(el=>el.addEventListener("change",function(){
  if(this.value!==""&&(!Number.isFinite(Number(this.value.replace(",", ".")))||Number(this.value.replace(",", "."))<0))this.value="";
