@@ -152,20 +152,27 @@ grant select, insert, update, delete on table private.user_roles to service_role
 
 
 -- Papel do utilizador autenticado: só devolve o próprio papel.
--- SECURITY DEFINER é necessário porque private.user_roles não é exposta aos clientes.
--- A função não aceita user_id como argumento e usa sempre auth.uid().
+-- A função corre com os privilégios do chamador (SECURITY INVOKER).
+-- A tabela continua no schema privado e RLS permite apenas ler a própria linha.
+grant usage on schema private to authenticated;
+grant select on table private.user_roles to authenticated;
+drop policy if exists "Users can read own role" on private.user_roles;
+create policy "Users can read own role"
+on private.user_roles for select to authenticated
+using ((select auth.uid()) = user_id);
+
 create or replace function public.current_user_role()
 returns text
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
-as $$
+as $
   select coalesce(
     (select role from private.user_roles where user_id = (select auth.uid())),
     'customer'
   );
-$$;
+$;
 revoke all on function public.current_user_role() from public, anon;
 grant execute on function public.current_user_role() to authenticated;
 
