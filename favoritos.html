@@ -40,7 +40,7 @@ function render(){
  if(!items.length){const empty=document.createElement("section");empty.className="favorites-empty";const title=document.createElement("h2");title.textContent="Ainda não guardaste favoritos.";const note=document.createElement("p");note.textContent="Na loja, seleciona o coração de um produto para o adicionares aqui.";const link=document.createElement("a");link.className="primary-link";link.href="loja.html";link.textContent="Explorar produtos";empty.append(title,note,link);root.append(empty);return;}
  root.innerHTML=items.map(window.card).join("");if(window.watchProductImages)window.watchProductImages(root);
 }
-document.addEventListener("noskcaj:favorites-updated",render);render();
+document.addEventListener("noskcaj:favorites-updated",render);document.addEventListener("noskcaj:catalog-updated",render);render();
 })();
 </script>
 </body></html>
