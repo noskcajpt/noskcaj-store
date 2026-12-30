@@ -9,3 +9,9 @@
 .header .menu-btn{cursor:pointer;padding:8px}
 .product-card button{font-size:11px;line-height:1.4}
 }
+
+/* Ampliação de imagens sem permitir zoom geral da página */
+.image-zoom-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(12,10,16,.94);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.image-zoom-backdrop img{max-width:96vw;max-height:92vh;object-fit:contain;cursor:zoom-out}
+.image-zoom-close{position:absolute;top:16px;right:20px;color:#fff;background:transparent;border:0;font-size:32px;cursor:pointer}
+img{cursor:zoom-in}
