@@ -36,3 +36,11 @@ Projeto Supabase: `dzdimaeeosqwwzeuljvs` (região `eu-west-1`).
 
 ## Limites
 O site permanece um projeto de aprendizagem/demonstração. Não estão ativos pagamentos, compras, cumprimento de encomendas, contratos ou integração real com fornecedores. Não colocar chaves secretas ou credenciais no repositório. Qualquer futura operação comercial deve ser acompanhada por um adulto responsável e por revisão adequada de segurança, privacidade e obrigações legais.
+
+
+## Políticas administrativas do catálogo
+- Foram concedidos INSERT/UPDATE/DELETE de `public.products` ao papel PostgreSQL `authenticated`, mas cada operação tem política RLS que exige `public.current_user_role() = 'admin'`.
+- Clientes e moderadores não podem escrever no catálogo.
+- A função de consulta de papel é limitada ao utilizador autenticado atual; a tabela `private.user_roles` não é diretamente acessível pelo cliente.
+- Nenhum utilizador foi promovido a administrador automaticamente.
+- O Advisor mantém um aviso sobre a função SECURITY DEFINER autenticada; a função não aceita argumentos e só devolve o papel da própria sessão.
