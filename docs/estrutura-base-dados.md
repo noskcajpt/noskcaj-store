@@ -1,34 +1,38 @@
 # Estrutura de base de dados — NOSKCAJ
 
-## Estado
-Este é o desenho técnico da próxima fase, ainda não ligado a uma base de dados. O único projeto Supabase atualmente visível na conta ligada chama-se VibeHub; não foi alterado nem reutilizado para a NOSKCAJ. Não foi criado um projeto novo nem ativado qualquer serviço pago.
+## Estado atual
+O projeto Supabase **noskcaj-store** está ativo e ligado à integração. A primeira migração foi aplicada e verificada em 30-12-2026.
 
-O ficheiro SQL em [database-identity-access.sql](database-identity-access.sql) é uma referência para revisão. Não o executar diretamente em produção. Quando existir um projeto NOSKCAJ próprio e autorizado, converter o desenho numa migração criada com a Supabase CLI e testar antes de aplicar.
+Projeto Supabase: `dzdimaeeosqwwzeuljvs` (região `eu-west-1`).
 
-## Tabelas
-- `profiles`: nome de apresentação e ID ligado à conta Auth.
-- `user_preferences`: destino preferido e opção de histórico desativada por defeito.
-- `favorites`: favoritos por utilizador, com chave única utilizador/produto.
-- `private.user_roles`: papel do utilizador (`customer`, `moderator`, `admin`) num schema não exposto pela Data API.
+## Tabelas implementadas
+- `public.profiles`: perfil ligado a `auth.users`, com nome de apresentação.
+- `public.user_preferences`: destino preferido (PT/BR/AO) e histórico desativado por defeito.
+- `public.products`: catálogo público de demonstração, com preço ilustrativo e indicador de ativo.
+- `public.favorites`: favoritos privados por utilizador, com chave composta.
+- `private.user_roles`: papel interno (`customer`, `moderator`, `admin`), fora da Data API.
 
-## Regras de segurança
-- RLS ativada em todas as tabelas do modelo.
-- Cada política usa `auth.uid()` para restringir os registos ao proprietário.
-- Perfil: o cliente só pode alterar o nome de apresentação; não pode atribuir papéis.
-- Papéis: o cliente não tem permissões de leitura ou escrita direta. A atribuição de `admin` e `moderator` é uma operação de backend confiável.
-- O trigger interno cria automaticamente o perfil e o papel inicial `customer`.
-- A função do trigger está num schema privado, tem `search_path = ''` e execução revogada para clientes.
-- Não existem tabelas para moradas, pagamentos ou encomendas reais nesta fase.
+## Segurança aplicada
+- RLS ativada nas quatro tabelas de `public` e na tabela interna de papéis.
+- Políticas de perfil, preferências e favoritos restringem operações ao próprio `auth.uid()`.
+- Catálogo permite leitura apenas de produtos ativos; não permite escrita pública.
+- O trigger interno cria perfil, preferências e papel inicial `customer` quando é criada uma conta Auth.
+- A função do trigger está no schema `private`, com `search_path = ''` e execução revogada para clientes.
+- A função preexistente `public.rls_auto_enable()` teve execução revogada para `PUBLIC`, `anon` e `authenticated`, após o Advisor identificar que era uma função SECURITY DEFINER exposta.
+- Não existem tabelas de pagamentos, moradas, encomendas reais ou credenciais de fornecedores.
 
-## Testes obrigatórios antes de ativar
-1. Conta A consegue consultar e alterar apenas o próprio perfil.
-2. Conta A não consegue consultar nem alterar perfil da conta B.
-3. Conta A só consegue gerir os próprios favoritos e preferências.
-4. Tentativas de inserir ou alterar `user_id` para o ID da conta B são recusadas.
-5. Conta cliente não consegue ler ou alterar `private.user_roles`.
-6. Registo Auth cria um perfil e um papel `customer`, sem duplicados.
-7. Visitante sem sessão não consegue ler nem escrever dados privados.
-8. Executar testes pgTAP/RLS e rever os avisos de segurança do Supabase.
+## Verificação realizada
+- As quatro tabelas públicas foram listadas após a migração.
+- RLS está ativa em todas.
+- Advisor de segurança deixou de reportar a função pública executável.
+- Permanece um aviso informativo porque `private.user_roles` não tem políticas: isto é intencional, pois os clientes não devem aceder diretamente a papéis.
+- Ainda faltam testes funcionais com contas de teste distintas e validação de Auth no fluxo do site.
 
-## Limites atuais
-O site continua em GitHub Pages e a conta é uma demonstração local. Esta fase não cria login, não recolhe emails/palavras-passe e não sincroniza dados. Não colocar chaves secretas ou credenciais no repositório. A ativação futura deve ser acompanhada por um adulto responsável e por revisão das obrigações de privacidade e segurança.
+## Próximas fases
+1. Preparar catálogo de demonstração e sincronização segura entre o site e a tabela `products`.
+2. Implementar Auth e sessão no site, sem expor chaves secretas.
+3. Testar isolamento de perfis e favoritos com contas de teste.
+4. Só depois avaliar outras funcionalidades de demonstração.
+
+## Limites
+O site permanece um projeto de aprendizagem/demonstração. Não estão ativos pagamentos, compras, cumprimento de encomendas, contratos ou integração real com fornecedores. Não colocar chaves secretas ou credenciais no repositório. Qualquer futura operação comercial deve ser acompanhada por um adulto responsável e por revisão adequada de segurança, privacidade e obrigações legais.
