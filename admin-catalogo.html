@@ -57,6 +57,17 @@
 <input id="field-icon" maxlength="8" placeholder="◇">
 <label class="admin-label" for="field-description">Descrição</label>
 <textarea id="field-description" rows="5" maxlength="500"></textarea>
+<section class="supplier-editor">
+<h3>Dados do fornecedor <span class="admin-tag">POR CONFIRMAR</span></h3>
+<p class="admin-hint">Preenche apenas depois de validares um fornecedor real. Estes dados são internos e não confirmam stock nem disponibilidade.</p>
+<label class="admin-label" for="field-supplier-name">Nome do fornecedor</label><input id="field-supplier-name" maxlength="100" placeholder="Fornecedor por selecionar">
+<label class="admin-label" for="field-supplier-sku">Referência / SKU no fornecedor</label><input id="field-supplier-sku" maxlength="100" placeholder="Código do produto no fornecedor">
+<div class="admin-cost-grid"><div><label class="admin-label" for="field-supplier-cost">Custo do produto (€)</label><input id="field-supplier-cost" type="text" inputmode="decimal" placeholder="Ex.: 8,50"></div><div><label class="admin-label" for="field-supplier-shipping">Portes do fornecedor (€)</label><input id="field-supplier-shipping" type="text" inputmode="decimal" placeholder="Ex.: 2,90"></div></div>
+<label class="admin-label" for="field-supplier-stock">Estado de disponibilidade</label><select id="field-supplier-stock"><option value="por_confirmar">Por confirmar</option><option value="disponivel">Disponível (confirmado manualmente)</option><option value="indisponivel">Indisponível</option><option value="pausado">Produto pausado</option></select>
+<div class="admin-cost-grid"><div><label class="admin-label" for="field-delivery-min">Prazo mínimo (dias)</label><input id="field-delivery-min" type="number" min="1" max="180" step="1" placeholder="Ex.: 5"></div><div><label class="admin-label" for="field-delivery-max">Prazo máximo (dias)</label><input id="field-delivery-max" type="number" min="1" max="180" step="1" placeholder="Ex.: 12"></div></div>
+<label class="admin-label" for="field-variants">Variantes (separadas por vírgulas)</label><input id="field-variants" maxlength="300" placeholder="Preto, Branco, Tamanho M">
+<label class="admin-label" for="field-supplier-url">Página do produto no fornecedor (HTTPS)</label><input id="field-supplier-url" type="url" maxlength="500" placeholder="https://...">
+</section>
 <div class="admin-form-actions"><button type="submit" class="admin-primary">Guardar produto</button><button type="button" class="admin-danger" id="delete-product">Eliminar</button></div><p id="field-validation-status" class="admin-validation" aria-live="polite">A validação dos campos aparece aqui enquanto editas.</p>
 <p class="admin-hint">Os preços e descrições continuam a ser demonstrativos. Confirma sempre imagens, fornecedores e informação antes de qualquer lançamento.</p>
 </form>
@@ -131,7 +142,7 @@ function selectProduct(id){
  selected=id;$("editor-title").textContent="Editar produto #"+id;
  $("field-id").value=p.id;$("field-name").value=p.name;$("field-category").value=p.category;
  $("field-price").value=Number(p.price).toFixed(2);$("field-image").value=p.image;
- $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";
+ $("field-icon").value=p.icon||"";$("field-description").value=p.description||"";$("field-supplier-name").value=p.supplierName||"";$("field-supplier-sku").value=p.supplierSku||"";$("field-supplier-cost").value=p.supplierCost??"";$("field-supplier-shipping").value=p.supplierShipping??"";$("field-supplier-stock").value=p.supplierStock||"por_confirmar";$("field-delivery-min").value=p.deliveryMinDays??"";$("field-delivery-max").value=p.deliveryMaxDays??"";$("field-variants").value=Array.isArray(p.variants)?p.variants.join(", "):"";$("field-supplier-url").value=p.supplierUrl||"";
  updateImagePreview();$("delete-product").disabled=false;validateForm(false);renderList();
 }
 function clearForm(){
@@ -147,9 +158,14 @@ function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,n
 form.addEventListener("submit",e=>{
  e.preventDefault();
  const id=Number($("field-id").value)||Math.max(0,...products.map(p=>Number(p.id)||0))+1;
- const p={id,image:$("field-image").value.trim(),name:$("field-name").value.trim(),category:$("field-category").value,price:Math.round(Number($("field-price").value.trim().replace(",", "."))*100)/100,icon:$("field-icon").value.trim(),description:$("field-description").value.trim()};
+ const optionalMoney=id=>{const raw=$(id).value.trim();if(!raw)return null;const n=Number(raw.replace(",", "."));return Number.isFinite(n)&&n>=0?Math.round(n*100)/100:null;};
+ const minDays=$("field-delivery-min").value===""?null:Number($("field-delivery-min").value),maxDays=$("field-delivery-max").value===""?null:Number($("field-delivery-max").value);
+ const supplierUrl=$("field-supplier-url").value.trim();
+ const p={id,image:$("field-image").value.trim(),name:$("field-name").value.trim(),category:$("field-category").value,price:Math.round(Number($("field-price").value.trim().replace(",", "."))*100)/100,icon:$("field-icon").value.trim(),description:$("field-description").value.trim(),supplierName:$("field-supplier-name").value.trim(),supplierSku:$("field-supplier-sku").value.trim(),supplierCost:optionalMoney("field-supplier-cost"),supplierShipping:optionalMoney("field-supplier-shipping"),supplierStock:$("field-supplier-stock").value,deliveryMinDays:minDays,deliveryMaxDays:maxDays,variants:$("field-variants").value.split(",").map(v=>v.trim()).filter(Boolean),supplierUrl};
  if(!validateForm(true)){form.reportValidity();return;}
  if(!validProduct(p)){alert("Verifica os campos obrigatórios e o preço.");return;}
+ if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays)){alert("Confirma os prazos: dias inteiros entre 1 e 180 e o mínimo não pode superar o máximo.");return;}
+ if(supplierUrl&&!/^https:\/\//i.test(supplierUrl)){alert("A ligação do fornecedor tem de começar por https://.");return;}
  const index=products.findIndex(x=>x.id===id);if(index>=0)products[index]=p;else products.push(p);
  products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();selectProduct(id);
  $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
