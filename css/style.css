@@ -539,3 +539,19 @@ body.drawer-open{overflow:hidden}
 /* Corpo de texto e campos confortáveis em telemóvel */
 body{font-size:16px}
 input,select,textarea{font-size:16px}
+
+/* Barra fixa de ação na ficha de produto */
+.sticky-product-buy{position:fixed;z-index:70;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 28px #17151c14;transform:translateY(120%);transition:transform .22s ease}
+.sticky-product-buy.is-visible{transform:translateY(0)}
+.sticky-product-buy>div{display:grid;gap:3px;min-width:0}
+.sticky-product-buy strong{font:700 12px Manrope;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48vw}
+.sticky-product-buy span{font:800 13px Manrope;color:var(--purple)}
+.sticky-product-buy button{min-height:44px;padding:0 20px;border:1px solid var(--purple);border-radius:3px;background:var(--purple);color:#fff;font:800 12px 'DM Sans',sans-serif;cursor:pointer}
+.product-info-accordion{margin:12px 0;border:1px solid var(--line);border-radius:4px;background:#fff}
+.product-info-accordion summary{list-style:none;padding:17px 18px;font:700 13px Manrope;color:var(--ink);cursor:pointer}
+.product-info-accordion summary::-webkit-details-marker{display:none}
+.product-info-accordion summary:after{content:"＋";float:right;color:var(--purple);font-size:17px}
+.product-info-accordion[open] summary:after{content:"−"}
+.product-info-accordion p{margin:0;padding:0 18px 17px;color:var(--muted);font-size:13px;line-height:1.7}
+@media(min-width:761px){.sticky-product-buy{left:auto;right:24px;bottom:24px;width:min(420px,calc(100vw - 48px));border:1px solid var(--line);border-radius:5px}}
+@media(max-width:760px){body:has(.sticky-product-buy.is-visible){padding-bottom:76px}.sticky-product-buy{padding-left:16px;padding-right:16px}}
