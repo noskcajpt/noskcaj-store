@@ -24,7 +24,7 @@ function draw(){
  head.append(el("span","",units+" unidade(s)"));items.append(head,rows);summary.append(el("p","eyebrow","RESUMO"),el("h2","","Resumo da seleção"));
  const summaryLine=(label,value)=>{const line=el("div","summary-line");line.append(el("span","",label),el("strong","",value));return line;};
  summary.append(summaryLine("Artigos",units),summaryLine("Subtotal ilustrativo",window.money(total)),summaryLine("Envio","A definir"));const totalLine=el("div","summary-total");totalLine.append(el("span","","Total ilustrativo"),el("strong","",window.money(total)));summary.append(totalLine);
- const checkout=el("button","checkout-disabled","Checkout indisponível");checkout.type="button";checkout.disabled=true;summary.append(checkout,el("p","summary-note","A loja ainda não aceita encomendas. Nenhum pagamento será efetuado."));layout.append(items,summary);root.append(layout);
+ const checkout=el("button","checkout-disabled","Checkout indisponível");checkout.type="button";checkout.disabled=true;summary.append(checkout,el("p","summary-note","Pré-visualização informativa. Ainda não são aceites encomendas nem pagamentos."));layout.append(items,summary);root.append(layout);
 }
 root.addEventListener("click",function(e){const btn=e.target.closest("[data-action]");if(!btn)return;const id=Number(btn.dataset.id),action=btn.dataset.action;let cart=window.getCart();const item=cart.find(x=>x.id===id);if(!item)return;if(action==="plus")item.qty=Math.min(99,item.qty+1);if(action==="minus")item.qty-=1;if(action==="remove"||item.qty<=0)cart=cart.filter(x=>x.id!==id);window.saveCart(cart);draw();});
 clear.addEventListener("click",function(){window.saveCart([]);draw();});document.addEventListener("noskcaj:cart-updated",draw);draw();
