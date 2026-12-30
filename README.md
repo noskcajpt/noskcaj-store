@@ -7,7 +7,9 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - `robots.txt` e `sitemap.xml` para orientar a indexação das páginas públicas.
 - Catálogo com 15 produtos de demonstração.
 - Pesquisa, filtros por categoria/preço, ordenação e filtros partilháveis por URL.
-- Lista de favoritos guardada localmente no dispositivo, sem conta ou servidor.
+- Lista de favoritos guardada localmente no dispositivo, sem conta ou servidor, com página dedicada `favoritos.html`.
+- Melhorias de experiência: pesquisa tolerante a acentos e espaços, filtros de preço progressivos, validação imediata no editor, estados skeleton reais para imagens e aviso quando um carregamento demora mais do que o esperado.
+- Feedback imediato no carrinho e nos favoritos; ordenação e destino com valores predefinidos.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
 - Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
