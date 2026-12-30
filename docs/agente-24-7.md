@@ -10,6 +10,12 @@
 
 Isto é um monitor automático agendado, não um modelo de IA generativa. A análise inteligente e a consulta de feeds/APIs de fornecedores só podem ser acrescentadas quando existirem fontes oficiais e autorizadas.
 
+## Painel de monitorização
+
+- A página `agente-fornecedores.html` apresenta o estado e as últimas 10 execuções através de um endpoint GET de leitura.
+- O endpoint só expõe métricas agregadas e alertas de catálogo; nunca devolve segredos nem dados de clientes.
+- A página atualiza automaticamente ao abrir e tem um botão para atualizar manualmente.
+
 ## Componentes
 
 - Edge Function: supplier-agent-worker
