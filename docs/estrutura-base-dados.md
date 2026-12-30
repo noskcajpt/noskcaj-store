@@ -28,7 +28,7 @@ Projeto Supabase: `dzdimaeeosqwwzeuljvs` (região `eu-west-1`).
 - Permanece um aviso informativo porque `private.user_roles` não tem políticas: isto é intencional, pois os clientes não devem aceder diretamente a papéis.
 - Ainda faltam testes funcionais com contas de teste distintas e validação de Auth no fluxo do site.
 
-## Próximas fases
+## Integração da aplicação\n- `auth.html` usa Supabase Auth para registo, login e logout.\n- `public.current_user_role()` permite ao utilizador autenticado consultar apenas o seu próprio papel; a função é SECURITY DEFINER, tem `search_path` vazio, não aceita parâmetros e não pode ser executada por `anon`. O Advisor assinala a execução por `authenticated`; é intencional e limitada a devolver o papel da própria sessão. Não deve ser usada como substituto de autorização no servidor.\n- `js/supabase-catalog.js` lê os produtos ativos e mantém o catálogo estático como fallback.\n- `js/favorites-sync.js` sincroniza favoritos por `auth.uid()` e preserva favoritos locais para importação explícita.\n- Foi criado índice em `favorites(product_id)` para a chave estrangeira.\n\n## Próximas fases
 1. Preparar catálogo de demonstração e sincronização segura entre o site e a tabela `products`.
 2. Implementar Auth e sessão no site, sem expor chaves secretas.
 3. Testar isolamento de perfis e favoritos com contas de teste.
