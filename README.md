@@ -107,3 +107,6 @@ Foi criado `docs/autenticacao-segura.md` com a arquitetura necessária para cont
 ## Notas privadas de avaliação (demonstração)
 
 As fichas de produto incluem uma área para testar uma classificação de 1 a 5 e uma nota curta. Cada nota é guardada apenas no navegador, numa chave específica do produto, e pode ser apagada pelo utilizador. Não existe publicação, envio para servidores, média pública, identificação de comprador ou validação de compra. O conteúdo é apresentado como nota privada de demonstração e não como avaliação de cliente. Avaliações públicas só deverão ser ativadas numa fase futura com contas autenticadas, verificação de encomenda, moderação, proteção contra abuso e regras de privacidade.
+
+### Centro de notificações de demonstração
+A página `conta.html` inclui uma caixa de entrada local para avisos fictícios, com contagem de não lidos, marcação individual ou em massa, eliminação de avisos e preferências por categoria. Os avisos são criados manualmente para testar a interface e ficam no armazenamento local do navegador (`noskcaj-demo-notifications-v1`). As preferências ficam em `noskcaj-demo-notification-preferences-v1`. Não existem notificações push, emails, SMS, comunicações reais nem sincronização com encomendas ou servidores.
