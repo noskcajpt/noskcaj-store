@@ -99,6 +99,7 @@
             <div><span>03</span><p><strong>Disponibilidade</strong><br>${safe(stockLabels[product.supplierStock]||"Por confirmar")}</p></div>
           </div>
           <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo e este produto não está disponível para compra. Os dados de fornecedor e disponibilidade são registos manuais de catálogo, não uma confirmação em tempo real.</div>
+          ${Array.isArray(product.variants)&&product.variants.length?`<div class="detail-variant-control"><label for="demo-variant">Escolher variante</label><select id="demo-variant">${product.variants.map(v=>`<option value="${safe(v)}">${safe(v)}</option>`).join("")}</select></div>`:""}
           <div class="detail-purchase-controls"><label for="demo-quantity">Quantidade</label><div class="detail-quantity"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><input id="demo-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div></div>
           <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao Carrinho</button>
           <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
@@ -124,10 +125,12 @@
     document.getElementById("quantity-minus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)-1);});
     document.getElementById("quantity-plus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)+1);});
     quantityInput.addEventListener("change",()=>{quantityInput.value=clampQuantity(quantityInput.value);});
-    document.getElementById("demo-add").addEventListener("click",function(){window.addToCart(product.id,clampQuantity(quantityInput.value));});
+    const variantInput=document.getElementById("demo-variant");
+    const selectedVariant=()=>variantInput?variantInput.value:"";
+    document.getElementById("demo-add").addEventListener("click",function(){window.addToCart(product.id,clampQuantity(quantityInput.value),selectedVariant());});
 
     const sticky=document.createElement("div");sticky.className="sticky-product-buy";sticky.innerHTML='<div><strong></strong><span></span></div><button type="button">Adicionar</button>';sticky.querySelector("strong").textContent=product.name;sticky.querySelector("span").textContent=price;document.body.append(sticky);
-    sticky.querySelector("button").addEventListener("click",()=>window.addToCart(product.id,clampQuantity(quantityInput.value)));
+    sticky.querySelector("button").addEventListener("click",()=>window.addToCart(product.id,clampQuantity(quantityInput.value),selectedVariant()));
     const mainBuy=document.getElementById("demo-add");
     if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{sticky.classList.toggle("is-visible",!entries[0].isIntersecting);},{threshold:0});observer.observe(mainBuy);}
 
