@@ -259,3 +259,15 @@ A verificação automática em GitHub Actions está configurada para execução 
 - Migração: `supabase/migrations/20261230_create_user_notifications.sql`.
 
 - O painel `gestao-encomendas.html` inclui uma área opcional de encomendas sincronizadas. As políticas RLS permitem leitura e atualização globais apenas a administradores autorizados; clientes continuam limitados às próprias encomendas. Nenhuma conta foi promovida a administrador.
+
+
+### Agente de fornecedores — primeira versão — 30-12-2026
+
+- Página `agente-fornecedores.html` ligada ao painel administrativo.
+- Importa CSV com SKU, nome, custo de fornecedor, imagem, categoria, descrição, disponibilidade, variantes e ID opcional do produto.
+- Analisa linhas, identifica correspondências por ID, SKU guardado localmente ou nome, deteta duplicados e dados inválidos, sugere categoria e calcula um preço de demonstração a partir de uma percentagem configurável.
+- Permite escolher manualmente o produto correspondente, exportar um relatório JSON e enviar apenas atualizações de produtos existentes para o endpoint administrativo protegido.
+- O endpoint `admin-catalog` valida a sessão e exige o papel `admin`; a autorização é novamente aplicada por RLS.
+- Produtos novos, linhas com erros e moedas diferentes de EUR ficam fora da aprovação automática. Produtos novos precisam de revisão e criação no editor de catálogo.
+- O mapeamento SKU-produto desta versão fica no armazenamento local do navegador.
+- **Limite importante:** esta versão é um motor local de regras e correspondência, não um modelo generativo/LLM. Não acede a sites privados, APIs de fornecedores, credenciais, compras ou encomendas. Não confirma stock real. A ligação a um modelo de IA e a adaptadores oficiais de fornecedores fica para uma fase posterior, com segredos apenas no servidor e supervisão adequada.
