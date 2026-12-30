@@ -93,8 +93,9 @@
             <div><span>03</span><p><strong>Disponibilidade</strong><br>Fornecedor e stock ainda não confirmados.</p></div>
           </div>
           <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo. Este produto ainda não está disponível para compra; fornecedor, stock, portes, prazos e condições de entrega ainda não foram confirmados.</div>
+          <div class="detail-purchase-controls"><label for="demo-quantity">Quantidade</label><div class="detail-quantity"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><input id="demo-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div></div>
           <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao carrinho de demonstração</button>
-          <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos.</p>
+          <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
         </div>
       </section>
       <section class="spec-section">
@@ -111,7 +112,12 @@
         <div><p class="eyebrow">OPINIÕES</p><h2>Avaliações</h2><p>As avaliações de clientes ainda não estão disponíveis.</p></div>
         <div class="review-placeholder"><span class="demo-label">EXEMPLO VISUAL — FICTÍCIO</span><div class="demo-stars" aria-label="Estrelas ilustrativas, não representam uma classificação real">★★★★★</div><strong>Classificação de demonstração</strong><p>Este espaço será substituído por avaliações verificadas apenas depois de existirem compras e opiniões reais.</p></div>
       </section>`;
-    document.getElementById("demo-add").addEventListener("click", function () { window.addToCart(product.id); });
+    const quantityInput=document.getElementById("demo-quantity");
+    const clampQuantity=value=>Math.max(1,Math.min(99,Math.floor(Number(value)||1)));
+    document.getElementById("quantity-minus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)-1);});
+    document.getElementById("quantity-plus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)+1);});
+    quantityInput.addEventListener("change",()=>{quantityInput.value=clampQuantity(quantityInput.value);});
+    document.getElementById("demo-add").addEventListener("click",function(){window.addToCart(product.id,clampQuantity(quantityInput.value));});
     const related = products.filter(item => item.id !== product.id && item.category === product.category).slice(0, 3);
     const fallback = products.filter(item => item.id !== product.id && item.category !== product.category).slice(0, 3);
     const suggestions = related.length ? related : fallback;
