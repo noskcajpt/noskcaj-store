@@ -102,3 +102,8 @@ Na área pessoal existe a opção **Exportar os meus dados locais**, que gera um
 ## Preparação para autenticação segura
 
 Foi criado `docs/autenticacao-segura.md` com a arquitetura necessária para contas reais: serviço de autenticação, backend privado, sessões seguras, autorização por utilizador, privacidade, migração opcional e critérios de teste. A página `conta.html` apresenta este estado e liga ao documento. Isto é apenas planeamento técnico: não foram criadas contas reais, formulários de palavra-passe, endpoints de autenticação ou recolha de dados pessoais.
+
+
+## Notas privadas de avaliação (demonstração)
+
+As fichas de produto incluem uma área para testar uma classificação de 1 a 5 e uma nota curta. Cada nota é guardada apenas no navegador, numa chave específica do produto, e pode ser apagada pelo utilizador. Não existe publicação, envio para servidores, média pública, identificação de comprador ou validação de compra. O conteúdo é apresentado como nota privada de demonstração e não como avaliação de cliente. Avaliações públicas só deverão ser ativadas numa fase futura com contas autenticadas, verificação de encomenda, moderação, proteção contra abuso e regras de privacidade.
