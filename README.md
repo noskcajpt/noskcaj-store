@@ -281,3 +281,7 @@ A verificação automática em GitHub Actions está configurada para execução 
 - A migração `supabase/migrations/20261230_supplier_agent_24_7_monitor.sql` cria o histórico e ativa as extensões `pg_cron` e `pg_net`.
 - O agendamento de 15 em 15 minutos ainda NÃO está ativo: é necessário definir `SUPPLIER_AGENT_CRON_SECRET` nos segredos da Edge Function e guardar o mesmo valor no Supabase Vault; depois executar o SQL indicado em `docs/agente-24-7.md`.
 - Esta etapa é monitorização periódica, não um LLM autónomo nem uma ligação a fornecedores. Não altera catálogo, preços, stock, encomendas ou pagamentos.
+
+
+- A página do agente inclui agora um painel de estado e histórico recente. A função Edge expõe apenas métricas agregadas para leitura pública, sem dados de clientes nem segredos.
+- A consulta ao cron confirma que ainda não existe o job `noskcaj-supplier-agent-15m`; a ativação aguarda a criação do segredo privado no Dashboard e no Vault, conforme o guia.
