@@ -236,3 +236,13 @@ Estado: código e infraestrutura de demonstração implementados; configuração
 ## Testes finais
 
 A verificação automática em GitHub Actions está configurada para execução manual (`workflow_dispatch`), para que a bateria de testes seja realizada em conjunto na fase final, depois de concluídas as funcionalidades. O ficheiro `tests/quality-check.mjs` valida sintaxe JavaScript e verificações estruturais; não substitui testes de navegador, acessibilidade, segurança ou fluxos reais.
+
+
+### Encomendas de demonstração sincronizadas — 30-12-2026
+
+- A tabela `public.demo_orders` guarda apenas registos de demonstração associados a `auth.users`; a coluna `demo` tem uma restrição que só permite `true`.
+- RLS permite a cada utilizador autenticado consultar, criar, atualizar ou apagar apenas as próprias encomendas de teste (`auth.uid() = user_id`).
+- No checkout, uma sessão autenticada grava a encomenda na base de dados. Sem sessão, o fluxo continua local no navegador.
+- `conta.html` mostra o histórico sincronizado da conta, com opção para apagar registos de demonstração.
+- Os registos não incluem moradas, contactos ou dados de pagamento. Não há checkout comercial, pagamentos, expedição nem pedidos reais a fornecedores.
+- Migração: `supabase/migrations/20261230_create_user_owned_demo_orders.sql`.
