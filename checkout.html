@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Consulta as etapas previstas para a futura compra na NOSKCAJ.">
+<meta name="theme-color" content="#2e1065">
+<title>Preparação da compra — NOSKCAJ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="topbar">NOSKCAJ · COMPRA EM PREPARAÇÃO</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="faq.html">Ajuda</a></nav>
+<div class="actions"><select id="country" aria-label="País de destino"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main class="page checkout-page">
+<p class="eyebrow">PRÓXIMA ETAPA</p>
+<h1>Preparação da compra.</h1>
+<p class="page-lead">Estamos a estruturar uma experiência de compra clara. Esta página é apenas uma pré-visualização: ainda não é possível fazer encomendas.</p>
+<div class="checkout-status"><span class="status-dot"></span><div><strong>Checkout ainda não disponível</strong><p>Não introduzas dados pessoais ou bancários. Nenhuma compra ou pagamento será realizado.</p></div></div>
+<section class="checkout-steps" aria-label="Etapas planeadas">
+<article class="checkout-step"><span>01</span><div><h2>Rever artigos</h2><p>Confirmar produtos, quantidades e preços finais.</p><small>Estrutura de demonstração disponível</small></div></article>
+<article class="checkout-step"><span>02</span><div><h2>Entrega</h2><p>Apresentar opções, prazos e custos confirmados para o país de destino.</p><small>A aguardar validação de fornecedores e transportadoras</small></div></article>
+<article class="checkout-step"><span>03</span><div><h2>Pagamento</h2><p>Disponibilizar apenas métodos de pagamento legalmente configurados e seguros.</p><small>Não configurado</small></div></article>
+<article class="checkout-step"><span>04</span><div><h2>Confirmação</h2><p>Mostrar o resumo e a referência da encomenda, caso a loja venha a abrir.</p><small>Não configurado</small></div></article>
+</section>
+<section class="checkout-preview">
+<div><p class="eyebrow">RESUMO ATUAL</p><h2>A tua seleção</h2><p id="checkout-items" aria-live="polite">A carregar o carrinho…</p></div>
+<div class="checkout-preview-total"><span>Subtotal ilustrativo</span><strong id="checkout-total">—</strong><a class="button" href="carrinho.html">Voltar ao carrinho <span>↗</span></a></div>
+</section>
+<div class="notice"><strong>Antes da abertura:</strong> será necessário validar fornecedores, stock, preços, portes, impostos, devoluções, privacidade e condições de venda. A operação comercial e os pagamentos terão de ser tratados com um adulto responsável e de acordo com a legislação aplicável.</div>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p><div><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="envios.html">Envios & devoluções</a><a href="faq.html">Ajuda</a></div></footer>
+<script src="js/products.js"></script><script src="js/store.js"></script>
+<script>
+(function(){"use strict";
+const products=window.NOSKCAJ_PRODUCTS||[],items=document.getElementById("checkout-items"),total=document.getElementById("checkout-total");
+const cart=window.getCart();let amount=0,count=0;
+const valid=cart.map(item=>({item,product:products.find(p=>p.id===item.id)})).filter(x=>x.product);
+valid.forEach(({item,product})=>{amount+=Number(product.price)*item.qty;count+=item.qty;});
+items.textContent=valid.length?count+" unidade(s) de "+valid.length+" produto(s) no carrinho.":"Ainda não tens artigos no carrinho.";
+total.textContent=window.money(amount);
+})();
+</script>
+</body></html>
