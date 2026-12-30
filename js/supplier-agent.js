@@ -38,7 +38,7 @@ function analyze(rows){
   if(!image||(!/^https:\/\//i.test(image)&&!/^assets\//i.test(image)))errors.push("Imagem HTTPS ou assets/ necessária");
   if(!allowed.has(status))errors.push("Estado de disponibilidade inválido");
   if(duplicate)errors.push("SKU duplicado no ficheiro");
-  if(!currency)errors.push("Moeda inválida");
+  if(!["EUR","USD","GBP"].includes(currency))errors.push("Moeda inválida");\n  if(currency!=="EUR")errors.push("Converter o custo para EUR antes de aprovar; a conversão automática ainda não está disponível");
   const proposedPrice=Number.isFinite(cost)?Math.round(cost*(1+markup/100)*100)/100:0;
   const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplier)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
   return {line,sku,name,cost,currency,proposedPrice,status,supplier,productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
