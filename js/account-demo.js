@@ -32,6 +32,17 @@ function renderNotifications(){
  });
 }
 function syncNotificationPrefs(){const p=readNotificationPrefs();$("account-notify-updates").checked=p.updates;$("account-notify-orders").checked=p.orders;$("account-notify-offers").checked=p.offers;}
+
+const ACTIVITY_PREF_KEY="noskcaj-demo-activity-preference-v1";
+const ACTIVITY_KEY="noskcaj-demo-activity-v1";
+function activityEnabled(){try{return JSON.parse(localStorage.getItem(ACTIVITY_PREF_KEY)||"false")===true;}catch(e){return false;}}
+function readActivity(){try{const a=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&typeof x.id==="string"&&typeof x.label==="string").slice(0,50):[];}catch(e){return [];}}
+function renderActivity(){
+ const root=$("account-activity-list");if(!root)return;
+ const list=readActivity();$("account-activity-total").textContent=String(list.length);$("account-activity-enabled").checked=activityEnabled();root.replaceChildren();
+ if(!list.length){const p=document.createElement("p");p.textContent="Ainda não existem atividades registadas.";root.append(p);return;}
+ list.forEach(item=>{const row=document.createElement("article");row.className="account-stat";row.style.marginTop="10px";const title=document.createElement("strong");title.textContent=item.label;const date=document.createElement("p");const d=new Date(item.at);date.textContent=Number.isNaN(d.getTime())?"Data indisponível":d.toLocaleString("pt-PT");row.append(title,date);root.append(row);});
+}
 function updateStats(){
  const fav=typeof window.getFavorites==="function"?window.getFavorites().length:0;
  const recent=typeof window.getRecentlyViewed==="function"?window.getRecentlyViewed().length:0;
@@ -59,9 +70,12 @@ function render(){
  $("account-avatar").textContent=p.name.trim().charAt(0).toUpperCase();
  $("account-heading").textContent="Olá, "+p.name+".";const names={PT:"Portugal",BR:"Brasil",AO:"Angola"};
  $("account-destination").textContent="Destino preferido: "+names[p.country];
- updateStats();renderOrders();renderNotifications();syncNotificationPrefs();$("account-save-recent").checked=readPreferences().saveRecent;
+ updateStats();renderOrders();renderNotifications();syncNotificationPrefs();renderActivity();$("account-save-recent").checked=readPreferences().saveRecent;
 }
 
+
+$("account-save-activity").addEventListener("click",()=>{try{localStorage.setItem(ACTIVITY_PREF_KEY,JSON.stringify($("account-activity-enabled").checked));$("account-activity-status").textContent=$("account-activity-enabled").checked?"Registo de atividade ativado neste dispositivo.":"Registo de atividade desativado.";renderActivity();}catch(e){$("account-activity-status").textContent="Não foi possível guardar a preferência."; }});
+$("account-clear-activity").addEventListener("click",()=>{if(!confirm("Apagar todo o histórico de atividade deste navegador?"))return;try{localStorage.removeItem(ACTIVITY_KEY);renderActivity();$("account-activity-status").textContent="Histórico de atividade apagado.";}catch(e){$("account-activity-status").textContent="Não foi possível apagar o histórico."; }});
 $("account-add-notification").addEventListener("click",()=>{
  const type=$("account-notification-type").value;const prefs=readNotificationPrefs();const message=$("account-notification-message").value.trim();
  if(!["updates","orders","offers"].includes(type)){ $("account-notifications-status").textContent="Seleciona uma categoria válida.";return;}
