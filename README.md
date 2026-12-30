@@ -181,3 +181,40 @@ O Site URL deve apontar para `https://noskcajpt.github.io/noskcaj-store/`.
 A função `public.current_user_role()` usa agora `SECURITY INVOKER`. A tabela `private.user_roles` tem RLS e permite a cada sessão autenticada ler apenas o seu próprio papel. A função não aceita IDs arbitrários nem permite alterações de papéis. Após a alteração, a verificação de segurança do Supabase não devolveu findings.
 
 As páginas administrativas servidas pelo GitHub Pages continuam a ser páginas estáticas de demonstração, não rotas protegidas no servidor. As políticas RLS protegem os dados da base de dados; a interface e os dados guardados no navegador não devem ser usados para gerir informação real.
+
+
+## Fase de integração Supabase e testes — 30-12-2026
+
+### 1–3. Autenticação e favoritos
+- A página `auth.html` permite registo e início de sessão através do Supabase Auth.
+- O utilizador pode guardar o nome de apresentação e o destino preferido.
+- Os favoritos são sincronizados por utilizador com RLS. A importação dos favoritos locais é uma ação explícita.
+- A configuração Site URL / Redirect URL continua a exigir confirmação manual no painel Supabase, e o fluxo completo de email depende da configuração do fornecedor de email. Ainda é necessário testar com uma conta de teste controlada.
+
+### 4–5. Administração protegida e catálogo
+- A Edge Function `admin-catalog` exige JWT válido e confirma `current_user_role() = admin) no servidor.
+- O endpoint permite consultar e sincronizar produtos e categorias; as políticas RLS da base de dados são a segunda barreira.
+- O editor local tem uma ação para sincronizar o catálogo com Supabase, mas só uma conta administradora autorizada poderá usá-la.
+- Nenhuma conta foi promovida a administrador. As páginas estáticas de demonstração continuam públicas e não devem guardar informação privada.
+
+### 6. Categorias e variantes
+- A tabela `product_categories` contém as cinco categorias iniciais.
+- A tabela `products` contém `variants` como JSON array, `stock_status` e datas de atualização.
+- A loja tenta carregar as categorias e produtos ativos do Supabase; em caso de falha mantém o catálogo local.
+
+### 7–8. Fornecedores e sincronização
+- A estrutura privada `private.supplier_connections` e `private.supplier_sync_logs` prepara metadados e registos técnicos sem guardar credenciais de fornecedores.
+- `integracoes-demo.html` e `js/supplier-sandbox.js` validam um CSV de exemplo e simulam propostas de atualização de preço/disponibilidade.
+- O simulador é dry-run: não contacta fornecedores e não altera stock nem preços remotos. Não existem integrações comerciais ativas.
+
+### 9. Rastreio
+- `rastreio-demo.html` apresenta o histórico local de estados e o código fictício registado em encomendas de demonstração.
+- Não consulta transportadoras nem acompanha envios reais.
+
+### 10. Testes
+- GitHub Actions executa verificações estáticas de sintaxe JavaScript e verificações estruturais em cada push/PR.
+- Os testes estáticos não substituem o teste real do registo, email, sessão, RLS ou interface no navegador.
+- A migração aplicada está documentada em `supabase/migrations/20261230_catalog_supplier_sandbox.sql`.
+- A função Edge versionada está em `supabase/functions/admin-catalog/index.ts`.
+
+Estado: código e infraestrutura de demonstração implementados; configuração manual de Auth e testes com contas autorizadas continuam pendentes.
