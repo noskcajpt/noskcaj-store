@@ -6,7 +6,8 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Interface responsiva com favicon da marca.
 - `robots.txt` e `sitemap.xml` para orientar a indexação das páginas públicas.
 - Catálogo com 15 produtos de demonstração.
-- Pesquisa e filtro por categoria.
+- Pesquisa, filtros por categoria/preço, ordenação e filtros partilháveis por URL.
+- Lista de favoritos guardada localmente no dispositivo, sem conta ou servidor.
 - Carrinho local de demonstração com gestão de quantidades.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
 - Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
