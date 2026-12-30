@@ -59,18 +59,19 @@
 
 <section class="supplier-hub" aria-labelledby="supplier-hub-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CENTRO DE INTEGRAÇÕES</p><h2 id="supplier-hub-title">Fornecedores</h2></div><button type="button" class="admin-primary" id="supplier-add-toggle">+ Adicionar fornecedor</button></div>
- <p>Regista os fornecedores que pretendes utilizar e acompanha o estado da integração. Nesta versão, os dados ficam apenas neste dispositivo: não introduzas palavras-passe, tokens ou chaves API.</p>
+ <p>Diretório expansível: podes registar fornecedores de qualquer país, sem ficares limitado a uma lista fechada. Os recomendados aparecem primeiro apenas quando forem classificados como verificados por um adulto responsável. Não existe uma lista pública completa de todos os fornecedores do mundo; os registos são locais e precisam de validação.</p>
  <div id="supplier-registry" class="supplier-hub-grid" aria-live="polite"></div>
  <form id="supplier-register-form" class="supplier-form" hidden>
-  <div><label class="admin-label" for="supplier-provider">Plataforma</label><select id="supplier-provider" required><option value="CJdropshipping">CJdropshipping</option><option value="BigBuy">BigBuy</option><option value="Spocket">Spocket</option><option value="Outro">Outro fornecedor</option></select></div>
+  <div><label class="admin-label" for="supplier-provider">Nome do fornecedor / plataforma</label><input id="supplier-provider" maxlength="100" placeholder="Escreve qualquer fornecedor" required></div>
   <div><label class="admin-label" for="supplier-alias">Nome para identificar a ligação</label><input id="supplier-alias" maxlength="70" placeholder="Ex.: Conta principal" required></div>
+  <div><label class="admin-label" for="supplier-priority">Classificação interna</label><select id="supplier-priority"><option value="pending">Por avaliar</option><option value="recommended">Recomendado — validado por adulto</option><option value="standard">Normal — verificado</option><option value="avoid">Não recomendado</option></select></div>
   <div class="wide"><label class="admin-label" for="supplier-public-url">Site oficial do fornecedor</label><input id="supplier-public-url" type="url" maxlength="300" placeholder="https://..." required></div>
   <div class="wide"><p class="admin-hint">Não pedimos dados de acesso. A autenticação real terá de ser configurada por um adulto responsável num servidor privado, nunca nesta página pública.</p></div>
   <div class="wide"><button class="admin-primary" type="submit">Guardar fornecedor</button> <button class="admin-secondary" type="button" id="supplier-cancel">Cancelar</button></div>
  </form>
  <div class="supplier-agent-result" id="supplier-agent-result" aria-live="polite">Assistente de catálogo: pronto para verificar os dados dos produtos já existentes.</div>
  <div class="admin-toolbar-actions" style="margin-top:12px"><button type="button" class="admin-secondary" id="supplier-agent-run">Analisar catálogo</button><button type="button" class="admin-secondary" id="supplier-csv-help">Como importar catálogo CSV</button></div>
- <p class="admin-hint">A análise atual verifica o catálogo local. Ainda não liga contas nem descarrega produtos dos fornecedores. A importação automática em tempo real exige API oficial, servidor seguro e autorização do fornecedor.</p>
+ <p class="admin-hint">Podes registar qualquer nome de fornecedor; a lista não é um inventário mundial automático. A classificação é manual e só deve ser marcada como recomendada depois de verificação independente por um adulto responsável. Esta página não liga contas nem descarrega catálogos externos.</p>
 </section>
 <section class="supplier-overview" aria-label="Resumo de fornecedores"><div><strong id="supplier-total">0</strong><span>Produtos no catálogo</span></div><div><strong id="supplier-confirmed">0</strong><span>Disponibilidade indicada como confirmada</span></div><div><strong id="supplier-pending">0</strong><span>Por validar</span></div><div><strong id="supplier-paused">0</strong><span>Indisponíveis ou pausados</span></div></section>
 <div class="admin-layout">
@@ -137,22 +138,24 @@ function saveSupplierRegistry(items){try{localStorage.setItem(SUPPLIER_REGISTRY_
 function renderSupplierRegistry(){
  const root=$("supplier-registry");root.replaceChildren();const items=getSupplierRegistry();
  if(!items.length){const p=document.createElement("p");p.className="admin-hint";p.textContent="Ainda não adicionaste fornecedores.";root.append(p);return;}
+ items.sort((a,b)=>({recommended:0,standard:1,pending:2,avoid:3}[a.priority]??2)-({recommended:0,standard:1,pending:2,avoid:3}[b.priority]??2));
  items.forEach((item,index)=>{
   const card=document.createElement("article");card.className="supplier-card";
   const name=document.createElement("strong");name.textContent=item.provider+" · "+item.alias;
+  const priority=document.createElement("small");priority.textContent=item.priority==="recommended"?"★ Recomendado — validado por adulto":item.priority==="standard"?"Verificado — classificação normal":item.priority==="avoid"?"Não recomendado":"Por avaliar";
   const url=document.createElement("small");url.textContent=item.url;
   const state=document.createElement("small");state.textContent="Estado: por ligar · Não foram guardadas credenciais";
   const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";
   remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry();next.splice(index,1);saveSupplierRegistry(next);renderSupplierRegistry();});
-  card.append(name,url,state,remove);root.append(card);
+  card.append(name,priority,url,state,remove);root.append(card);
  });
 }
 $("supplier-add-toggle").addEventListener("click",()=>{$("supplier-register-form").hidden=!$("supplier-register-form").hidden;});
 $("supplier-cancel").addEventListener("click",()=>{$("supplier-register-form").reset();$("supplier-register-form").hidden=true;});
 $("supplier-register-form").addEventListener("submit",e=>{
- e.preventDefault();const provider=$("supplier-provider").value,alias=$("supplier-alias").value.trim(),url=$("supplier-public-url").value.trim();
- if(!alias||!/^https:\/\//i.test(url)){alert("Indica um nome e um endereço HTTPS válido.");return;}
- const items=getSupplierRegistry();items.push({provider,alias,url,addedAt:new Date().toISOString(),status:"not_connected"});
+ e.preventDefault();const provider=$("supplier-provider").value.trim(),alias=$("supplier-alias").value.trim(),url=$("supplier-public-url").value.trim(),priority=$("supplier-priority").value;
+ if(!provider||!alias||!/^https:\/\//i.test(url)){alert("Indica o nome do fornecedor, um identificador e um endereço HTTPS válido.");return;}
+ const items=getSupplierRegistry();items.push({provider,alias,url,priority,addedAt:new Date().toISOString(),status:"not_connected"});
  if(!saveSupplierRegistry(items)){alert("Não foi possível guardar neste dispositivo.");return;}
  $("supplier-register-form").reset();$("supplier-register-form").hidden=true;renderSupplierRegistry();
  $("draft-status").textContent="Fornecedor registado localmente. A ligação à conta ainda não está ativa.";
