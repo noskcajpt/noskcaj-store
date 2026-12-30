@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2e1065"><meta name="robots" content="noindex,nofollow">
+<title>Agente de fornecedores — NOSKCAJ</title><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
+<style>
+.agent-page{max-width:1180px;margin:auto}.agent-panel{margin:20px 0;padding:20px;border:1px solid var(--line);border-radius:12px;background:#fff}.agent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.agent-field label{display:block;font-weight:700;font-size:12px;margin:0 0 7px}.agent-field input,.agent-field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:7px;font:inherit}.agent-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.agent-muted{font-size:13px;color:var(--muted);line-height:1.6}.agent-status{padding:12px;background:#f5f2f9;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}.agent-table-wrap{overflow:auto;margin-top:14px}.agent-table{width:100%;border-collapse:collapse;font-size:12px;min-width:800px}.agent-table th,.agent-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.agent-table th{background:#f7f5fa}.agent-table select{max-width:220px;padding:7px}.agent-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.agent-kpi{padding:13px;background:#f7f5fa;border-radius:8px}.agent-kpi strong{display:block;font:800 22px Manrope;color:var(--purple)}.agent-kpi span{font-size:11px;color:var(--muted)}.agent-panel [hidden]{display:none!important}.agent-badge{display:inline-block;padding:3px 7px;border-radius:20px;background:#eee9f7;color:#432078;font-size:10px;font-weight:800}.agent-warning{border-left:4px solid #d59b27;padding:12px;background:#fff8e9;font-size:13px;line-height:1.6}@media(max-width:600px){.agent-panel{padding:14px}.agent-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Saltar para o conteúdo</a>
+<div class="topbar">NOSKCAJ · AGENTE DE FORNECEDORES</div>
+<header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="painel-admin.html">Painel</a><a href="admin-catalogo.html">Catálogo</a><a href="integracoes-demo.html">Integrações</a></nav><div class="actions"><a class="cart-link" href="auth.html">Conta</a></div><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
+<main id="main-content" class="page agent-page">
+<p class="eyebrow">AUTOMAÇÃO DE CATÁLOGO · VERSÃO INICIAL</p><h1>Agente de fornecedores.</h1>
+<p class="page-lead">Importa um catálogo, identifica produtos correspondentes, deteta problemas e prepara atualizações de preço e disponibilidade para aprovação.</p>
+<div class="agent-warning"><strong>Ambiente de demonstração.</strong> Esta primeira versão analisa ficheiros que selecionas manualmente. Não navega em contas de fornecedores, não usa credenciais externas, não confirma stock real e não faz compras nem encomendas. A análise é feita por regras locais; ainda não está ligada a um modelo de IA externo.</div>
+<section class="agent-panel">
+<h2>1. Configurar análise</h2><p class="agent-muted">O custo indicado no CSV é tratado como custo de fornecedor. O preço proposto para a loja é apenas uma simulação calculada pela percentagem escolhida.</p>
+<div class="agent-grid">
+<div class="agent-field"><label for="agent-markup">Acréscimo de simulação (%)</label><input id="agent-markup" type="number" min="0" max="300" step="1" value="35"></div>
+<div class="agent-field"><label for="agent-source">Nome do fornecedor (etiqueta)</label><input id="agent-source" maxlength="80" placeholder="Ex.: Fornecedor de demonstração"></div>
+<div class="agent-field"><label for="agent-currency">Moeda do custo</label><select id="agent-currency"><option value="EUR">EUR — Euro</option><option value="USD">USD — Dólar</option><option value="GBP">GBP — Libra</option></select></div>
+</div>
+<div class="agent-actions"><button class="button button-secondary" id="agent-template" type="button">Descarregar modelo CSV</button><label class="button button-secondary" for="agent-file">Escolher catálogo CSV</label><input id="agent-file" type="file" accept=".csv,text/csv" hidden><button class="button button-secondary" id="agent-demo" type="button">Carregar exemplo</button></div>
+<p class="agent-muted">Colunas: <code>sku,name,supplier_cost,image,category,description,stock_status,variants,product_id</code>. As quatro primeiras são obrigatórias. Em <code>variants</code>, separa opções com |.</p>
+</section>
+<section class="agent-panel">
+<h2>2. Relatório do agente</h2>
+<div class="agent-kpis">
+<div class="agent-kpi"><strong id="agent-total">0</strong><span>Linhas analisadas</span></div><div class="agent-kpi"><strong id="agent-matched">0</strong><span>Correspondências</span></div><div class="agent-kpi"><strong id="agent-new">0</strong><span>Novos produtos sugeridos</span></div><div class="agent-kpi"><strong id="agent-errors">0</strong><span>Problemas detetados</span></div>
+</div>
+<div id="agent-status" class="agent-status" role="status" aria-live="polite">À espera de um catálogo CSV.</div>
+<div class="agent-table-wrap"><table class="agent-table"><thead><tr><th>Linha</th><th>Produto recebido</th><th>Custo fornecedor</th><th>Preço simulado</th><th>Disponibilidade</th><th>Correspondência / ação</th><th>Resultado</th></tr></thead><tbody id="agent-rows"><tr><td colspan="7">Ainda não foi analisado nenhum ficheiro.</td></tr></tbody></table></div>
+<div class="agent-actions"><button class="button" id="agent-approve" type="button" disabled>Enviar alterações aprovadas</button><button class="button button-secondary" id="agent-export" type="button" disabled>Exportar relatório JSON</button></div>
+<p class="agent-muted">A aprovação exige sessão autenticada e papel administrativo autorizado. Produtos novos ou sem imagem válida ficam pendentes e não são publicados automaticamente.</p>
+</section>
+<section class="agent-panel"><h2>3. Próximas capacidades</h2><ul class="agent-muted"><li>Adaptadores documentados para feeds oficiais CSV/XML/API em ambiente de testes.</li><li>Histórico de sincronizações e comparação entre versões do catálogo.</li><li>Modelo de IA para classificação e deteção de anomalias, com chave guardada exclusivamente no servidor.</li><li>Revisão humana antes de publicar alterações.</li></ul></section>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto de demonstração.</p></footer>
+<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supplier-agent.js"></script><script src="js/store.js"></script>
+</body></html>
