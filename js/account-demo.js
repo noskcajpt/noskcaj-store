@@ -8,6 +8,30 @@ function save(p){try{localStorage.setItem(KEY,JSON.stringify(p));return true;}ca
 const PREF_KEY="noskcaj-demo-preferences-v1";
 function readPreferences(){try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||"null");return {saveRecent:!p||p.saveRecent!==false};}catch(e){return {saveRecent:true};}}
 function writePreferences(p){try{localStorage.setItem(PREF_KEY,JSON.stringify(p));return true;}catch(e){return false;}}
+
+const NOTIFY_KEY="noskcaj-demo-notifications-v1";
+const NOTIFY_PREF_KEY="noskcaj-demo-notification-preferences-v1";
+function readNotifications(){try{const a=JSON.parse(localStorage.getItem(NOTIFY_KEY)||"[]");return Array.isArray(a)?a.filter(n=>n&&typeof n.id==="string"&&typeof n.title==="string"&&typeof n.body==="string").slice(0,50):[];}catch(e){return [];}}
+function writeNotifications(a){try{localStorage.setItem(NOTIFY_KEY,JSON.stringify(a.slice(0,50)));return true;}catch(e){return false;}}
+function readNotificationPrefs(){try{const p=JSON.parse(localStorage.getItem(NOTIFY_PREF_KEY)||"null");return {updates:!p||p.updates!==false,orders:!p||p.orders!==false,offers:!!(p&&p.offers===true)};}catch(e){return {updates:true,orders:true,offers:false};}}
+function renderNotifications(){
+ const root=$("account-notification-list");if(!root)return;
+ const list=readNotifications();const unread=list.filter(n=>!n.read).length;
+ $("account-notification-total").textContent=String(list.length);$("account-notification-unread").textContent=String(unread);
+ root.replaceChildren();
+ if(!list.length){const empty=document.createElement("p");empty.textContent="Ainda não tens avisos de demonstração.";root.append(empty);return;}
+ list.forEach(n=>{
+  const card=document.createElement("article");card.className="account-stat";card.style.marginTop="10px";
+  const title=document.createElement("strong");title.textContent=n.title+(n.read?"":" · Novo");
+  const body=document.createElement("p");body.textContent=n.body;
+  const meta=document.createElement("small");const d=new Date(n.createdAt);meta.textContent=(Number.isNaN(d.getTime())?"Data indisponível":d.toLocaleString("pt-PT"))+" · "+({updates:"Novidades",orders:"Encomendas de teste",offers:"Ofertas de demonstração"}[n.type]||"Aviso");
+  const actions=document.createElement("div");actions.className="account-actions";
+  if(!n.read){const readBtn=document.createElement("button");readBtn.type="button";readBtn.className="button button-secondary";readBtn.textContent="Marcar como lido";readBtn.addEventListener("click",()=>{const all=readNotifications();const item=all.find(x=>x.id===n.id);if(item)item.read=true;writeNotifications(all);renderNotifications();});actions.append(readBtn);}
+  const del=document.createElement("button");del.type="button";del.className="button button-secondary";del.textContent="Apagar aviso";del.addEventListener("click",()=>{writeNotifications(readNotifications().filter(x=>x.id!==n.id));renderNotifications();});actions.append(del);
+  card.append(title,body,meta,actions);root.append(card);
+ });
+}
+function syncNotificationPrefs(){const p=readNotificationPrefs();$("account-notify-updates").checked=p.updates;$("account-notify-orders").checked=p.orders;$("account-notify-offers").checked=p.offers;}
 function updateStats(){
  const fav=typeof window.getFavorites==="function"?window.getFavorites().length:0;
  const recent=typeof window.getRecentlyViewed==="function"?window.getRecentlyViewed().length:0;
@@ -35,8 +59,22 @@ function render(){
  $("account-avatar").textContent=p.name.trim().charAt(0).toUpperCase();
  $("account-heading").textContent="Olá, "+p.name+".";const names={PT:"Portugal",BR:"Brasil",AO:"Angola"};
  $("account-destination").textContent="Destino preferido: "+names[p.country];
- updateStats();renderOrders();$("account-save-recent").checked=readPreferences().saveRecent;
+ updateStats();renderOrders();renderNotifications();syncNotificationPrefs();$("account-save-recent").checked=readPreferences().saveRecent;
 }
+
+$("account-add-notification").addEventListener("click",()=>{
+ const type=$("account-notification-type").value;const prefs=readNotificationPrefs();const message=$("account-notification-message").value.trim();
+ if(!["updates","orders","offers"].includes(type)){ $("account-notifications-status").textContent="Seleciona uma categoria válida.";return;}
+ if(!prefs[type]){$("account-notifications-status").textContent="Ativa primeiro esta categoria nas preferências.";return;}
+ if(!message){$("account-notifications-status").textContent="Escreve uma mensagem fictícia para o aviso.";return;}
+ const title=({updates:"Novidade de demonstração",orders:"Encomenda de teste",offers:"Oferta de demonstração"})[type];
+ const all=readNotifications();all.unshift({id:"demo-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),type,title,body:message.slice(0,120),createdAt:new Date().toISOString(),read:false});
+ if(!writeNotifications(all)){$("account-notifications-status").textContent="Não foi possível guardar o aviso neste navegador.";return;}
+ $("account-notification-message").value="";$("account-notifications-status").textContent="Aviso de demonstração criado.";renderNotifications();
+});
+$("account-read-notifications").addEventListener("click",()=>{const all=readNotifications().map(n=>({...n,read:true}));writeNotifications(all);renderNotifications();$("account-notifications-status").textContent="Todos os avisos foram marcados como lidos.";});
+$("account-clear-notifications").addEventListener("click",()=>{if(!confirm("Apagar todos os avisos de demonstração deste navegador?"))return;try{localStorage.removeItem(NOTIFY_KEY);renderNotifications();$("account-notifications-status").textContent="Notificações de demonstração apagadas.";}catch(e){$("account-notifications-status").textContent="Não foi possível apagar os avisos."; }});
+$("account-save-notifications").addEventListener("click",()=>{const p={updates:$("account-notify-updates").checked,orders:$("account-notify-orders").checked,offers:$("account-notify-offers").checked};try{localStorage.setItem(NOTIFY_PREF_KEY,JSON.stringify(p));$("account-notifications-status").textContent="Preferências de notificações guardadas neste dispositivo.";}catch(e){$("account-notifications-status").textContent="Não foi possível guardar as preferências."; }});
 $("account-save-preferences").addEventListener("click",()=>{const enabled=$("account-save-recent").checked;if(!writePreferences({saveRecent:enabled})){$("account-preferences-status").textContent="Não foi possível guardar a preferência neste navegador.";return;}if(!enabled){try{localStorage.removeItem("noskcaj-recently-viewed-v1");}catch(e){}updateStats();} $("account-preferences-status").textContent="Preferências guardadas neste dispositivo.";});
 $("account-clear-recent").addEventListener("click",()=>{if(!confirm("Apagar a lista de produtos vistos neste navegador?"))return;try{localStorage.removeItem("noskcaj-recently-viewed-v1");updateStats();$("account-preferences-status").textContent="Histórico de produtos vistos apagado.";}catch(e){$("account-preferences-status").textContent="Não foi possível apagar o histórico."; }});
 form.addEventListener("submit",e=>{e.preventDefault();const name=$("account-name").value.trim().replace(/\s+/g," ");const country=$("account-country").value;
