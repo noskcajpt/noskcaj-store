@@ -132,3 +132,12 @@ A página `configuracoes-demo.html` permite experimentar um subtítulo e uma cor
 ## Terceira fase — papéis e permissões
 
 A página `gestao-permissoes-demo.html` apresenta a matriz prevista para três papéis: `admin`, `moderator` e `customer`. A especificação técnica e os testes de aceitação estão em `docs/permissoes-e-papeis.md`. Isto não é autenticação nem autorização ativa: não cria contas ou papéis, e não protege páginas. Antes de qualquer conta real, as permissões devem ser aplicadas no backend e nas políticas de acesso à base de dados, com testes de isolamento entre utilizadores.
+
+
+## Quarta fase — modelo de base de dados e isolamento de contas
+
+Foram adicionados:
+- `docs/estrutura-base-dados.md`: arquitetura de perfis, preferências, favoritos e papéis.
+- `docs/database-identity-access.sql`: SQL de referência com RLS, políticas de propriedade, trigger de perfil e papéis num schema privado.
+
+**Ainda não está ligado nem aplicado a uma base de dados.** O único projeto Supabase encontrado na conta ligada é o VibeHub, que não foi alterado nem reutilizado. O SQL é apenas uma referência para revisão; a ativação futura exige um projeto próprio NOSKCAJ, migração criada pela Supabase CLI e testes RLS/pgTAP. A conta no site continua em modo de demonstração.
