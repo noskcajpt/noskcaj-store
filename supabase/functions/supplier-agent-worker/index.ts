@@ -1,10 +1,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://noskcajpt.github.io",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 function constantTimeEqual(a: string, b: string): boolean {
@@ -15,16 +20,31 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ error: "POST required" }, 405);
-  const expected = Deno.env.get("SUPPLIER_AGENT_CRON_SECRET") ?? "";
-  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!expected || !constantTimeEqual(supplied, expected)) return json({ error: "Unauthorized" }, 401);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST" && req.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Server configuration incomplete" }, 503);
-
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (req.method === "GET") {
+    const { data: runs, error } = await db.from("supplier_agent_runs")
+      .select("id,started_at,finished_at,status,products_checked,active_products,stock_unconfirmed,missing_images,zero_prices,alerts")
+      .order("started_at", { ascending: false }).limit(10);
+    if (error) return json({ error: "Could not read agent status" }, 500);
+    const latest = runs?.[0] ?? null;
+    return json({
+      configured: true,
+      latest_run: latest,
+      recent_runs: runs ?? [],
+      message: latest ? "Histórico de execuções disponível." : "Ainda não existem execuções. O agendamento continua por ativar.",
+    });
+  }
+  const expected = Deno.env.get("SUPPLIER_AGENT_CRON_SECRET") ?? "";
+  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!expected || !constantTimeEqual(supplied, expected)) return json({ error: "Unauthorized" }, 401);
+
   const startedAt = new Date().toISOString();
   const { data: products, error } = await db.from("products")
     .select("id,name,active,price,image,stock_status").limit(2000);
