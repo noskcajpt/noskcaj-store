@@ -3,7 +3,8 @@
 Loja online em desenvolvimento para Portugal, Brasil e Angola.
 
 ## Estado atual
-- Interface responsiva inicial.
+- Interface responsiva com favicon da marca.
+- `robots.txt` e `sitemap.xml` para orientar a indexação das páginas públicas.
 - Catálogo com 15 produtos de demonstração.
 - Pesquisa e filtro por categoria.
 - Carrinho local de demonstração com gestão de quantidades.
