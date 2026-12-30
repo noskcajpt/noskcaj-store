@@ -49,7 +49,8 @@ search.value=params.get("q")||"";
 category.value=[...category.options].some(o=>o.value===initialCategory)?initialCategory:"";
 minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min")))&&Number(params.get("min"))>=0?params.get("min"):"";
 maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max")))&&Number(params.get("max"))>=0?params.get("max"):"";
-sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";\nlet favoritesOnly=params.get("favoritos")==="1";
+sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
+let favoritesOnly=params.get("favoritos")==="1";
 if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const temp=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=temp;}
 function syncUrl(){
  const next=new URLSearchParams();
@@ -57,7 +58,8 @@ function syncUrl(){
  if(category.value)next.set("categoria",category.value);
  if(minPrice.value!=="")next.set("min",minPrice.value);
  if(maxPrice.value!=="")next.set("max",maxPrice.value);
- if(sort.value!=="featured")next.set("ordenar",sort.value);\n if(favoritesOnly)next.set("favoritos","1");
+ if(sort.value!=="featured")next.set("ordenar",sort.value);
+ if(favoritesOnly)next.set("favoritos","1");
  const query=next.toString();
  history.replaceState(null,"",location.pathname+(query?"?"+query:""));
 }
@@ -92,7 +94,9 @@ function render(){
  reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured");
  syncUrl();
 }
-function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;render();}\nfavoritesButton.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;render();});\ndocument.addEventListener("noskcaj:favorites-updated",render);
+function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;render();}
+favoritesButton.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;render();});
+document.addEventListener("noskcaj:favorites-updated",render);
 [search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
 [category,sort].forEach(el=>el.addEventListener("change",render));
 reset.addEventListener("click",clearAll);
