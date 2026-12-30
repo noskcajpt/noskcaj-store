@@ -4,7 +4,7 @@ const products=window.NOSKCAJ_PRODUCTS||[],country=document.getElementById("coun
 const CART_KEY="noskcaj-cart",COUNTRY_KEY="noskcaj-country",MAX_QTY=99;
 const RECENT_KEY="noskcaj-recently-viewed-v1";
 window.getRecentlyViewed=function(){try{const data=JSON.parse(getStorage(RECENT_KEY,"[]"));if(!Array.isArray(data))return [];const valid=[...new Set(data.map(Number).filter(id=>Number.isInteger(id)&&products.some(p=>p.id===id)))].slice(0,8);if(JSON.stringify(data)!==JSON.stringify(valid))setStorage(RECENT_KEY,JSON.stringify(valid));return valid;}catch(e){return [];}};
-window.recordProductView=function(id){const product=products.find(p=>p.id===Number(id));if(!product)return [];const ids=[product.id,...window.getRecentlyViewed().filter(x=>x!==product.id)].slice(0,8);setStorage(RECENT_KEY,JSON.stringify(ids));document.dispatchEvent(new CustomEvent("noskcaj:recently-viewed-updated",{detail:{ids}}));return ids;};
+window.recordProductView=function(id){try{const prefs=JSON.parse(getStorage("noskcaj-demo-preferences-v1","null"));if(prefs&&prefs.saveRecent===false)return [];}catch(e){}const product=products.find(p=>p.id===Number(id));if(!product)return [];const ids=[product.id,...window.getRecentlyViewed().filter(x=>x!==product.id)].slice(0,8);setStorage(RECENT_KEY,JSON.stringify(ids));document.dispatchEvent(new CustomEvent("noskcaj:recently-viewed-updated",{detail:{ids}}));return ids;};
 function getStorage(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
 function setStorage(key,value){try{localStorage.setItem(key,value);return true;}catch(e){return false;}}
 function normalizeSearch(value){return String(value==null?"":value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");}
