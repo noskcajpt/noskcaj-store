@@ -43,14 +43,32 @@
 const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters");
 const all=window.NOSKCAJ_PRODUCTS||[];
 const params=new URLSearchParams(location.search);
-if(params.has("categoria"))category.value=params.get("categoria");
+const allowedSort=["featured","price-asc","price-desc","name"];
+const initialCategory=params.get("categoria")||"";
+search.value=params.get("q")||"";
+category.value=[...category.options].some(o=>o.value===initialCategory)?initialCategory:"";
+minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min")))&&Number(params.get("min"))>=0?params.get("min"):"";
+maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max")))&&Number(params.get("max"))>=0?params.get("max"):"";
+sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
+if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const temp=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=temp;}
+function syncUrl(){
+ const next=new URLSearchParams();
+ if(search.value.trim())next.set("q",search.value.trim());
+ if(category.value)next.set("categoria",category.value);
+ if(minPrice.value!=="")next.set("min",minPrice.value);
+ if(maxPrice.value!=="")next.set("max",maxPrice.value);
+ if(sort.value!=="featured")next.set("ordenar",sort.value);
+ const query=next.toString();
+ history.replaceState(null,"",location.pathname+(query?"?"+query:""));
+}
 function activeChip(label,action){const b=document.createElement("button");b.type="button";b.className="filter-chip";b.textContent=label+" ×";b.addEventListener("click",action);chips.appendChild(b);}
 function render(){
  const q=search.value.trim().toLocaleLowerCase("pt-PT"),cat=category.value;
  const min=minPrice.value===""?null:Number(minPrice.value),max=maxPrice.value===""?null:Number(maxPrice.value);
  let list=all.filter(p=>{
+  const price=Number(p.price);
   const matchesText=[p.name,p.category,p.description||""].some(v=>String(v).toLocaleLowerCase("pt-PT").includes(q));
-  return matchesText&&(!cat||p.category===cat)&&(min===null||p.price>=min)&&(max===null||p.price<=max);
+  return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max));
  });
  if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
  else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
@@ -66,17 +84,23 @@ function render(){
   empty.append(strong,p,b);root.appendChild(empty);
  }
  chips.innerHTML="";
- if(q)activeChip('Pesquisa: '+search.value,()=>{search.value="";render();});
+ if(q)activeChip("Pesquisa: "+search.value,()=>{search.value="";render();});
  if(cat)activeChip(cat,()=>{category.value="";render();});
  if(min!==null)activeChip("Mín. €"+min,()=>{minPrice.value="";render();});
  if(max!==null)activeChip("Máx. €"+max,()=>{maxPrice.value="";render();});
+ if(sort.value!=="featured")activeChip("Ordem: "+sort.options[sort.selectedIndex].text,()=>{sort.value="featured";render();});
  reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured");
+ syncUrl();
 }
 function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";render();}
 [search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
 [category,sort].forEach(el=>el.addEventListener("change",render));
 reset.addEventListener("click",clearAll);
-[minPrice,maxPrice].forEach(el=>el.addEventListener("change",function(){if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const old=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=old;}render();}));
+[minPrice,maxPrice].forEach(el=>el.addEventListener("change",function(){
+ if(this.value!==""&&(!Number.isFinite(Number(this.value))||Number(this.value)<0))this.value="";
+ if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const old=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=old;}
+ render();
+}));
 render();
 })();
 </script>
