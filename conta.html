@@ -87,6 +87,18 @@
 </div>
 <div class="account-note">As preferências apenas registam as categorias que queres testar. Não ativam comunicações reais nem autorizam contactos.</div>
 </section>
+<section class="account-panel" style="margin-top:22px" aria-labelledby="account-activity-title">
+<h2 id="account-activity-title">Atividade recente</h2>
+<p>Registo local das ações na loja, apenas se ativares esta opção. Não é enviado para um servidor.</p>
+<label class="account-preference"><input id="account-activity-enabled" type="checkbox"> Registar a minha atividade neste dispositivo</label>
+<div class="account-summary">
+<div class="account-stat"><strong id="account-activity-total">0</strong><span>Atividades registadas</span></div>
+</div>
+<div class="account-actions"><button id="account-save-activity" class="button" type="button">Guardar preferência</button><button id="account-clear-activity" class="button button-secondary" type="button">Apagar atividade</button></div>
+<p id="account-activity-status" class="account-status" role="status"></p>
+<div id="account-activity-list" aria-live="polite"></div>
+<div class="account-note">Podes desativar o registo ou apagar o histórico quando quiseres. O registo não inclui palavras-passe, dados de pagamento ou moradas.</div>
+</section>
 <section class="account-panel" style="margin-top:22px" aria-labelledby="account-orders-title">
 <h2 id="account-orders-title">Histórico de encomendas de teste</h2>
 <p>Mostra apenas os registos de demonstração criados neste navegador. Não são compras reais.</p>
