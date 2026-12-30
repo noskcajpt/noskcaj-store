@@ -1,6 +1,14 @@
 (function () {
 "use strict";
 const products=window.NOSKCAJ_PRODUCTS||[],country=document.getElementById("country");
+const mainNav=document.querySelector(".header nav");
+if(mainNav&&!mainNav.querySelector('a[href="auth.html"]')){const accountLink=document.createElement("a");accountLink.href="auth.html";accountLink.textContent="Entrar / Conta";mainNav.append(accountLink);}
+document.addEventListener("noskcaj:catalog-updated",function(){
+ const featured=document.getElementById("featured-products");
+ if(featured){featured.innerHTML=products.slice(0,3).map(window.card).join("");if(window.watchProductImages)window.watchProductImages(featured);}
+ const recentRoot=document.getElementById("recently-viewed-products");
+ if(recentRoot){const items=window.getRecentlyViewed().map(id=>products.find(p=>p.id===id)).filter(Boolean).slice(0,3);recentRoot.innerHTML=items.map(window.card).join("");if(window.watchProductImages)window.watchProductImages(recentRoot);}
+});
 const CART_KEY="noskcaj-cart",COUNTRY_KEY="noskcaj-country",MAX_QTY=99;
 const RECENT_KEY="noskcaj-recently-viewed-v1";
 window.getRecentlyViewed=function(){try{const data=JSON.parse(getStorage(RECENT_KEY,"[]"));if(!Array.isArray(data))return [];const valid=[...new Set(data.map(Number).filter(id=>Number.isInteger(id)&&products.some(p=>p.id===id)))].slice(0,8);if(JSON.stringify(data)!==JSON.stringify(valid))setStorage(RECENT_KEY,JSON.stringify(valid));return valid;}catch(e){return [];}};
