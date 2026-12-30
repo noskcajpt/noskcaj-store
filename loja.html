@@ -105,7 +105,7 @@ document.addEventListener("noskcaj:favorites-updated",render);
 reset.addEventListener("click",clearAll);
 [minPrice,maxPrice].forEach(el=>el.addEventListener("change",function(){
  if(this.value!==""&&(!Number.isFinite(Number(this.value.replace(",", ".")))||Number(this.value.replace(",", "."))<0))this.value="";
- if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const old=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=old;}
+ if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value.replace(",", "."))>Number(maxPrice.value.replace(",", "."))){const old=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=old;}
  render();
 }));
 render();
