@@ -60,11 +60,21 @@
 <section class="supplier-hub" aria-labelledby="supplier-hub-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CENTRO DE INTEGRAÇÕES</p><h2 id="supplier-hub-title">Fornecedores</h2></div><button type="button" class="admin-primary" id="supplier-add-toggle">+ Adicionar fornecedor</button></div>
  <p>Diretório expansível: podes registar fornecedores de qualquer país, sem ficares limitado a uma lista fechada. Os recomendados aparecem primeiro apenas quando forem classificados como verificados por um adulto responsável. Não existe uma lista pública completa de todos os fornecedores do mundo; os registos são locais e precisam de validação.</p>
+ <div class="supplier-form" style="margin:12px 0">
+  <div><label class="admin-label" for="supplier-directory-search">Pesquisar diretório</label><input id="supplier-directory-search" type="search" placeholder="Nome, região ou categoria"></div>
+  <div><label class="admin-label" for="supplier-directory-region">Filtrar por região</label><select id="supplier-directory-region"><option value="">Todas as regiões</option><option>Europa</option><option>América do Norte</option><option>América do Sul</option><option>Ásia</option><option>África</option><option>Oceânia</option><option>Global</option><option>Por confirmar</option></select></div>
+  <div><label class="admin-label" for="supplier-directory-status">Estado de validação</label><select id="supplier-directory-status"><option value="">Todos os estados</option><option value="recommended">Recomendados</option><option value="standard">Verificados</option><option value="pending">Por avaliar</option><option value="avoid">Não recomendados</option></select></div>
+  <div><label class="admin-label" for="supplier-directory-integration">Integração</label><select id="supplier-directory-integration"><option value="">Todos os tipos</option><option>API</option><option>CSV/XML</option><option>Aplicação</option><option>Manual</option><option>Por confirmar</option></select></div>
+ </div>
+ <p class="admin-hint" id="supplier-directory-count" aria-live="polite">0 fornecedores registados neste diretório local.</p>
  <div id="supplier-registry" class="supplier-hub-grid" aria-live="polite"></div>
  <form id="supplier-register-form" class="supplier-form" hidden>
   <div><label class="admin-label" for="supplier-provider">Nome do fornecedor / plataforma</label><input id="supplier-provider" maxlength="100" placeholder="Escreve qualquer fornecedor" required></div>
   <div><label class="admin-label" for="supplier-alias">Nome para identificar a ligação</label><input id="supplier-alias" maxlength="70" placeholder="Ex.: Conta principal" required></div>
   <div><label class="admin-label" for="supplier-priority">Classificação interna</label><select id="supplier-priority"><option value="pending">Por avaliar</option><option value="recommended">Recomendado — validado por adulto</option><option value="standard">Normal — verificado</option><option value="avoid">Não recomendado</option></select></div>
+  <div><label class="admin-label" for="supplier-region">Região principal</label><select id="supplier-region"><option value="Europa">Europa</option><option value="América do Norte">América do Norte</option><option value="América do Sul">América do Sul</option><option value="Ásia">Ásia</option><option value="África">África</option><option value="Oceânia">Oceânia</option><option value="Global">Global / várias regiões</option><option value="Por confirmar">Por confirmar</option></select></div>
+  <div><label class="admin-label" for="supplier-category">Categorias principais</label><input id="supplier-category" maxlength="120" placeholder="Ex.: casa, tecnologia, moda"></div>
+  <div><label class="admin-label" for="supplier-integration">Tipo de integração</label><select id="supplier-integration"><option value="API">API</option><option value="CSV/XML">CSV / XML / feed</option><option value="Aplicação">Aplicação / plugin</option><option value="Manual">Manual</option><option value="Por confirmar">Por confirmar</option></select></div>
   <div class="wide"><label class="admin-label" for="supplier-public-url">Site oficial do fornecedor</label><input id="supplier-public-url" type="url" maxlength="300" placeholder="https://..." required></div>
   <div class="wide"><p class="admin-hint">Não pedimos dados de acesso. A autenticação real terá de ser configurada por um adulto responsável num servidor privado, nunca nesta página pública.</p></div>
   <div class="wide"><button class="admin-primary" type="submit">Guardar fornecedor</button> <button class="admin-secondary" type="button" id="supplier-cancel">Cancelar</button></div>
@@ -136,26 +146,34 @@ const SUPPLIER_REGISTRY_KEY="noskcaj-supplier-registry-v1";
 function getSupplierRegistry(){try{const a=JSON.parse(localStorage.getItem(SUPPLIER_REGISTRY_KEY)||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function saveSupplierRegistry(items){try{localStorage.setItem(SUPPLIER_REGISTRY_KEY,JSON.stringify(items));return true;}catch(e){return false;}}
 function renderSupplierRegistry(){
- const root=$("supplier-registry");root.replaceChildren();const items=getSupplierRegistry();
- if(!items.length){const p=document.createElement("p");p.className="admin-hint";p.textContent="Ainda não adicionaste fornecedores.";root.append(p);return;}
- items.sort((a,b)=>({recommended:0,standard:1,pending:2,avoid:3}[a.priority]??2)-({recommended:0,standard:1,pending:2,avoid:3}[b.priority]??2));
- items.forEach((item,index)=>{
+ const root=$("supplier-registry");root.replaceChildren();const all=getSupplierRegistry();
+ const query=($("supplier-directory-search")?.value||"").trim().toLowerCase();
+ const region=$("supplier-directory-region")?.value||"",statusFilter=$("supplier-directory-status")?.value||"",integration=$("supplier-directory-integration")?.value||"";
+ const rank={recommended:0,standard:1,pending:2,avoid:3};
+ const items=all.filter(item=>{
+  const hay=[item.provider,item.alias,item.region,item.categories,item.integration].join(" ").toLowerCase();
+  return (!query||hay.includes(query))&&(!region||item.region===region)&&(!statusFilter||item.priority===statusFilter)&&(!integration||item.integration===integration);
+ }).sort((a,b)=>(rank[a.priority]??2)-(rank[b.priority]??2));
+ $("supplier-directory-count").textContent=items.length+" de "+all.length+" fornecedores registados neste diretório local.";
+ if(!items.length){const p=document.createElement("p");p.className="admin-hint";p.textContent=all.length?"Nenhum fornecedor corresponde aos filtros.":"O diretório está vazio. Os registos só devem ser adicionados após pesquisa e validação por um adulto responsável.";root.append(p);return;}
+ items.forEach((item)=>{
   const card=document.createElement("article");card.className="supplier-card";
   const name=document.createElement("strong");name.textContent=item.provider+" · "+item.alias;
   const priority=document.createElement("small");priority.textContent=item.priority==="recommended"?"★ Recomendado — validado por adulto":item.priority==="standard"?"Verificado — classificação normal":item.priority==="avoid"?"Não recomendado":"Por avaliar";
   const url=document.createElement("small");url.textContent=item.url;
+  const meta=document.createElement("small");meta.textContent=[item.region||"Região por confirmar",item.categories||"Categorias por confirmar",item.integration||"Integração por confirmar"].join(" · ");
   const state=document.createElement("small");state.textContent="Estado: por ligar · Não foram guardadas credenciais";
   const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";
   remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry().filter(x=>x.addedAt!==item.addedAt);saveSupplierRegistry(next);renderSupplierRegistry();});
-  card.append(name,priority,url,state,remove);root.append(card);
+  card.append(name,priority,meta,url,state,remove);root.append(card);
  });
 }
 $("supplier-add-toggle").addEventListener("click",()=>{$("supplier-register-form").hidden=!$("supplier-register-form").hidden;});
 $("supplier-cancel").addEventListener("click",()=>{$("supplier-register-form").reset();$("supplier-register-form").hidden=true;});
 $("supplier-register-form").addEventListener("submit",e=>{
- e.preventDefault();const provider=$("supplier-provider").value.trim(),alias=$("supplier-alias").value.trim(),url=$("supplier-public-url").value.trim(),priority=$("supplier-priority").value;
+ e.preventDefault();const provider=$("supplier-provider").value.trim(),alias=$("supplier-alias").value.trim(),url=$("supplier-public-url").value.trim(),priority=$("supplier-priority").value,region=$("supplier-region").value,categories=$("supplier-category").value.trim(),integration=$("supplier-integration").value;
  if(!provider||!alias||!/^https:\/\//i.test(url)){alert("Indica o nome do fornecedor, um identificador e um endereço HTTPS válido.");return;}
- const items=getSupplierRegistry();items.push({provider,alias,url,priority,addedAt:new Date().toISOString(),status:"not_connected"});
+ const items=getSupplierRegistry();items.push({provider,alias,url,priority,region,categories,integration,addedAt:new Date().toISOString(),status:"not_connected"});
  if(!saveSupplierRegistry(items)){alert("Não foi possível guardar neste dispositivo.");return;}
  $("supplier-register-form").reset();$("supplier-register-form").hidden=true;renderSupplierRegistry();
  $("draft-status").textContent="Fornecedor registado localmente. A ligação à conta ainda não está ativa.";
@@ -170,6 +188,7 @@ $("supplier-agent-run").addEventListener("click",()=>{
 });
 $("supplier-csv-help").addEventListener("click",()=>alert("Para importar produtos exportados pelo fornecedor, adapta primeiro o ficheiro às colunas do modelo CSV NOSKCAJ e usa «Importar CSV». A importação atual não faz login nem recolhe dados de acesso."));
 renderSupplierRegistry();
+["supplier-directory-search","supplier-directory-region","supplier-directory-status","supplier-directory-integration"].forEach(id=>$(id).addEventListener(id==="supplier-directory-search"?"input":"change",renderSupplierRegistry));
 
 let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
 let selected=products.length?products[0].id:null;
