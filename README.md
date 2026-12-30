@@ -16,8 +16,17 @@ Loja online em desenvolvimento para Portugal, Brasil e Angola.
 - Página `checkout.html` com pré-visualização das etapas futuras, sem recolha de dados ou pagamentos.
 - Ficha de fornecedor por produto: nome, SKU, custo e portes internos, disponibilidade manual, prazos, variantes e URL de origem; os campos começam por confirmar e não sincronizam stock automaticamente.
 - Gestão local de encomendas de demonstração em `gestao-encomendas.html`, com estados, tracking fictício e cálculo de margem estimada.
-- Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub.
+- Editor local em `admin-catalogo.html` para pesquisar, agrupar por categoria, pré-visualizar imagens, editar, importar, exportar e restaurar o catálogo publicado. As alterações só chegam ao site após substituir `js/products.js` no GitHub. Inclui modelo CSV e importação por ID: produtos com ID existente são atualizados e IDs novos são acrescentados ao rascunho.
 - Seletor de destino (Portugal, Brasil e Angola), guardado neste dispositivo; os preços permanecem em euros.
+
+## Importação CSV
+1. No editor, descarrega o modelo CSV.
+2. Preenche as colunas obrigatórias `id`, `name`, `category`, `price` e `image`. Mantém as restantes colunas para os dados opcionais.
+3. Guarda o ficheiro em CSV e importa-o no editor.
+4. Os IDs existentes são atualizados; IDs novos são acrescentados. IDs repetidos no mesmo ficheiro são rejeitados.
+5. Revê o catálogo e exporta `products.js` apenas quando estiver correto.
+
+O campo `variants` usa a barra vertical (`|`) para separar opções. Os valores de fornecedor são dados manuais e não sincronizam stock nem fazem encomendas.
 
 ## Utilização do editor de catálogo
 1. Abre `admin-catalogo.html`.
