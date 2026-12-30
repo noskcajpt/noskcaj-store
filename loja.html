@@ -1,1 +1,82 @@
-<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Loja — NOSKCAJ</title><link rel="stylesheet" href="css/style.css"></head><body><div class="topbar">PORTUGAL · BRASIL · ANGOLA</div><header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="faq.html">Ajuda</a></nav><div class="actions"><select id="country"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div><button class="menu-btn">☰</button></header><main class="page"><p class="eyebrow">A COLEÇÃO NOSKCAJ</p><h1>Explora a loja.</h1><p class="page-lead">15 produtos demonstrativos para a primeira seleção. Preços ilustrativos, não são ofertas de venda.</p><div class="shop-tools"><input id="search" placeholder="Pesquisar produtos..." aria-label="Pesquisar produtos"><select id="category"><option value="">Todas as categorias</option><option>Tecnologia</option><option>Acessórios</option><option>Casa</option><option>Lifestyle</option><option>Escritório</option></select><select id="sort" aria-label="Ordenar produtos"><option value="featured">Ordenar: Destaque</option><option value="price-asc">Preço: mais baixo</option><option value="price-desc">Preço: mais alto</option><option value="name">Nome: A–Z</option></select></div><div id="products" class="product-grid"></div><p class="notice">Catálogo de demonstração. Nenhum produto está disponível para compra até serem confirmados fornecedores, preços finais, segurança, conformidade e entregas.</p></main><footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer><script src="js/products.js"></script><script src="js/store.js"></script><script>(function(){const search=document.getElementById('search');const category=document.getElementById('category');const sort=document.getElementById('sort');const root=document.getElementById('products');function render(){const query=search.value.trim().toLowerCase();const selected=category.value;let list=(window.NOSKCAJ_PRODUCTS||[]).filter(p=>(p.name.toLowerCase().includes(query)||p.category.toLowerCase().includes(query)||(p.description||'').toLowerCase().includes(query))&&(!selected||p.category===selected));if(sort.value==='price-asc')list.sort((a,b)=>a.price-b.price);else if(sort.value==='price-desc')list.sort((a,b)=>b.price-a.price);else if(sort.value==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'pt'));root.innerHTML=list.length?list.map(window.card).join(''):'<div class="empty-results"><strong>Não encontrámos resultados.</strong><p>Tenta outro termo ou limpa os filtros.</p><button type="button" class="clear-filters">Limpar pesquisa</button></div>';const clear=root.querySelector('.clear-filters');if(clear)clear.addEventListener('click',function(){search.value='';category.value='';sort.value='featured';render();});}search.addEventListener('input',render);category.addEventListener('change',render);sort.addEventListener('change',render);const params=new URLSearchParams(location.search);if(params.has('categoria'))category.value=params.get('categoria');render();})();</script></body></html>
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Explora o catálogo demonstrativo NOSKCAJ. Pesquisa, filtra e ordena a seleção de produtos.">
+<meta name="theme-color" content="#2e1065">
+<title>Loja — NOSKCAJ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="topbar">PORTUGAL · BRASIL · ANGOLA</div>
+<header class="header">
+<a class="brand" href="index.html">NOSKCAJ<span>.</span></a>
+<nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html" aria-current="page">Loja</a><a href="sobre.html">Sobre</a><a href="contactos.html">Contactos</a><a href="faq.html">Ajuda</a></nav>
+<div class="actions"><select id="country" aria-label="Destino"><option value="PT">🇵🇹 Destino: Portugal</option><option value="BR">🇧🇷 Destino: Brasil</option><option value="AO">🇦🇴 Destino: Angola</option></select><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div>
+<button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
+</header>
+<main class="page shop-page">
+<p class="eyebrow">A COLEÇÃO NOSKCAJ</p>
+<h1>Explora a loja.</h1>
+<p class="page-lead">15 produtos demonstrativos para a primeira seleção. Preços ilustrativos, não são ofertas de venda.</p>
+<section class="shop-filter-panel" aria-label="Pesquisa e filtros de produtos">
+<div class="shop-search-wrap"><label for="search">Pesquisa</label><input id="search" type="search" placeholder="O que procuras?" autocomplete="off"><span class="search-hint">Pesquisa instantânea por nome, categoria ou descrição.</span></div>
+<div class="shop-filter-row">
+<div class="shop-filter-field"><label for="category">Categoria</label><select id="category"><option value="">Todas as categorias</option><option value="Tecnologia">Tecnologia</option><option value="Acessórios">Acessórios</option><option value="Casa">Casa</option><option value="Lifestyle">Lifestyle</option><option value="Escritório">Escritório</option></select></div>
+<div class="shop-filter-field"><label for="min-price">Preço mínimo (€)</label><input id="min-price" type="number" min="0" step="0.50" inputmode="decimal" placeholder="0"></div>
+<div class="shop-filter-field"><label for="max-price">Preço máximo (€)</label><input id="max-price" type="number" min="0" step="0.50" inputmode="decimal" placeholder="Sem limite"></div>
+<div class="shop-filter-field"><label for="sort">Ordenar por</label><select id="sort"><option value="featured">Destaque</option><option value="price-asc">Preço: mais baixo</option><option value="price-desc">Preço: mais alto</option><option value="name">Nome: A–Z</option></select></div>
+</div>
+<div class="shop-filter-footer"><p id="result-count" class="result-count" aria-live="polite"></p><button id="reset-filters" class="reset-filters" type="button">Limpar filtros</button></div>
+<div id="active-filters" class="active-filters" aria-live="polite"></div>
+</section>
+<div id="products" class="product-grid" aria-live="polite"></div>
+<p class="notice">Catálogo de demonstração. Nenhum produto está disponível para compra até serem confirmados fornecedores, preços finais, segurança, conformidade e entregas.</p>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script><script src="js/store.js"></script>
+<script>
+(function(){
+"use strict";
+const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters");
+const all=window.NOSKCAJ_PRODUCTS||[];
+const params=new URLSearchParams(location.search);
+if(params.has("categoria"))category.value=params.get("categoria");
+function activeChip(label,action){const b=document.createElement("button");b.type="button";b.className="filter-chip";b.textContent=label+" ×";b.addEventListener("click",action);chips.appendChild(b);}
+function render(){
+ const q=search.value.trim().toLocaleLowerCase("pt-PT"),cat=category.value;
+ const min=minPrice.value===""?null:Number(minPrice.value),max=maxPrice.value===""?null:Number(maxPrice.value);
+ let list=all.filter(p=>{
+  const matchesText=[p.name,p.category,p.description||""].some(v=>String(v).toLocaleLowerCase("pt-PT").includes(q));
+  return matchesText&&(!cat||p.category===cat)&&(min===null||p.price>=min)&&(max===null||p.price<=max);
+ });
+ if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
+ else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
+ else if(sort.value==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"pt"));
+ count.textContent=list.length+" de "+all.length+" produtos demonstrativos";
+ root.innerHTML="";
+ if(list.length)root.innerHTML=list.map(window.card).join("");
+ else{
+  const empty=document.createElement("div");empty.className="empty-results";
+  const strong=document.createElement("strong");strong.textContent="Não encontrámos resultados.";
+  const p=document.createElement("p");p.textContent="Altera a pesquisa ou os filtros para veres outros produtos.";
+  const b=document.createElement("button");b.type="button";b.className="clear-filters";b.textContent="Limpar filtros";b.addEventListener("click",clearAll);
+  empty.append(strong,p,b);root.appendChild(empty);
+ }
+ chips.innerHTML="";
+ if(q)activeChip('Pesquisa: '+search.value,()=>{search.value="";render();});
+ if(cat)activeChip(cat,()=>{category.value="";render();});
+ if(min!==null)activeChip("Mín. €"+min,()=>{minPrice.value="";render();});
+ if(max!==null)activeChip("Máx. €"+max,()=>{maxPrice.value="";render();});
+ reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured");
+}
+function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";render();}
+[search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
+[category,sort].forEach(el=>el.addEventListener("change",render));
+reset.addEventListener("click",clearAll);
+[minPrice,maxPrice].forEach(el=>el.addEventListener("change",function(){if(minPrice.value!==""&&maxPrice.value!==""&&Number(minPrice.value)>Number(maxPrice.value)){const old=minPrice.value;minPrice.value=maxPrice.value;maxPrice.value=old;}render();}));
+render();
+})();
+</script>
+</body></html>
