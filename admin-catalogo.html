@@ -47,7 +47,12 @@
 <label class="admin-label" for="admin-search">Pesquisar catálogo</label>
 <input id="admin-search" type="search" placeholder="Nome ou categoria">
 <div id="admin-product-list" class="admin-product-list"></div>
-<div class="admin-import-row"><button type="button" class="admin-secondary" id="import-json">Importar JSON</button><input id="json-file" type="file" accept=".json,application/json" hidden></div>
+<div class="admin-import-row">
+<button type="button" class="admin-secondary" id="export-csv-template">Descarregar modelo CSV</button>
+<button type="button" class="admin-secondary" id="import-csv">Importar CSV</button><input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+<button type="button" class="admin-secondary" id="import-json">Importar JSON</button><input id="json-file" type="file" accept=".json,application/json" hidden>
+<p class="admin-hint">O CSV permite adicionar produtos e atualizar os que tenham o mesmo ID. Faz primeiro uma cópia do catálogo. A importação fica apenas neste rascunho local.</p>
+</div>
 </section>
 <section class="admin-editor-panel">
 <div class="admin-panel-head"><h2 id="editor-title">Editar produto</h2><span class="admin-tag">RASCUNHO</span></div>
@@ -173,6 +178,97 @@ function saveDraft(){
  catch(e){$("draft-status").textContent="Não foi possível guardar neste dispositivo. Exporta o ficheiro para não perderes as alterações.";}
 }
 function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,null,2)+";\n";}
+
+const csvColumns=["id","name","category","price","image","icon","description","supplierName","supplierSku","supplierCost","supplierShipping","supplierStock","deliveryMinDays","deliveryMaxDays","variants","supplierUrl"];
+function csvCell(value){
+ const text=Array.isArray(value)?value.join("|"):value===null||value===undefined?"":String(value);
+ return /[",\r\n;]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;
+}
+function downloadText(filename,content,type){
+ const blob=new Blob(["\ufeff",content],{type:type+";charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function parseCSV(text){
+ const firstLine=text.split(/\r?\n/,1)[0]||"";
+ const delimiter=(firstLine.match(/;/g)||[]).length>=(firstLine.match(/,/g)||[]).length?";":",";
+ const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(quoted){
+   if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}
+   else if(ch==='"')quoted=false;
+   else cell+=ch;
+  }else if(ch==='"')quoted=true;
+  else if(ch===delimiter){row.push(cell);cell="";}
+  else if(ch==="\n"){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell="";}
+  else cell+=ch;
+ }
+ if(quoted)throw new Error("CSV com aspas por fechar");
+ if(cell.length||row.length){row.push(cell.replace(/\r$/,""));rows.push(row);}
+ return rows.filter(r=>r.some(v=>String(v).trim()!==""));
+}
+function parseOptionalNumber(value){
+ const raw=String(value??"").trim();if(!raw)return null;
+ const n=Number(raw.replace(",","."));
+ if(!Number.isFinite(n)||n<0)throw new Error("Valor numérico inválido: "+raw);
+ return Math.round(n*100)/100;
+}
+function csvRowsToProducts(text){
+ const rows=parseCSV(text);
+ if(rows.length<2)throw new Error("O CSV precisa de cabeçalho e pelo menos um produto.");
+ const headers=rows.shift().map(h=>h.trim().replace(/^\ufeff/,""));
+ const missing=["id","name","category","price","image"].filter(k=>!headers.includes(k));
+ if(missing.length)throw new Error("Faltam colunas: "+missing.join(", "));
+ const seen=new Set();
+ return rows.map((values,index)=>{
+  const raw={};headers.forEach((h,i)=>raw[h]=values[i]??"");
+  const id=Number(raw.id),price=Number(String(raw.price).trim().replace(",","."));
+  const minDays=String(raw.deliveryMinDays||"").trim()?Number(raw.deliveryMinDays):null;
+  const maxDays=String(raw.deliveryMaxDays||"").trim()?Number(raw.deliveryMaxDays):null;
+  const stock=String(raw.supplierStock||"por_confirmar").trim()||"por_confirmar";
+  const supplierUrl=String(raw.supplierUrl||"").trim();
+  const p={id,name:String(raw.name||"").trim(),category:String(raw.category||"").trim(),price,image:String(raw.image||"").trim(),icon:String(raw.icon||"").trim(),description:String(raw.description||"").trim(),supplierName:String(raw.supplierName||"").trim(),supplierSku:String(raw.supplierSku||"").trim(),supplierCost:parseOptionalNumber(raw.supplierCost),supplierShipping:parseOptionalNumber(raw.supplierShipping),supplierStock:stock,deliveryMinDays:minDays,deliveryMaxDays:maxDays,variants:String(raw.variants||"").split("|").map(v=>v.trim()).filter(Boolean),supplierUrl};
+  if(!Number.isInteger(id)||id<1)throw new Error("ID inválido na linha "+(index+2));
+  if(seen.has(id))throw new Error("ID repetido no CSV: "+id);seen.add(id);
+  if(!validProduct(p))throw new Error("Dados inválidos na linha "+(index+2)+" (nome, categoria, preço ou imagem).");
+  if(!["por_confirmar","disponivel","indisponivel","pausado"].includes(stock))throw new Error("Estado de fornecedor inválido na linha "+(index+2));
+  if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays))throw new Error("Prazos inválidos na linha "+(index+2));
+  if(supplierUrl&&!/^https:\/\//i.test(supplierUrl))throw new Error("URL do fornecedor deve usar HTTPS na linha "+(index+2));
+  return p;
+ });
+}
+$("export-csv-template").addEventListener("click",()=>{
+ const sample={id:"16",name:"Produto de exemplo",category:"Tecnologia",price:"19.90",image:"assets/products/exemplo.svg",icon:"◇",description:"Descrição demonstrativa",supplierName:"",supplierSku:"",supplierCost:"",supplierShipping:"",supplierStock:"por_confirmar",deliveryMinDays:"",deliveryMaxDays:"",variants:"Preto|Branco",supplierUrl:""};
+ const header=csvColumns.join(";");
+ const row=csvColumns.map(k=>csvCell(sample[k])).join(";");
+ downloadText("noskcaj-modelo-catalogo.csv",header+"\r\n"+row,"text/csv");
+ $("draft-status").textContent="Modelo CSV descarregado. Substitui os exemplos pelos teus dados de catálogo.";
+});
+$("import-csv").addEventListener("click",()=>$("csv-file").click());
+$("csv-file").addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  $("draft-status").textContent="A ler o CSV…";
+  const textContent=await file.text();
+  $("draft-status").textContent="A validar cabeçalhos, produtos e fornecedores…";
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const incoming=csvRowsToProducts(textContent);
+  const merged=new Map(products.map(p=>[Number(p.id),p]));
+  let added=0,updated=0;
+  incoming.forEach(p=>{if(merged.has(p.id))updated++;else added++;merged.set(p.id,p);});
+  const summary="CSV válido: "+added+" novo(s) e "+updated+" atualização(ões).\nO catálogo ficará com "+merged.size+" produtos. Continuar?";
+  if(!confirm(summary))return;
+  products=Array.from(merged.values()).sort((a,b)=>a.id-b.id);
+  $("draft-status").textContent="A aplicar produtos ao rascunho local…";
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  selected=incoming[0].id;saveDraft();selectProduct(selected);
+  $("draft-status").textContent="Importação concluída: "+added+" novo(s), "+updated+" atualizado(s). Exporta products.js para publicar manualmente.";
+ }catch(err){alert("Não foi possível importar o CSV. "+(err&&err.message?err.message:"Confirma o formato e as colunas."));$("draft-status").textContent="Importação CSV não concluída. O catálogo anterior foi mantido.";}
+ finally{e.target.value="";}
+});
+
 form.addEventListener("submit",e=>{
  e.preventDefault();
  const id=Number($("field-id").value)||Math.max(0,...products.map(p=>Number(p.id)||0))+1;
