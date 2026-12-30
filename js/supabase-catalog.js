@@ -13,5 +13,11 @@ try{
  });
  existing.splice(0,existing.length,...mapped);
  document.dispatchEvent(new CustomEvent("noskcaj:catalog-updated",{detail:{count:mapped.length}}));
+ const {data:categories, error:categoryError}=await sb.from("product_categories").select("slug,name,sort_order").eq("active",true).order("sort_order");
+ if(!categoryError&&Array.isArray(categories)){
+  const select=document.getElementById("category");
+  if(select){const current=select.value;select.replaceChildren(new Option("Todas as categorias",""));categories.forEach(item=>select.add(new Option(item.name,item.name)));select.value=current;}
+  window.NOSKCAJ_CATEGORIES=categories;
+ }
  }catch(error){console.warn("Catálogo remoto indisponível; a versão local será utilizada.",error.message);}
 })();
