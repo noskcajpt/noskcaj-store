@@ -221,3 +221,23 @@ footer a:hover{color:#c8b3e8}
  .spec-grid>div:nth-child(3),.spec-grid>div:nth-child(4){border-bottom:0}
  .review-demo{grid-template-columns:1fr;gap:18px;margin-top:45px;padding:22px}
 }
+
+
+/* Painel avançado de pesquisa e filtros da loja */
+.shop-filter-panel{margin:30px 0 28px;padding:22px;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+.shop-search-wrap{display:grid;gap:8px}
+.shop-filter-panel label{font:700 11px Manrope,sans-serif;color:var(--ink)}
+.shop-search-wrap input,.shop-filter-field input,.shop-filter-field select{width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid #ded8e6;border-radius:3px;background:#fff;color:var(--ink);font:13px 'DM Sans',sans-serif}
+.search-hint{font-size:10px;color:var(--muted)}
+.shop-filter-row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:12px;margin-top:18px}
+.shop-filter-field{display:grid;gap:8px;min-width:0}
+.shop-filter-panel input:focus,.shop-filter-panel select:focus{outline:none;border-color:var(--purple-light);box-shadow:0 0 0 3px #8055c71c}
+.shop-filter-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:17px;padding-top:14px;border-top:1px solid var(--line)}
+.result-count{margin:0;font-size:11px;color:var(--muted)}
+.reset-filters{border:1px solid var(--purple);background:transparent;color:var(--purple);padding:10px 14px;border-radius:3px;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.reset-filters:disabled{opacity:.35;cursor:not-allowed}
+.active-filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.filter-chip{border:1px solid #d8cce8;background:#fff;color:#543879;border-radius:20px;padding:7px 10px;font:500 10px 'DM Sans',sans-serif;cursor:pointer}
+.shop-page>.product-grid{margin-top:10px}
+@media(max-width:760px){.shop-filter-panel{padding:15px;margin:22px 0}.shop-filter-row{grid-template-columns:1fr 1fr;gap:12px}.shop-filter-footer{align-items:flex-start}.reset-filters{white-space:nowrap}.shop-page>.product-grid{margin-top:8px}}
+@media(max-width:420px){.shop-filter-row{grid-template-columns:1fr}.shop-filter-footer{flex-direction:column}.reset-filters{width:100%}}
