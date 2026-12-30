@@ -117,7 +117,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
  if(cartLink){cartLink.setAttribute("aria-label","Abrir carrinho");cartLink.addEventListener("click",e=>{e.preventDefault();openCartDrawer();});}
  function drawSuggestions(){
   suggestions.replaceChildren();const q=normalizeSearch(searchInput.value);
-  const recent=JSON.parse(getStorage("noskcaj-recent-searches-v1","[]"));
+  let recent=[];try{recent=JSON.parse(getStorage("noskcaj-recent-searches-v1","[]"));}catch(e){recent=[];}
   const matches=products.filter(p=>!q||normalizeSearch([p.name,p.category,p.description].join(" ")).includes(q)).slice(0,5);
   const heading=document.createElement("small");heading.textContent=q?"SUGESTÕES":"PESQUISAS RECENTES";suggestions.append(heading);
   const entries=q?matches.map(p=>({label:p.name,query:p.name,meta:p.category})):recent.map(x=>({label:x,query:x,meta:"Pesquisa recente"}));
