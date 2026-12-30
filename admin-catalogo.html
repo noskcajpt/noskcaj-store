@@ -105,9 +105,9 @@ function updateImagePreview(){
 }
 function updateCount(){$("product-count").textContent=products.length+" produto(s)";}
 function renderList(){
- const q=$("admin-search").value.trim().toLocaleLowerCase("pt-PT");
+ const q=window.normalizeStoreSearch?window.normalizeStoreSearch($("admin-search").value):$("admin-search").value.trim().toLowerCase();
  list.replaceChildren();
- const filtered=products.filter(p=>(p.name+" "+p.category).toLocaleLowerCase("pt-PT").includes(q));
+ const filtered=products.filter(p=>(window.normalizeStoreSearch?window.normalizeStoreSearch(p.name+" "+p.category):(p.name+" "+p.category).toLowerCase()).includes(q));
  const categories=["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"];
  categories.forEach(category=>{
   const group=filtered.filter(p=>p.category===category);
