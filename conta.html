@@ -64,6 +64,29 @@
 <p id="account-preferences-status" class="account-status" role="status"></p>
 <div class="account-note">Se desativares esta opção, o histórico atual é apagado e novas visitas deixam de ser guardadas. Favoritos e carrinho não são afetados.</div>
 </section>
+<section class="account-panel" style="margin-top:22px" aria-labelledby="account-notifications-title">
+<h2 id="account-notifications-title">Centro de notificações</h2>
+<p>Avisos de demonstração guardados apenas neste navegador. Não são enviados emails, SMS ou notificações push.</p>
+<div class="account-grid">
+<div class="account-field"><label for="account-notification-type">Tipo de aviso de teste</label><select id="account-notification-type"><option value="updates">Novidades</option><option value="orders">Encomendas de teste</option><option value="offers">Ofertas de demonstração</option></select></div>
+<div class="account-field"><label for="account-notification-message">Mensagem de teste</label><input id="account-notification-message" maxlength="120" placeholder="Escreve um aviso fictício"></div>
+</div>
+<div class="account-actions"><button id="account-add-notification" class="button" type="button">Criar aviso de teste</button><button id="account-read-notifications" class="button button-secondary" type="button">Marcar tudo como lido</button><button id="account-clear-notifications" class="button button-secondary" type="button">Limpar notificações</button></div>
+<p id="account-notifications-status" class="account-status" role="status"></p>
+<div class="account-summary">
+<div class="account-stat"><strong id="account-notification-total">0</strong><span>Total de avisos</span></div>
+<div class="account-stat"><strong id="account-notification-unread">0</strong><span>Por ler</span></div>
+</div>
+<div id="account-notification-list" aria-live="polite"></div>
+<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px">
+<h3>Preferências de notificações</h3>
+<label class="account-preference"><input id="account-notify-updates" type="checkbox"> Novidades de demonstração</label>
+<label class="account-preference"><input id="account-notify-orders" type="checkbox"> Alterações de encomendas de teste</label>
+<label class="account-preference"><input id="account-notify-offers" type="checkbox"> Ofertas de demonstração</label>
+<button id="account-save-notifications" class="button button-secondary" type="button">Guardar preferências</button>
+</div>
+<div class="account-note">As preferências apenas registam as categorias que queres testar. Não ativam comunicações reais nem autorizam contactos.</div>
+</section>
 <section class="account-panel" style="margin-top:22px" aria-labelledby="account-orders-title">
 <h2 id="account-orders-title">Histórico de encomendas de teste</h2>
 <p>Mostra apenas os registos de demonstração criados neste navegador. Não são compras reais.</p>
