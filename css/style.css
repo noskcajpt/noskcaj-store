@@ -395,3 +395,10 @@ footer a:hover{color:#c8b3e8}
 .admin-list-panel,.admin-editor-panel{padding:15px}
 .admin-product-list{max-height:300px}
 }
+
+
+/* Pré-visualização de imagens no editor de catálogo */
+.admin-image-preview{min-height:145px;margin-top:10px;padding:14px;display:grid;place-items:center;gap:8px;border:1px dashed #d8cce8;border-radius:4px;background:var(--paper);text-align:center}
+.admin-image-preview img{display:block;max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;cursor:zoom-in}
+.admin-image-preview img[hidden]{display:none}
+.admin-image-preview p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
