@@ -141,3 +141,21 @@ Foram adicionados:
 - `docs/database-identity-access.sql`: SQL de referência com RLS, políticas de propriedade, trigger de perfil e papéis num schema privado.
 
 **Ainda não está ligado nem aplicado a uma base de dados.** O único projeto Supabase encontrado na conta ligada é o VibeHub, que não foi alterado nem reutilizado. O SQL é apenas uma referência para revisão; a ativação futura exige um projeto próprio NOSKCAJ, migração criada pela Supabase CLI e testes RLS/pgTAP. A conta no site continua em modo de demonstração.
+
+
+## Integração Supabase — primeira versão
+
+- O projeto usa o cliente browser `@supabase/supabase-js` com a chave pública `sb_publishable`. A chave pública é destinada ao cliente; nunca colocar `service_role` ou chaves secretas no frontend.
+- `js/supabase-client.js` inicializa o cliente e a sessão persistente.
+- `js/supabase-catalog.js` lê apenas produtos ativos de `public.products`. Se a API falhar, o catálogo estático local continua a funcionar.
+- `js/favorites-sync.js` sincroniza favoritos da conta autenticada com `public.favorites`. A importação dos favoritos antigos do dispositivo é uma ação explícita na página de conta.
+- `auth.html` permite criar conta de teste, iniciar/terminar sessão, editar o nome de apresentação e o destino preferido.
+- `public.current_user_role()` devolve apenas o papel do utilizador autenticado; a tabela `private.user_roles` continua inacessível diretamente aos clientes.
+- A página administrativa e o editor de catálogo continuam a ser ferramentas de demonstração sem autorização de servidor. O papel no frontend não protege operações administrativas. Não usar estas páginas para gerir dados reais.
+
+### Configuração e testes pendentes
+- Confirmar no Supabase Auth os URLs de redirecionamento para `https://noskcajpt.github.io/noskcaj-store/auth.html`.
+- Testar registo e confirmação de email com contas de teste controladas, sessão persistente e logout.
+- Testar isolamento com duas contas diferentes: perfil, preferências e favoritos.
+- Atribuição de `admin` e `moderator` permanece reservada a uma operação administrativa segura; nenhum utilizador é promovido pelo frontend.
+- Não existem pagamentos, moradas, encomendas reais, compras ou integrações reais de fornecedores.
