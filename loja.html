@@ -64,8 +64,11 @@ function syncUrl(){
 }
 function activeChip(label,action){const b=document.createElement("button");b.type="button";b.className="filter-chip";b.textContent=label+" ×";b.addEventListener("click",action);chips.appendChild(b);}
 function render(){
- const normalize=window.normalizeStoreSearch||((v)=>String(v).toLowerCase().trim());\n const q=normalize(search.value),cat=category.value;
- const parsePrice=value=>value.trim()===""?null:Number(value.trim().replace(",", "."));\n const min=parsePrice(minPrice.value),max=parsePrice(maxPrice.value);
+ const normalize=window.normalizeStoreSearch||((v)=>String(v).toLowerCase().trim());
+ const q=normalize(search.value),cat=category.value;
+ const parsePrice=value=>value.trim()===""?null:Number(value.trim().replace(",", "."));
+ const min=parsePrice(minPrice.value),max=parsePrice(maxPrice.value),favorites=window.getFavorites?window.getFavorites():[];
+ favoritesButton.setAttribute("aria-pressed",String(favoritesOnly));favoritesButton.textContent=favoritesOnly?"♥ A mostrar favoritos":"♡ Mostrar favoritos";
  let list=all.filter(p=>{
   const price=Number(p.price);
   const matchesText=[p.name,p.category,p.description||""].some(v=>normalize(v).includes(q));
@@ -90,7 +93,8 @@ function render(){
  if(min!==null)activeChip("Mín. €"+min,()=>{minPrice.value="";render();});
  if(max!==null)activeChip("Máx. €"+max,()=>{maxPrice.value="";render();});
  if(sort.value!=="featured")activeChip("Ordem: "+sort.options[sort.selectedIndex].text,()=>{sort.value="featured";render();});
- reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured");
+ if(favoritesOnly)activeChip("Apenas favoritos",()=>{favoritesOnly=false;render();});
+ reset.disabled=!(q||cat||min!==null||max!==null||sort.value!=="featured"||favoritesOnly);
  syncUrl();
 }
 function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;document.querySelector(".advanced-filter").open=false;render();}
