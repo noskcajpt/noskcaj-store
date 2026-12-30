@@ -103,7 +103,7 @@ function render(){
 }
 function clearAll(){search.value="";category.value="";minPrice.value="";maxPrice.value="";sort.value="featured";favoritesOnly=false;availability.value="";document.querySelector(".advanced-filter").open=false;render();}
 favoritesButton.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;render();});
-document.addEventListener("noskcaj:favorites-updated",render);
+document.addEventListener("noskcaj:favorites-updated",render);document.addEventListener("noskcaj:catalog-updated",render);
 [search,minPrice,maxPrice].forEach(el=>el.addEventListener("input",render));
 [category,sort,availability].forEach(el=>el.addEventListener("change",render));
 reset.addEventListener("click",clearAll);
