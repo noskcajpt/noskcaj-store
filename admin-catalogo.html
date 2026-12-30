@@ -146,7 +146,7 @@ function renderSupplierRegistry(){
   const url=document.createElement("small");url.textContent=item.url;
   const state=document.createElement("small");state.textContent="Estado: por ligar · Não foram guardadas credenciais";
   const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";
-  remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry();next.splice(index,1);saveSupplierRegistry(next);renderSupplierRegistry();});
+  remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry().filter(x=>x.addedAt!==item.addedAt);saveSupplierRegistry(next);renderSupplierRegistry();});
   card.append(name,priority,url,state,remove);root.append(card);
  });
 }
