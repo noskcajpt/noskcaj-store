@@ -171,3 +171,20 @@ grant execute on function public.current_user_role() to authenticated;
 
 -- Índice de suporte à chave estrangeira favorites.product_id.
 create index if not exists favorites_product_id_idx on public.favorites(product_id);
+
+
+-- Escrita no catálogo apenas para administradores autenticados.
+grant insert, update, delete on public.products to authenticated;
+drop policy if exists "Admins insert products" on public.products;
+create policy "Admins insert products" on public.products
+for insert to authenticated
+with check (public.current_user_role() = 'admin');
+drop policy if exists "Admins update products" on public.products;
+create policy "Admins update products" on public.products
+for update to authenticated
+using (public.current_user_role() = 'admin')
+with check (public.current_user_role() = 'admin');
+drop policy if exists "Admins delete products" on public.products;
+create policy "Admins delete products" on public.products
+for delete to authenticated
+using (public.current_user_role() = 'admin');
