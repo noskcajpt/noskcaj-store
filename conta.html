@@ -54,6 +54,20 @@
 <div id="account-cloud-orders" aria-live="polite"></div>
 <p id="account-cloud-orders-status" class="account-status" role="status"></p>
 </section>
+<section class="account-panel" style="margin-top:22px" aria-labelledby="account-cloud-notifications-title">
+<h2 id="account-cloud-notifications-title">Notificações sincronizadas de demonstração</h2>
+<p>Avisos de teste guardados na tua conta e acessíveis noutros dispositivos. Não enviam emails, SMS nem notificações push.</p>
+<form id="account-cloud-notifications-form">
+<div class="account-grid">
+<div class="account-field"><label for="account-cloud-notification-type">Categoria</label><select id="account-cloud-notification-type"><option value="updates">Novidades</option><option value="orders">Encomendas</option><option value="offers">Ofertas</option></select></div>
+<div class="account-field"><label for="account-cloud-notification-message">Mensagem</label><input id="account-cloud-notification-message" maxlength="160" placeholder="Mensagem de demonstração" required></div>
+</div>
+<div class="account-actions"><button class="button" type="submit">Criar aviso de teste</button><button id="account-cloud-notifications-read-all" class="button button-secondary" type="button">Marcar tudo como lido</button><button id="account-cloud-notifications-clear" class="button button-secondary" type="button">Apagar todos os avisos</button></div>
+</form>
+<div class="account-summary"><div class="account-stat"><strong id="account-cloud-notifications-total">0</strong><span>Total de avisos</span></div><div class="account-stat"><strong id="account-cloud-notifications-unread">0</strong><span>Por ler</span></div></div>
+<div id="account-cloud-notifications-list" aria-live="polite"></div>
+<p id="account-cloud-notifications-status" class="account-status" role="status"></p>
+</section>
 <section id="account-profile" class="account-panel account-hidden">
 <div class="account-avatar" id="account-avatar">N</div><p class="eyebrow">PERFIL NESTE DISPOSITIVO</p><h2 id="account-heading">Olá!</h2><p id="account-destination"></p>
 <div class="account-summary">
@@ -123,5 +137,5 @@
 </section>
 </main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
-<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supabase-catalog.js"></script><script src="js/favorites-sync.js"></script><script src="js/store.js"></script><script src="js/account-demo.js"></script><script src="js/demo-orders-sync.js"></script>
+<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supabase-catalog.js"></script><script src="js/favorites-sync.js"></script><script src="js/store.js"></script><script src="js/account-demo.js"></script><script src="js/demo-orders-sync.js"></script><script src="js/user-notifications-sync.js"></script>
 </body></html>
