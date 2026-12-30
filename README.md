@@ -257,3 +257,5 @@ A verificação automática em GitHub Actions está configurada para execução 
 - A página `conta.html` permite criar, marcar como lido e apagar avisos sincronizados.
 - Não existe envio real de email, SMS ou notificações push; os avisos são apenas dados de demonstração.
 - Migração: `supabase/migrations/20261230_create_user_notifications.sql`.
+
+- O painel `gestao-encomendas.html` inclui uma área opcional de encomendas sincronizadas. As políticas RLS permitem leitura e atualização globais apenas a administradores autorizados; clientes continuam limitados às próprias encomendas. Nenhuma conta foi promovida a administrador.
