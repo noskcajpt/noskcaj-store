@@ -110,3 +110,12 @@ footer a:hover{color:#c8b3e8}
  .related-section{margin-top:65px;padding-top:35px}
  .related-section .section-head h2{font-size:25px}
 }
+
+
+/* Ilustrações próprias do catálogo — não são fotografias de produto */
+.product-visual{overflow:hidden;padding:0}
+.product-visual img{display:block;width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.product-visual:after{display:none}
+.detail-art{overflow:hidden;padding:0}
+.detail-art img{display:block;width:100%;height:100%;max-height:100%;object-fit:cover;border-radius:4px;cursor:zoom-in}
+.detail-art small{position:absolute;bottom:15px;left:0;right:0;text-align:center;padding:8px;background:#ffffffcf;color:#5f4b7a;font:600 8px Manrope,sans-serif;letter-spacing:2px}
