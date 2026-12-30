@@ -97,3 +97,8 @@ A área pessoal permite ativar/desativar o histórico de produtos vistos e apag�
 
 ### Exportação dos dados locais
 Na área pessoal existe a opção **Exportar os meus dados locais**, que gera um ficheiro JSON com o perfil de demonstração, preferências, favoritos, produtos vistos e carrinho deste navegador. O ficheiro é criado localmente e não é enviado para qualquer servidor. Não inclui histórico de encomendas, credenciais, dados de pagamento ou dados de clientes.
+
+
+## Preparação para autenticação segura
+
+Foi criado `docs/autenticacao-segura.md` com a arquitetura necessária para contas reais: serviço de autenticação, backend privado, sessões seguras, autorização por utilizador, privacidade, migração opcional e critérios de teste. A página `conta.html` apresenta este estado e liga ao documento. Isto é apenas planeamento técnico: não foram criadas contas reais, formulários de palavra-passe, endpoints de autenticação ou recolha de dados pessoais.
