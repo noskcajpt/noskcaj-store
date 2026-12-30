@@ -63,6 +63,16 @@
       const header = button.closest(".header");
       if (!header) return;
       const isOpen = header.classList.toggle("menu-open");
+      const nav = header.querySelector("nav");
+      if (nav) {
+        nav.style.display = isOpen ? "flex" : "none";
+        nav.style.flexDirection = "column";
+        nav.style.flexBasis = "100%";
+        nav.style.order = "4";
+        nav.style.alignItems = "flex-start";
+        nav.style.width = "100%";
+        nav.style.padding = isOpen ? "12px 0" : "0";
+      }
       button.setAttribute("aria-expanded", String(isOpen));
       button.setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
       button.textContent = isOpen ? "✕" : "☰";
