@@ -48,7 +48,7 @@
 <label class="admin-label" for="field-category">Categoria</label>
 <select id="field-category" required><option>Tecnologia</option><option>Acessórios</option><option>Casa</option><option>Lifestyle</option><option>Escritório</option></select>
 <label class="admin-label" for="field-price">Preço ilustrativo (€)</label>
-<input id="field-price" type="number" min="0" max="99999" step="0.01" required>
+<input id="field-price" type="text" inputmode="decimal" placeholder="Ex.: 19,90" required>
 <label class="admin-label" for="field-image">Caminho da imagem</label>
 <input id="field-image" maxlength="180" placeholder="assets/products/exemplo.svg" required>
 <div class="admin-image-preview"><img id="image-preview" alt="Pré-visualização da imagem do produto" hidden><p id="image-preview-status" aria-live="polite">A pré-visualização da imagem aparece aqui.</p></div>
@@ -56,7 +56,7 @@
 <input id="field-icon" maxlength="8" placeholder="◇">
 <label class="admin-label" for="field-description">Descrição</label>
 <textarea id="field-description" rows="5" maxlength="500"></textarea>
-<div class="admin-form-actions"><button type="submit" class="admin-primary">Guardar produto</button><button type="button" class="admin-danger" id="delete-product">Eliminar</button></div>
+<div class="admin-form-actions"><button type="submit" class="admin-primary">Guardar produto</button><button type="button" class="admin-danger" id="delete-product">Eliminar</button></div><p id="field-validation-status" class="admin-validation" aria-live="polite">A validação dos campos aparece aqui enquanto editas.</p>
 <p class="admin-hint">Os preços e descrições continuam a ser demonstrativos. Confirma sempre imagens, fornecedores e informação antes de qualquer lançamento.</p>
 </form>
 </section>
@@ -81,14 +81,27 @@ function safeImagePath(value){
 function validProduct(p){
  return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"].includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
 }
+let imagePreviewTimer;
+function validateForm(showErrors){
+ const name=$("field-name").value.trim(),raw=$("field-price").value.trim(),price=Number(raw.replace(",", ".")),image=$("field-image").value.trim(),status=$("field-validation-status"),errors=[];
+ const nameOk=!!name,priceOk=raw!==""&&Number.isFinite(price)&&price>=0&&price<=99999,imageOk=safeImagePath(image);
+ $("field-name").setCustomValidity(nameOk?"":"Indica o nome do produto.");
+ $("field-price").setCustomValidity(priceOk?"":"Indica um preço válido entre 0 e 99999.");
+ $("field-image").setCustomValidity(imageOk?"":"Usa um caminho válido dentro da pasta assets/.");
+ if(!nameOk)errors.push("nome");if(!priceOk)errors.push("preço");if(!imageOk)errors.push("caminho da imagem");
+ status.classList.toggle("is-invalid",errors.length>0);status.classList.toggle("is-valid",errors.length===0);
+ status.textContent=errors.length?(showErrors?"Verifica: "+errors.join(", ")+".":"Alguns campos ainda precisam de atenção."):"Campos principais válidos. Podes guardar o rascunho.";
+ return errors.length===0;
+}
 function updateImagePreview(){
+ window.clearTimeout(imagePreviewTimer);
  const value=$("field-image").value.trim(),img=$("image-preview"),status=$("image-preview-status");
  img.hidden=true;img.removeAttribute("src");
  if(!value){status.textContent="Indica o caminho de uma imagem para a pré-visualizar.";return;}
  if(!safeImagePath(value)){status.textContent="Caminho inválido. Usa um ficheiro dentro da pasta assets/.";return;}
- img.onload=()=>{img.hidden=false;status.textContent="Pré-visualização carregada.";};
- img.onerror=()=>{img.hidden=true;status.textContent="Não foi possível carregar esta imagem. Confirma o caminho e o nome do ficheiro.";};
- img.src=value;
+ img.onload=()=>{window.clearTimeout(imagePreviewTimer);img.hidden=false;status.textContent="Pré-visualização carregada.";};
+ img.onerror=()=>{window.clearTimeout(imagePreviewTimer);img.hidden=true;status.textContent="Não foi possível carregar esta imagem. Confirma o caminho e o nome do ficheiro.";};
+ status.textContent="A carregar pré-visualização…";imagePreviewTimer=window.setTimeout(()=>{if(!img.complete)status.textContent="A imagem está a demorar mais do que 5 segundos. Confirma o caminho se continuar sem aparecer.";},5000);img.src=value;
 }
 function updateCount(){$("product-count").textContent=products.length+" produto(s)";}
 function renderList(){
@@ -133,7 +146,8 @@ function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,n
 form.addEventListener("submit",e=>{
  e.preventDefault();
  const id=Number($("field-id").value)||Math.max(0,...products.map(p=>Number(p.id)||0))+1;
- const p={id,image:$("field-image").value.trim(),name:$("field-name").value.trim(),category:$("field-category").value,price:Math.round(Number($("field-price").value)*100)/100,icon:$("field-icon").value.trim(),description:$("field-description").value.trim()};
+ const p={id,image:$("field-image").value.trim(),name:$("field-name").value.trim(),category:$("field-category").value,price:Math.round(Number($("field-price").value.trim().replace(",", "."))*100)/100,icon:$("field-icon").value.trim(),description:$("field-description").value.trim()};
+ if(!validateForm(true)){form.reportValidity();return;}
  if(!validProduct(p)){alert("Verifica os campos obrigatórios e o preço.");return;}
  const index=products.findIndex(x=>x.id===id);if(index>=0)products[index]=p;else products.push(p);
  products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();selectProduct(id);
@@ -162,18 +176,21 @@ $("export-js").addEventListener("click",()=>{
  $("draft-status").textContent="Ficheiro products.js exportado. Substitui js/products.js no GitHub.";
 });
 $("admin-search").addEventListener("input",renderList);
+ ["field-name","field-price","field-image"].forEach(id=>$(id).addEventListener("input",()=>validateForm(false)));
  $("field-image").addEventListener("input",updateImagePreview);
 $("import-json").addEventListener("click",()=>$("json-file").click());
 $("json-file").addEventListener("change",async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
-  const parsed=JSON.parse(await file.text());
+  $("draft-status").textContent="A ler o ficheiro selecionado…";
+  const fileText=await file.text();$("draft-status").textContent="A validar os dados importados…";
+  const parsed=JSON.parse(fileText);
   const incoming=Array.isArray(parsed)?parsed:parsed.products;
   if(!Array.isArray(incoming)||!incoming.length||!incoming.every(validProduct)){throw new Error("Formato inválido");}
   const normalized=incoming.map(p=>({...p,id:Number(p.id),price:Number(p.price)})).sort((a,b)=>a.id-b.id);
   if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
   if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
-  products=normalized;
+  products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
   selected=products[0].id;saveDraft();selectProduct(selected);
   $("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
  }catch(err){alert("Não foi possível importar. Usa um JSON com uma lista de produtos válida e IDs únicos.");}
