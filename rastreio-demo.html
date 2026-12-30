@@ -5,13 +5,35 @@
 <main class="page tracking-page" id="main-content"><p class="eyebrow">ACOMPANHAMENTO · LOCAL</p><h1>Rastreio de encomendas de teste.</h1><p class="page-lead">Consulta a sequência de estados das encomendas simuladas neste navegador.</p><div class="notice"><strong>Tracking fictício.</strong> Não consulta transportadoras, não mostra localização real e não deve conter dados de clientes.</div>
 <section class="tracking-panel"><h2>Encomendas</h2><div id="tracking-orders" class="tracking-list"></div></section><section class="tracking-panel" id="tracking-detail" hidden><h2 id="tracking-title">Encomenda</h2><p id="tracking-code" class="tracking-muted"></p><ol id="tracking-timeline" class="tracking-timeline"></ol></section></main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto de demonstração.</p></footer>
-<script src="js/products.js"></script><script src="js/store.js"></script><script>
+<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/store.js"></script>
+<script>
 (function(){
-"use strict";const KEY="noskcaj-demo-orders-v1",states=["Recebida (teste)","A preparar pedido ao fornecedor","Pedido ao fornecedor registado","Enviada pelo fornecedor","Entregue (teste)","Cancelada (teste)"];
-const $=id=>document.getElementById(id);let orders=[];try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");orders=Array.isArray(a)?a.filter(x=>x&&x.demo===true):[]}catch(e){}
+"use strict";
+const KEY="noskcaj-demo-orders-v1",states=["Recebida (teste)","A preparar pedido ao fornecedor","Pedido ao fornecedor registado","Enviada pelo fornecedor","Entregue (teste)","Cancelada (teste)"];
+const $=id=>document.getElementById(id),root=$("tracking-orders"),sb=window.noskcajSupabase;
+let orders=[];
 function date(value){const d=new Date(value);return Number.isNaN(d.getTime())?"Data não registada":new Intl.DateTimeFormat("pt-PT",{dateStyle:"medium",timeStyle:"short"}).format(d);}
-const root=$("tracking-orders");if(!orders.length){const p=document.createElement("p");p.textContent="Ainda não existem encomendas de teste neste navegador.";root.append(p);}
-orders.slice().reverse().forEach(order=>{const b=document.createElement("button");b.type="button";b.className="tracking-choice";b.setAttribute("aria-pressed","false");const strong=document.createElement("strong");strong.textContent=String(order.id||"Encomenda de teste");const span=document.createElement("span");span.textContent=String(order.status||states[0])+" · "+date(order.createdAt);b.append(strong,span);b.addEventListener("click",()=>show(order,b));root.append(b);});
-function show(order,button){root.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));$("tracking-detail").hidden=false;$("tracking-title").textContent=String(order.id||"Encomenda de teste");$("tracking-code").textContent="Código de teste: "+String(order.tracking||"Ainda não atribuído");const history=Array.isArray(order.statusHistory)?order.statusHistory:[];const timeline=history.length?history:[{status:order.status||states[0],at:order.createdAt}];const current=String(order.status||"");const index=states.indexOf(current);const list=$("tracking-timeline");list.replaceChildren();states.forEach((state,i)=>{const li=document.createElement("li");li.className=i<=index&&index>=0?"done":"";const title=document.createElement("strong");title.textContent=state;const when=document.createElement("span");const event=timeline.filter(x=>x&&x.status===state).slice(-1)[0];when.textContent=event?date(event.at):i===0?date(order.createdAt):"Ainda não registado";li.append(title,when);list.append(li);});}
+function renderList(){
+ root.replaceChildren();
+ if(!orders.length){const p=document.createElement("p");p.textContent="Ainda não existem encomendas de teste nesta conta ou navegador.";root.append(p);return;}
+ orders.forEach(order=>{const b=document.createElement("button");b.type="button";b.className="tracking-choice";b.setAttribute("aria-pressed","false");const strong=document.createElement("strong");strong.textContent=String(order.order_code||order.id||"Encomenda de teste");const span=document.createElement("span");span.textContent=String(order.status||states[0])+" · "+date(order.created_at||order.createdAt)+(order.source==="cloud"?" · Conta sincronizada":" · Este dispositivo");b.append(strong,span);b.addEventListener("click",()=>show(order,b));root.append(b);});
+}
+function show(order,button){
+ root.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+ $("tracking-detail").hidden=false;
+ $("tracking-title").textContent=String(order.order_code||order.id||"Encomenda de teste");
+ $("tracking-code").textContent="Código de teste: "+String(order.tracking||"Ainda não atribuído");
+ const history=Array.isArray(order.statusHistory)?order.statusHistory:[];
+ const current=String(order.status||states[0]),index=states.indexOf(current),list=$("tracking-timeline");
+ list.replaceChildren();
+ states.forEach((state,i)=>{const li=document.createElement("li");li.className=i<=index&&index>=0?"done":"";const title=document.createElement("strong");title.textContent=state;const when=document.createElement("span");const event=history.filter(x=>x&&x.status===state).slice(-1)[0];when.textContent=event?date(event.at):i===0?date(order.created_at||order.createdAt):i===index?"Estado atual (teste)":"Ainda não registado";li.append(title,when);list.append(li);});
+}
+async function load(){
+ try{const local=JSON.parse(localStorage.getItem(KEY)||"[]");orders=Array.isArray(local)?local.filter(x=>x&&x.demo===true).map(x=>({...x,source:"local"})):[];}catch(e){orders=[];}
+ if(sb){const {data:{user}}=await sb.auth.getUser();if(user){const {data,error}=await sb.from("demo_orders").select("id,order_code,items,subtotal,status,tracking,created_at").eq("user_id",user.id).eq("demo",true).order("created_at",{ascending:false}).limit(30);if(!error)orders=[...(data||[]).map(x=>({...x,source:"cloud"})),...orders];else{const p=document.createElement("p");p.className="tracking-muted";p.textContent="Não foi possível carregar o histórico sincronizado. A mostrar apenas registos locais.";root.append(p);}}}
+ orders.sort((a,b)=>new Date(b.created_at||b.createdAt||0)-new Date(a.created_at||a.createdAt||0));renderList();
+}
+load();
+if(sb)sb.auth.onAuthStateChange(()=>{load();});
 })();
 </script></body></html>
