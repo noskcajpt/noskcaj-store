@@ -221,7 +221,7 @@ function renderSupplierRegistry(){
   SUPPLIER_CRITERIA.forEach(([key,label])=>{const wrap=document.createElement("div"),lab=document.createElement("label"),select=document.createElement("select");lab.textContent=label;select.name=key;[["","Por avaliar"],["1","1 — Muito fraco"],["2","2 — Fraco"],["3","3 — Aceitável"],["4","4 — Bom"],["5","5 — Muito bom"]].forEach(([v,t])=>{const opt=document.createElement("option");opt.value=v;opt.textContent=t;select.append(opt);});if(evaluation[key])select.value=String(evaluation[key]);lab.append(select);wrap.append(lab);form.append(wrap);});
   const noteWrap=document.createElement("div");noteWrap.style.gridColumn="1/-1";const noteLabel=document.createElement("label");noteLabel.textContent="Provas, observações e data da verificação";const note=document.createElement("textarea");note.maxLength=500;note.placeholder="Regista fontes consultadas, condições, limitações ou dúvidas.";note.value=evaluation.note||"";noteLabel.append(note);noteWrap.append(noteLabel);form.append(noteWrap);
   const save=document.createElement("button");save.type="submit";save.className="admin-secondary";save.textContent="Guardar avaliação";noteWrap.append(save);
-  form.addEventListener("submit",e=>{e.preventDefault();const next=getSupplierRegistry(),target=next.find(x=>x.addedAt===item.addedAt);if(!target)return;const result={note:note.value.trim(),checkedAt:new Date().toISOString()};SUPPLIER_CRITERIA.forEach(([key])=>{const raw=form.elements[key].value;const value=raw===""?null:Number(raw);result[key]=Number.isInteger(value)&&value>=1&&value<=5?value:null;});target.evaluation=result;if(!saveSupplierRegistry(next)){alert("Não foi possível guardar a avaliação neste dispositivo.");return;}renderSupplierRegistry();$("draft-status").textContent="Avaliação guardada localmente. A classificação do fornecedor não foi alterada.";});
+  form.addEventListener("submit",async e=>{e.preventDefault();const next=getSupplierRegistry(),target=next.find(x=>x.addedAt===item.addedAt);if(!target)return;const result={note:note.value.trim(),checkedAt:new Date().toISOString()};SUPPLIER_CRITERIA.forEach(([key])=>{const raw=form.elements[key].value;const value=raw===""?null:Number(raw);result[key]=Number.isInteger(value)&&value>=1&&value<=5?value:null;});target.evaluation=result;if(!saveSupplierRegistry(next)){alert("Não foi possível guardar a avaliação neste dispositivo.");return;}renderSupplierRegistry();$("draft-status").textContent="Avaliação guardada localmente. A classificação do fornecedor não foi alterada.";});
   details.append(summary,form);
   const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";remove.addEventListener("click",()=>{if(!confirm("Remover este fornecedor deste dispositivo?"))return;const next=getSupplierRegistry().filter(x=>x.addedAt!==item.addedAt);saveSupplierRegistry(next);renderSupplierRegistry();});
   card.append(name,priority,meta,url,state,score,details,remove);root.append(card);
@@ -332,8 +332,35 @@ function safeImagePath(value){
  const path=value.trim();
  return /^assets\/[a-zA-Z0-9_./-]+\.(?:svg|png|jpe?g|webp)$/i.test(path)&&!path.includes("..");
 }
+function validVariants(value){
+ if(!Array.isArray(value)||value.length>30)return false;
+ const seen=new Set();
+ for(const item of value){
+  if(typeof item!=="string"||!item.trim()||item.trim().length>60)return false;
+  const key=item.trim().toLocaleLowerCase("pt-PT");
+  if(seen.has(key))return false;
+  seen.add(key);
+ }
+ return true;
+}
 function validProduct(p){
- return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&categories.includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
+ const price=Number(p&&p.price);
+ return !!(p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim().length>0&&p.name.trim().length<=120&&typeof p.category==="string"&&categories.includes(p.category)&&Number.isFinite(price)&&price>=0&&price<=99999&&safeImagePath(p.image)&&validVariants(p.variants||[]));
+}
+function verifyImageFile(path){
+ return new Promise(resolve=>{
+  const img=new Image();let settled=false;
+  const finish=ok=>{if(settled)return;settled=true;img.onload=null;img.onerror=null;resolve(ok);};
+  const timer=window.setTimeout(()=>finish(false),8000);
+  img.onload=()=>{window.clearTimeout(timer);finish(img.naturalWidth>0&&img.naturalHeight>0);};
+  img.onerror=()=>{window.clearTimeout(timer);finish(false);};
+  img.src=path;
+ });
+}
+async function verifyProductImages(items){
+ const paths=[...new Set(items.map(p=>p.image))],results=await Promise.all(paths.map(async path=>[path,await verifyImageFile(path)]));
+ const missing=results.filter(([,ok])=>!ok).map(([path])=>path);
+ if(missing.length)throw new Error("Imagem(ns) não encontrada(s) ou sem resposta: "+missing.slice(0,5).join(", ")+(missing.length>5?"…":""));
 }
 let imagePreviewTimer;
 function validateForm(showErrors){
@@ -537,7 +564,7 @@ function csvRowsToProducts(text){
   const p={id,name:String(raw.name||"").trim(),category:String(raw.category||"").trim(),price,image:String(raw.image||"").trim(),icon:String(raw.icon||"").trim(),description:String(raw.description||"").trim(),supplierName:String(raw.supplierName||"").trim(),supplierSku:String(raw.supplierSku||"").trim(),supplierCost:parseOptionalNumber(raw.supplierCost),supplierShipping:parseOptionalNumber(raw.supplierShipping),supplierStock:stock,deliveryMinDays:minDays,deliveryMaxDays:maxDays,variants:String(raw.variants||"").split("|").map(v=>v.trim()).filter(Boolean),supplierUrl};
   if(!Number.isInteger(id)||id<1)throw new Error("ID inválido na linha "+(index+2));
   if(seen.has(id))throw new Error("ID repetido no CSV: "+id);seen.add(id);
-  if(!validProduct(p))throw new Error("Dados inválidos na linha "+(index+2)+" (nome, categoria, preço ou imagem).");
+  if(!validProduct(p))throw new Error("Dados inválidos na linha "+(index+2)+" (nome, categoria, preço, imagem ou variantes). Confirma também o limite de 30 variantes, 60 caracteres por opção e ausência de opções repetidas.");
   if(!["por_confirmar","disponivel","indisponivel","pausado"].includes(stock))throw new Error("Estado de fornecedor inválido na linha "+(index+2));
   if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays))throw new Error("Prazos inválidos na linha "+(index+2));
   if(supplierUrl&&!/^https:\/\//i.test(supplierUrl))throw new Error("URL do fornecedor deve usar HTTPS na linha "+(index+2));
@@ -565,6 +592,8 @@ $("csv-file").addEventListener("change",async e=>{
   $("draft-status").textContent="A validar cabeçalhos, produtos e fornecedores…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const incoming=csvRowsToProducts(textContent);
+  $("draft-status").textContent="A confirmar se as imagens importadas existem…";
+  await verifyProductImages(incoming);
   const merged=new Map(products.map(p=>[Number(p.id),p]));
   let added=0,updated=0;
   incoming.forEach(p=>{if(merged.has(p.id))updated++;else added++;merged.set(p.id,p);});
@@ -590,6 +619,7 @@ form.addEventListener("submit",e=>{
  if(!validProduct(p)){alert("Verifica os campos obrigatórios e o preço.");return;}
  if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays)){alert("Confirma os prazos: dias inteiros entre 1 e 180 e o mínimo não pode superar o máximo.");return;}
  if(supplierUrl&&!/^https:\/\//i.test(supplierUrl)){alert("A ligação do fornecedor tem de começar por https://.");return;}
+ if(!await verifyImageFile(p.image)){alert("A imagem não foi encontrada ou não pôde ser carregada. Confirma o caminho e tenta novamente.");return;}
  const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";if(index>=0)products[index]=p;else products.push(p);
  products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();recordAdminAudit(action,"#"+id+" · "+p.name);selectProduct(id);
  $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
@@ -631,6 +661,7 @@ $("json-file").addEventListener("change",async e=>{
   if(!Array.isArray(incoming)||!incoming.length||!incoming.every(validProduct)){throw new Error("Formato inválido");}
   const normalized=incoming.map(p=>({...p,id:Number(p.id),price:Number(p.price)})).sort((a,b)=>a.id-b.id);
   if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
+  await verifyProductImages(normalized);
   if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
   products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
