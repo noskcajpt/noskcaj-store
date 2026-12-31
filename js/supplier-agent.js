@@ -25,14 +25,14 @@ function getProducts(){return Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSK
 function metric(value){if(value===null||value===undefined||String(value).trim()==="")return null;const n=Number(value);return Number.isFinite(n)?n:null;}
 function getMap(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
 function analyze(rows){
- const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierSku),p])),byName=new Map(products.map(p=>[norm(p.name),p]));
+ const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierName||"")+"::"+norm(p.supplierSku),p])),byName=new Map(products.map(p=>[norm(p.name),p]));
  const seen=new Set(),markup=Number($("agent-markup").value),supplier=$("agent-source").value.trim()||"Fornecedor não identificado",currency=$("agent-currency").value;
  if(!Number.isFinite(markup)||markup<0||markup>300)throw new Error("O acréscimo deve estar entre 0% e 300%.");
  const items=rows.map((r,i)=>{
   const line=i+2,supplierName=String(r.supplier||r.vendor||r.supplier_name||supplier).trim()||supplier,sku=String(r.sku||r.supplier_sku||"").trim(),name=String(r.name||r.product_name||"").trim(),cost=Number(String(r.supplier_cost||r.cost||"").replace(",","."));
   const image=String(r.image||r.image_url||"").trim(),status=String(r.stock_status||"por_confirmar").trim().toLowerCase()||"por_confirmar";
   const skuKey=norm(supplierName)+"::"+norm(sku),duplicate=sku&&seen.has(skuKey);if(sku)seen.add(skuKey);
-  let product=(r.product_id&&byId.get(String(r.product_id)))||bySku.get(norm(sku))||byId.get(String(map[norm(sku)]||""))||byName.get(norm(name));
+  let product=(r.product_id&&byId.get(String(r.product_id)))||bySku.get(norm(supplierName)+"::"+norm(sku))||bySku.get("::"+norm(sku))||byId.get(String(map[norm(supplierName)+"::"+norm(sku)]||map[norm(sku)]||""))||byName.get(norm(name));
   const errors=[];
   if(!sku)errors.push("SKU em falta");if(!name)errors.push("Nome em falta");
   if(!Number.isFinite(cost)||cost<0||cost>100000)errors.push("Custo inválido");
@@ -104,7 +104,7 @@ $("agent-approve").addEventListener("click",async()=>{
   if(!confirm("Enviar "+mapped.length+" atualização(ões) de produtos existentes para o catálogo de demonstração? Produtos novos e linhas com erros não serão enviados."))return;
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLIC_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({products:mapped})});
   const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Falha ao atualizar catálogo.");
-  const map=getMap();ready.forEach(x=>{map[norm(x.sku)]=x.productId;});localStorage.setItem(KEY,JSON.stringify(map));
+  const map=getMap();ready.forEach(x=>{map[norm(x.supplier)+"::"+norm(x.sku)]=x.productId;});localStorage.setItem(KEY,JSON.stringify(map));
   $("agent-status").textContent="Aprovação concluída: "+result.saved+" produto(s) atualizado(s) na base de dados. Este processo não confirma stock real nem contacta o fornecedor.";
  }catch(e){$("agent-status").textContent=e.message||"Não foi possível aplicar as alterações.";}
  finally{button.disabled=!analysis?.items.some(x=>x.canApply&&x.autoCandidate);}
