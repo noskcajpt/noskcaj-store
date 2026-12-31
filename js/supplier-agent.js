@@ -249,13 +249,21 @@ function reviewPriority(item){
 function renderReviewQueue(){
  const body=$("feed-review-rows"),count=$("feed-review-count");if(!body)return;
  const queue=readReviewQueue(),pending=queue.filter(x=>x.status==="pending");
- if(count)count.textContent=String(pending.length);
+ const validated=queue.filter(x=>x.status==="validated"),rejected=queue.filter(x=>x.status==="rejected");
+ const high=pending.filter(x=>reviewPriority(x)==="Alta");
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+ set("feed-review-count",pending.length);
+ set("feed-review-total",queue.length);
+ set("feed-review-validated",validated.length);
+ set("feed-review-rejected",rejected.length);
+ set("feed-review-high",high.length);
  const filter=$("feed-review-filter")?.value||"all";
- const visible=queue.filter(x=>filter==="all"||x.status===filter).sort((a,b)=>{
+ const query=String($("feed-review-search")?.value||"").trim().toLocaleLowerCase("pt");
+ const visible=queue.filter(x=>(filter==="all"||x.status===filter)&&(!query||[x.sku,x.supplier,x.type,x.field,x.before,x.after,x.reviewNote,x.reason].some(v=>String(v??"").toLocaleLowerCase("pt").includes(query)))).sort((a,b)=>{
   const rank={Alta:0,Média:1,Baixa:2,Informativa:3};return (rank[reviewPriority(a)]??4)-(rank[reviewPriority(b)]??4)||Date.parse(b.createdAt)-Date.parse(a.createdAt);
  });
  body.replaceChildren();
- if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent="Não existem itens para este filtro.";tr.append(td);body.append(tr);return;}
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent=query?"Não foram encontrados resultados para esta pesquisa.":"Não existem itens para este filtro.";tr.append(td);body.append(tr);return;}
  visible.forEach(item=>{
   const tr=document.createElement("tr");
   const priority=reviewPriority(item);
@@ -286,6 +294,7 @@ function changeReviewStatus(id,status){
  const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Decisão registada no histórico local. Não foi aplicada qualquer alteração ao catálogo.";
 }
 $("feed-review-filter")?.addEventListener("change",renderReviewQueue);
+$("feed-review-search")?.addEventListener("input",renderReviewQueue);
 $("feed-add-review")?.addEventListener("click",()=>{
  if(!lastDiff.length)return;
  const q=readReviewQueue(),batchId=Date.now().toString(36),anomalies=detectAnomalies(lastDiff);
