@@ -21,7 +21,7 @@ Adicionar estas variáveis em **Settings → Variables and Secrets**:
 Não adicionar `service_role`, secret key, password ou qualquer credencial privada ao repositório.
 
 ## Integração da sessão
-O script `js/auth.js` escreve um cookie de sessão de curta duração para que o middleware consiga validar o token. O cookie contém um access token e não substitui a validação no servidor. A sessão continua a ser validada contra o Supabase em cada pedido administrativo. A renovação e saída da sessão atualizam/limpam o cookie.
+O script `js/auth.js` pede ao endpoint same-origin `/__admin/session` que valide a sessão. O middleware confirma o utilizador e o cargo `admin`, e só então define o cookie `HttpOnly; Secure; SameSite=Strict`. O JavaScript não consegue ler o cookie. A saída da conta chama o endpoint DELETE para o limpar. A página administrativa volta a validar a sessão e o cargo no Supabase em cada pedido.
 
 ## Antes de considerar concluído
 1. Publicar esta branch no Cloudflare Pages, sem desligar o GitHub Pages.
