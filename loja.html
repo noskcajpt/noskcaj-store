@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="description" content="Explora o catálogo demonstrativo NOSKCAJ. Pesquisa, filtra e ordena a seleção de produtos.">
+<meta name="description" content="Explora a coleção NOSKCAJ. Pesquisa, filtra e descobre produtos por categoria.">
 <meta name="theme-color" content="#2e1065">
 <title>Loja — NOSKCAJ</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -21,7 +21,7 @@
 <main id="main-content" tabindex="-1" class="page shop-page">
 <p class="eyebrow">A COLEÇÃO NOSKCAJ</p>
 <h1>Explora a loja.</h1>
-<p class="page-lead">15 produtos demonstrativos para a primeira seleção. Preços ilustrativos, não são ofertas de venda.</p>
+<p class="page-lead">Descobre a seleção NOSKCAJ por categoria, pesquisa e preferências.</p>
 <section class="shop-filter-panel" aria-label="Pesquisa e filtros de produtos">
 <div class="shop-search-wrap"><label for="search">Pesquisa</label><input id="search" type="search" placeholder="O que procuras?" autocomplete="off"><span class="search-hint">Pesquisa instantânea por nome, categoria ou descrição.</span></div>
 <div class="shop-filter-row">
@@ -33,7 +33,7 @@
 <div id="active-filters" class="active-filters" aria-live="polite"></div>
 </section>
 <div id="products" class="product-grid" aria-live="polite"></div>
-<p class="notice">Catálogo de demonstração. Nenhum produto está disponível para compra até serem confirmados fornecedores, preços finais, segurança, conformidade e entregas.</p>
+<p class="notice">A informação de preço, disponibilidade e entrega será apresentada quando estiver confirmada para cada artigo.</p>
 </main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
 <script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supabase-catalog.js"></script><script src="js/favorites-sync.js"></script><script src="js/store.js"></script>
@@ -80,7 +80,7 @@ function render(){
  if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
  else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
  else if(sort.value==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"pt"));
- count.textContent=list.length+" de "+all.length+" produtos demonstrativos";
+ count.textContent=list.length+" de "+all.length+" produtos";
  root.innerHTML="";
  if(list.length){root.innerHTML=list.map(window.card).join("");if(window.watchProductImages)window.watchProductImages(root);}
  else{
