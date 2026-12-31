@@ -65,6 +65,14 @@
 <button type="button" class="admin-secondary" id="sync-database">Sincronizar catálogo com Supabase</button><button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
+<section class="supplier-hub" aria-labelledby="catalog-versions-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">VERSÕES E RECUPERAÇÃO</p><h2 id="catalog-versions-title">Versões do catálogo</h2></div></div>
+ <p>Guarda automaticamente uma versão sempre que um rascunho é guardado e o conteúdo mudou. As versões ficam apenas neste navegador; podes restaurar uma cópia ou exportar/importar o histórico.</p>
+ <div class="admin-toolbar-actions" style="margin:10px 0"><button type="button" class="admin-secondary" id="catalog-version-save">Criar versão agora</button><button type="button" class="admin-secondary" id="catalog-version-export">Exportar versões JSON</button><button type="button" class="admin-secondary" id="catalog-version-import">Importar versões JSON</button><input id="catalog-version-file" type="file" accept=".json,application/json" hidden><button type="button" class="admin-secondary" id="catalog-version-clear">Apagar versões</button></div>
+ <p class="admin-hint" id="catalog-version-status" aria-live="polite">A carregar versões locais…</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produtos</th><th>Versão</th><th>Ações</th></tr></thead><tbody id="catalog-version-rows"><tr><td colspan="4">Ainda não existem versões guardadas.</td></tr></tbody></table></div>
+ <p class="admin-hint">Máximo de 30 versões por navegador. A importação não publica nem sincroniza nada. Exporta cópias regularmente para não dependeres apenas do armazenamento local.</p>
+</section>
 <section class="supplier-hub" aria-labelledby="admin-audit-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CONTROLO LOCAL</p><h2 id="admin-audit-title">Histórico de alterações do catálogo</h2></div></div>
  <p>Regista operações feitas neste navegador: criação, edição, remoção, importações, exportações e gravação de rascunhos. Guarda apenas a ação, a data e contagens/identificadores de produtos — não guarda credenciais nem dados de clientes.</p>
@@ -539,6 +547,62 @@ function clearForm(){
  form.reset();$("field-id").value="";refreshSupplierChoices();$("delete-product").disabled=true;updateImagePreview();validateForm(false);
  renderList();
 }
+const CATALOG_VERSIONS_KEY="noskcaj-catalog-versions-v1";
+function readCatalogVersions(){try{const v=JSON.parse(localStorage.getItem(CATALOG_VERSIONS_KEY)||"[]");return Array.isArray(v)?v:[];}catch(_){return [];}}
+function catalogFingerprint(items){return JSON.stringify(items.map(p=>({...p})).sort((a,b)=>Number(a.id)-Number(b.id)));}
+function renderCatalogVersions(){
+ const body=$("catalog-version-rows");if(!body)return;
+ const versions=readCatalogVersions().slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ body.replaceChildren();
+ if(!versions.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="Ainda não existem versões guardadas.";tr.append(td);body.append(tr);}
+ versions.forEach(v=>{
+  const tr=document.createElement("tr");
+  [new Date(v.createdAt).toLocaleString("pt-PT"),String(v.products.length),v.label||"Cópia automática"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+  const actions=document.createElement("td"),restore=document.createElement("button");restore.type="button";restore.className="admin-secondary";restore.textContent="Restaurar";
+  restore.addEventListener("click",()=>{
+   if(!Array.isArray(v.products)||!v.products.every(validProduct)||new Set(v.products.map(p=>Number(p.id))).size!==v.products.length){alert("Esta versão não passou na validação. Não foi restaurada.");return;}
+   if(!confirm("Restaurar a versão de "+new Date(v.createdAt).toLocaleString("pt-PT")+"? O rascunho atual será substituído."))return;
+   products=v.products.map(p=>({...p,variants:[...(p.variants||[])]}));selected=products.length?products[0].id:null;
+   saveDraft();if(selected!==null)selectProduct(selected);else clearForm();
+   recordAdminAudit("versao_catalogo_restaurada",new Date(v.createdAt).toISOString()+" · "+products.length+" produtos");
+   $("catalog-version-status").textContent="Versão restaurada para o rascunho local. Exporta products.js se quiseres preparar uma publicação manual.";
+  });
+  actions.append(restore);tr.append(actions);body.append(tr);
+ });
+ $("catalog-version-status").textContent=versions.length+" versão(ões) guardadas neste navegador.";
+}
+function saveCatalogVersion(label){
+ const current=products.map(p=>({...p,variants:Array.isArray(p.variants)?[...p.variants]:[]}));
+ const versions=readCatalogVersions();
+ if(versions.length&&catalogFingerprint(versions[versions.length-1].products)===catalogFingerprint(current)){
+  renderCatalogVersions();return false;
+ }
+ versions.push({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),label:String(label||"Cópia automática").slice(0,80),products:current});
+ try{localStorage.setItem(CATALOG_VERSIONS_KEY,JSON.stringify(versions.slice(-30)));renderCatalogVersions();return true;}
+ catch(_){$("catalog-version-status").textContent="Não foi possível guardar a versão. Exporta o catálogo manualmente.";return false;}
+}
+$("catalog-version-save")?.addEventListener("click",()=>{const saved=saveCatalogVersion("Versão manual");$("catalog-version-status").textContent=saved?"Nova versão guardada.":"O catálogo não mudou ou não foi possível guardar.";});
+$("catalog-version-export")?.addEventListener("click",()=>{const data={format:"noskcaj-catalog-versions",version:1,exportedAt:new Date().toISOString(),versions:readCatalogVersions()};downloadText("noskcaj-versoes-catalogo.json",JSON.stringify(data,null,2),"application/json");});
+$("catalog-version-import")?.addEventListener("click",()=>$("catalog-version-file").click());
+$("catalog-version-file")?.addEventListener("change",async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  if(file.size>5000000)throw new Error("O ficheiro excede 5 MB.");
+  const data=JSON.parse(await file.text());
+  if(!data||data.format!=="noskcaj-catalog-versions"||data.version!==1||!Array.isArray(data.versions)||data.versions.length>100)throw new Error("Formato de versões inválido.");
+  const imported=data.versions.map(v=>{
+   if(!v||typeof v.createdAt!=="string"||!Number.isFinite(Date.parse(v.createdAt))||!Array.isArray(v.products)||!v.products.length||v.products.length>2000||!v.products.every(validProduct)||new Set(v.products.map(p=>Number(p.id))).size!==v.products.length)throw new Error("Uma das versões contém dados inválidos.");
+   return {id:String(v.id||Date.now()),createdAt:new Date(v.createdAt).toISOString(),label:String(v.label||"Versão importada").slice(0,80),products:v.products.map(p=>({...p,id:Number(p.id),price:Number(p.price)}))};
+  });
+  const merged=new Map(readCatalogVersions().map(v=>[v.id,v]));imported.forEach(v=>merged.set(v.id,v));
+  const result=[...merged.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).slice(-30);
+  localStorage.setItem(CATALOG_VERSIONS_KEY,JSON.stringify(result));renderCatalogVersions();
+  $("catalog-version-status").textContent=imported.length+" versão(ões) importadas. As versões importadas não foram verificadas externamente.";
+ }catch(err){alert("Não foi possível importar o histórico: "+(err.message||"ficheiro inválido"));}
+ finally{e.target.value="";}
+});
+$("catalog-version-clear")?.addEventListener("click",()=>{if(!confirm("Apagar todas as versões guardadas neste navegador?"))return;localStorage.removeItem(CATALOG_VERSIONS_KEY);renderCatalogVersions();});
+
 const ADMIN_AUDIT_KEY="noskcaj-admin-catalog-audit-v1";
 function readAdminAudit(){try{const data=JSON.parse(localStorage.getItem(ADMIN_AUDIT_KEY)||"[]");return Array.isArray(data)?data:[];}catch(_){return [];}}
 function recordAdminAudit(action,detail){
@@ -561,7 +625,7 @@ $("admin-audit-export")?.addEventListener("click",()=>{
 });
 $("admin-audit-clear")?.addEventListener("click",()=>{if(!confirm("Apagar o histórico local de alterações do catálogo?"))return;localStorage.removeItem(ADMIN_AUDIT_KEY);renderAdminAudit();});
 function saveDraft(){
- try{localStorage.setItem(KEY,JSON.stringify(products));$("draft-status").textContent="Rascunho guardado neste dispositivo.";recordAdminAudit("rascunho_guardado",products.length+" produtos no rascunho");}
+ try{localStorage.setItem(KEY,JSON.stringify(products));saveCatalogVersion("Cópia automática ao guardar rascunho");$("draft-status").textContent="Rascunho guardado neste dispositivo.";recordAdminAudit("rascunho_guardado",products.length+" produtos no rascunho");}
  catch(e){$("draft-status").textContent="Não foi possível guardar neste dispositivo. Exporta o ficheiro para não perderes as alterações.";}
 }
 function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,null,2)+";\n";}
@@ -665,7 +729,7 @@ $("csv-file").addEventListener("change",async e=>{
  finally{e.target.value="";}
 });
 
-form.addEventListener("submit",e=>{
+form.addEventListener("submit",async e=>{
  e.preventDefault();
  const id=Number($("field-id").value)||Math.max(0,...products.map(p=>Number(p.id)||0))+1;
  const optionalMoney=id=>{const raw=$(id).value.trim();if(!raw)return null;const n=Number(raw.replace(",", "."));return Number.isFinite(n)&&n>=0?Math.round(n*100)/100:null;};
@@ -734,6 +798,7 @@ try{
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
 renderAdminAudit();
+renderCatalogVersions();
 renderCategorySelect();renderCategoryManager();
 if(products.length)selectProduct(products[0].id);else clearForm();
 renderList();
