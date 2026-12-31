@@ -433,3 +433,12 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Deteta variantes vazias/repetidas e produtos marcados como aprovados sem disponibilidade do fornecedor confirmada.
 - Mostra gravidade (crítico, elevado ou médio), produtos afetados e detalhe; permite filtrar e exportar JSON.
 - A análise é indicativa, não consulta fornecedores, não calcula impostos/comissões nem prova que os dados externos estão corretos. Não altera nem bloqueia automaticamente o catálogo.
+
+
+## Histórico e alertas de preços
+- Regista alterações ao preço de venda, custo do fornecedor e portes quando um produto é editado ou importado por CSV/JSON.
+- Mostra valores anteriores/novos e variação percentual, com limite configurável entre 1% e 100% (predefinição 10%).
+- Sinaliza variações de 30% ou mais como elevadas; outras variações acima do limiar escolhido são médias.
+- Calcula alertas indicativos quando custo do produto mais portes registados igualam ou ultrapassam o preço de venda.
+- Permite filtrar por campo, exportar o histórico e apagar os registos; conserva até 1.000 alterações localmente.
+- Os alertas não atualizam preços automaticamente e não incluem impostos, comissões, publicidade, taxas ou outros custos não registados. Não representam margem líquida nem aconselhamento de preços.
