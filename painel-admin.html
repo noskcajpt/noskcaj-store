@@ -83,7 +83,12 @@ function renderOperations(){
  const snapshots=readRows("noskcaj-agent-feed-snapshots-v1"),queue=readRows("noskcaj-agent-review-queue-v1");
  const pending=queue.filter(x=>x&&x.status==="pending"),approvals=catalog.filter(p=>p&&p.approvalStatus==="approved").length,rejected=catalog.filter(p=>p&&p.approvalStatus==="rejected").length;
  const stockPending=catalog.filter(p=>!p||p.supplierStock!=="disponivel").length,missing=catalog.filter(p=>!p||!p.supplierName||!p.supplierSku).length;
- const alerts=queue.filter(x=>x&&x.status==="pending"&&(x.severity==="Alta"||x.priority==="Alta")).length;
+ const alerts=queue.filter(x=>{
+  if(!x||x.status!=="pending")return false;
+  const before=Number(String(x.before??"").replace(",", ".")),after=Number(String(x.after??"").replace(",", "."));
+  if(x.field==="Disponibilidade"&&/indisponivel|pausado|unavailable|out.of.stock/i.test(String(x.after??"")))return true;
+  return x.field==="Custo"&&Number.isFinite(before)&&before>0&&Number.isFinite(after)&&Math.abs((after-before)/before)>=0.2;
+ }).length;
  const sourcePending=sources.filter(x=>!x||x.auth!=="review"||x.status!=="ready").length;
  const values={"ops-feed-versions":snapshots.length,"ops-review-pending":pending.length,"ops-source-pending":sourcePending,"ops-stock-pending":stockPending,"ops-approved":approvals,"ops-rejected":rejected,"ops-alerts":alerts,"ops-missing":missing};
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
