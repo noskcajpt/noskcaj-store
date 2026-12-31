@@ -22,6 +22,7 @@ function inferCategory(name,provided){
  const found=rules.find(x=>x[1].test(n));return found?found[0]:"Outros";
 }
 function getProducts(){return Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSKCAJ_PRODUCTS:[];}
+function metric(value){if(value===null||value===undefined||String(value).trim()==="")return null;const n=Number(value);return Number.isFinite(n)?n:null;}
 function getMap(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
 function analyze(rows){
  const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierSku),p])),byName=new Map(products.map(p=>[norm(p.name),p]));
@@ -42,7 +43,7 @@ function analyze(rows){
   if(currency!=="EUR")errors.push("Converter o custo para EUR antes de aprovar; a conversão automática ainda não está disponível");
   const proposedPrice=Number.isFinite(cost)?Math.round(cost*(1+markup/100)*100)/100:0;
   const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplier)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
-  return {line,sku,name,cost,currency,proposedPrice,status,supplier,salesUnits:Number.isFinite(Number(r.sales_units))&&r.sales_units!==null?Number(r.sales_units):null,popularityScore:Number.isFinite(Number(r.popularity_score))&&r.popularity_score!==null?Number(r.popularity_score):null,rating:Number.isFinite(Number(r.rating))&&r.rating!==null?Number(r.rating):null,reviewCount:Number.isFinite(Number(r.review_count))&&r.review_count!==null?Number(r.review_count):null,bestsellerRank:Number.isFinite(Number(r.bestseller_rank))&&r.bestseller_rank!==null?Number(r.bestseller_rank):null,productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
+  return {line,sku,name,cost,currency,proposedPrice,status,supplier,salesUnits:metric(r.sales_units),popularityScore:metric(r.popularity_score),rating:metric(r.rating),reviewCount:metric(r.review_count),bestsellerRank:metric(r.bestseller_rank),productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
  });
  const ranked=items.map(item=>{
   const hasSales=Number.isFinite(item.salesUnits),hasPopularity=Number.isFinite(item.popularityScore),hasRank=Number.isFinite(item.bestsellerRank),hasReviews=Number.isFinite(item.reviewCount)&&item.reviewCount>0&&Number.isFinite(item.rating);
