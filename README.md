@@ -401,3 +401,11 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - As variantes são validadas como lista: máximo de 30 opções, 60 caracteres por opção, sem valores vazios nem duplicados (ignorando maiúsculas/minúsculas).
 - As importações são verificadas antes de substituir ou atualizar o rascunho. Se alguma validação falhar, o catálogo anterior mantém-se.
 - A verificação da imagem confirma que o ficheiro carrega no navegador; não verifica direitos de utilização, qualidade comercial, correspondência do produto ou fiabilidade do fornecedor.
+
+
+## Aprovação local de produtos (demonstração)
+- O editor inclui uma fila de revisão com estados por rever, aprovado localmente e rejeitado, além de filtro e exportação JSON.
+- Para aprovar localmente, exige nome, descrição, categoria, imagem com caminho permitido, fornecedor, SKU, custo, portes, disponibilidade indicada como disponível, URL HTTPS do fornecedor, preço dentro dos limites e variantes válidas. A imagem é novamente carregada no momento da aprovação.
+- A rejeição exige uma nota; um produto pode ser reaberto para nova revisão. As decisões são registadas no histórico local do editor.
+- O estado é guardado apenas no rascunho local do navegador. Não cria publicação, não altera o catálogo público, não sincroniza uma decisão de aprovação com o Supabase e não constitui validação comercial ou legal.
+- A aprovação técnica local significa apenas que os campos obrigatórios estão preenchidos. Uma revisão final independente por um adulto responsável continua necessária antes de qualquer utilização comercial.
