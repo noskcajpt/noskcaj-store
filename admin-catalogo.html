@@ -709,7 +709,7 @@ function buildPriceAlerts(){
  return alerts.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }
 function renderPriceHistory(){
- const history=readPriceHistory().slice().reverse(),filter=$("price-alert-filter")?.value||"",alerts=buildPriceAlerts(),visible=history.filter(item=>!filter||item.label===filter),body=$("price-history-rows");
+ const history=readPriceHistory().slice().reverse(),filter=$("price-alert-filter")?.value||"",alerts=buildPriceAlerts(),visible=[...history,...alerts.filter(item=>item.kind==="Margem pressionada")].filter(item=>!filter||item.label===filter||item.kind===filter).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)),body=$("price-history-rows");
  $("price-alert-high").textContent=alerts.filter(x=>x.severity==="Elevado").length;
  $("price-alert-medium").textContent=alerts.filter(x=>x.severity==="Médio").length;
  $("price-history-count").textContent=history.length;
