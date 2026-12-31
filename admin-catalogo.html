@@ -126,6 +126,15 @@
  <div class="admin-toolbar-actions"><select id="bulk-category" aria-label="Categoria a aplicar"><option value="">Escolher categoria…</option></select><button type="button" class="admin-secondary" id="bulk-apply-category">Aplicar categoria</button><select id="bulk-stock" aria-label="Disponibilidade a aplicar"><option value="">Escolher disponibilidade…</option><option value="por_confirmar">Por confirmar</option><option value="disponivel">Disponível (confirmado manualmente)</option><option value="indisponivel">Indisponível</option><option value="pausado">Pausado</option></select><button type="button" class="admin-secondary" id="bulk-apply-stock">Aplicar disponibilidade</button><button type="button" class="admin-secondary" id="bulk-clear-selection">Limpar seleção</button></div>
  <p class="admin-hint">Não elimina produtos, não publica alterações e não altera registos no Supabase.</p>
 </div>
+<section class="supplier-hub" aria-labelledby="product-approval-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">FLUXO DE REVISÃO</p><h2 id="product-approval-title">Aprovação de produtos</h2></div></div>
+ <p>Fluxo local de demonstração. Produtos só podem receber o estado «Aprovado para revisão final» quando os campos obrigatórios estiverem completos e a imagem carregar. Isto não publica produtos nem representa autorização comercial.</p>
+ <div class="supplier-overview"><div><strong id="approval-pending">0</strong><span>Por rever</span></div><div><strong id="approval-approved">0</strong><span>Aprovados localmente</span></div><div><strong id="approval-rejected">0</strong><span>Rejeitados</span></div><div><strong id="approval-blocked">0</strong><span>Com requisitos em falta</span></div></div>
+ <div class="admin-toolbar-actions" style="margin:10px 0"><label class="admin-label" for="approval-filter">Filtrar</label><select id="approval-filter"><option value="">Todos os estados</option><option value="pending">Por rever</option><option value="approved">Aprovados localmente</option><option value="rejected">Rejeitados</option><option value="blocked">Com requisitos em falta</option></select><button type="button" class="admin-secondary" id="approval-export">Exportar relatório JSON</button></div>
+ <p class="admin-hint" id="approval-status" aria-live="polite">A carregar fila de revisão…</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produto</th><th>Estado</th><th>Requisitos</th><th>Nota</th><th>Ações</th></tr></thead><tbody id="approval-rows"><tr><td colspan="5">A carregar…</td></tr></tbody></table></div>
+ <p class="admin-hint">O estado e as notas são guardados no rascunho local deste dispositivo. A aprovação não substitui verificação independente por um adulto responsável nem valida direitos de imagem, segurança, qualidade ou conformidade do produto.</p>
+</section>
 <section class="supplier-hub" aria-labelledby="catalog-quality-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">QUALIDADE DO CATÁLOGO</p><h2 id="catalog-quality-title">Duplicados e limpeza</h2></div><button type="button" class="admin-secondary" id="catalog-quality-export">Exportar relatório JSON</button></div>
  <p>Procura possíveis duplicados por ID, fornecedor + SKU e fornecedor + nome normalizado. Também assinala campos incompletos. Os resultados são sugestões para revisão: nada é apagado, fundido ou alterado automaticamente.</p>
@@ -425,6 +434,54 @@ function buildCatalogQualityReport(){
  }).filter(Boolean);
  return {format:"noskcaj-catalog-quality",version:1,generatedAt:new Date().toISOString(),summary:{duplicateGroups:findings.length,duplicateProducts:new Set(findings.flatMap(x=>x.items.map(p=>p.id))).size,incompleteProducts:incomplete.length},duplicates:findings,incomplete};
 }
+const APPROVAL_STATES={pending:"Por rever",approved:"Aprovado localmente",rejected:"Rejeitado"};
+function productReadiness(p){
+ const missing=[];
+ if(!String(p.name||"").trim())missing.push("nome");
+ if(!String(p.description||"").trim())missing.push("descrição");
+ if(!safeImagePath(p.image))missing.push("imagem válida");
+ if(!String(p.category||"").trim())missing.push("categoria");
+ if(!String(p.supplierName||"").trim())missing.push("fornecedor");
+ if(!String(p.supplierSku||"").trim())missing.push("SKU");
+ if(p.supplierCost===null||p.supplierCost===undefined||p.supplierCost===""||!Number.isFinite(Number(p.supplierCost))||Number(p.supplierCost)<0)missing.push("custo");
+ if(p.supplierShipping===null||p.supplierShipping===undefined||p.supplierShipping===""||!Number.isFinite(Number(p.supplierShipping))||Number(p.supplierShipping)<0)missing.push("portes");
+ if(p.supplierStock!=="disponivel")missing.push("disponibilidade confirmada manualmente");
+ if(!/^https:\/\//i.test(String(p.supplierUrl||"")))missing.push("URL HTTPS do fornecedor");
+ if(!Number.isFinite(Number(p.price))||Number(p.price)<0||Number(p.price)>99999)missing.push("preço válido");
+ if(!Array.isArray(p.variants)||!validVariants(p.variants))missing.push("variantes válidas");
+ return missing;
+}
+function renderProductApprovals(){
+ const body=$("approval-rows");if(!body)return;
+ const records=products.map(p=>({p,status:APPROVAL_STATES[p.approvalStatus]?p.approvalStatus:"pending",missing:productReadiness(p)}));
+ $("approval-pending").textContent=records.filter(x=>x.status==="pending"&&!x.missing.length).length;
+ $("approval-approved").textContent=records.filter(x=>x.status==="approved").length;
+ $("approval-rejected").textContent=records.filter(x=>x.status==="rejected").length;
+ $("approval-blocked").textContent=records.filter(x=>x.missing.length).length;
+ const filter=$("approval-filter").value;
+ const visible=records.filter(x=>!filter||(filter==="blocked"?x.missing.length>0:x.status===filter));
+ body.replaceChildren();
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Não existem produtos neste filtro.";tr.append(td);body.append(tr);}
+ visible.forEach(({p,status,missing})=>{
+  const tr=document.createElement("tr");
+  const values=[ "#"+p.id+" · "+p.name, missing.length?"Bloqueado · "+(APPROVAL_STATES[status]||"Por rever"):APPROVAL_STATES[status], missing.length?missing.join(", "):"Requisitos preenchidos", p.approvalNote||"—" ];
+  values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+  const actions=document.createElement("td");
+  const approve=document.createElement("button");approve.type="button";approve.className="admin-secondary";approve.textContent="Aprovar";approve.disabled=missing.length>0||status==="approved";approve.addEventListener("click",async()=>{
+   if(!await verifyImageFile(p.image)){p.approvalStatus="pending";p.approvalNote="Imagem não carregou na verificação.";saveDraft();renderProductApprovals();return;}
+   p.approvalStatus="approved";p.approvalNote="Requisitos técnicos preenchidos; aguarda revisão final responsável.";p.approvalUpdatedAt=new Date().toISOString();saveDraft();recordAdminAudit("produto_aprovado_localmente","#"+p.id+" · "+p.name);renderProductApprovals();
+  });
+  const reject=document.createElement("button");reject.type="button";reject.className="admin-secondary";reject.textContent="Rejeitar";reject.disabled=status==="rejected";reject.style.marginLeft="5px";reject.addEventListener("click",()=>{
+   const note=prompt("Indica o motivo da rejeição (máximo 200 caracteres):");if(note===null)return;if(!note.trim()||note.trim().length>200){alert("Indica um motivo entre 1 e 200 caracteres.");return;}
+   p.approvalStatus="rejected";p.approvalNote=note.trim();p.approvalUpdatedAt=new Date().toISOString();saveDraft();recordAdminAudit("produto_rejeitado_localmente","#"+p.id+" · "+p.name);renderProductApprovals();
+  });
+  const reset=document.createElement("button");reset.type="button";reset.className="admin-secondary";reset.textContent="Reabrir";reset.style.marginLeft="5px";reset.disabled=status==="pending";reset.addEventListener("click",()=>{p.approvalStatus="pending";p.approvalNote="";p.approvalUpdatedAt=new Date().toISOString();saveDraft();recordAdminAudit("produto_reaberto","#"+p.id+" · "+p.name);renderProductApprovals();});
+  actions.append(approve,reject,reset);tr.append(actions);body.append(tr);
+ });
+ $("approval-status").textContent=visible.length+" produto(s) apresentados · "+records.filter(x=>x.missing.length).length+" com requisitos em falta.";
+}
+$("approval-filter")?.addEventListener("change",renderProductApprovals);
+$("approval-export")?.addEventListener("click",()=>{const data={format:"noskcaj-product-approval-demo",version:1,exportedAt:new Date().toISOString(),items:products.map(p=>({id:p.id,name:p.name,status:APPROVAL_STATES[p.approvalStatus]?p.approvalStatus:"pending",missing:productReadiness(p),note:p.approvalNote||"",updatedAt:p.approvalUpdatedAt||null}))};downloadText("noskcaj-aprovacao-produtos-demo.json",JSON.stringify(data,null,2),"application/json");});
 function renderCatalogQuality(){
  const report=buildCatalogQualityReport(),body=$("catalog-quality-rows");if(!body)return;
  $("quality-duplicate-groups").textContent=report.summary.duplicateGroups;
@@ -467,7 +524,7 @@ function renderList(){
   });
  });
  if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
- updateCount();updateBulkSelectionUI();renderCatalogQuality();
+ updateCount();updateBulkSelectionUI();renderCatalogQuality();renderProductApprovals();
 }
 function selectProduct(id){
  const p=products.find(x=>x.id===id);if(!p)return;
@@ -494,7 +551,7 @@ function renderAdminAudit(){
  const rows=readAdminAudit(),filter=$("admin-audit-filter")?.value||"",visible=rows.filter(x=>!filter||x.action===filter).slice().reverse();
  $("admin-audit-count").textContent=visible.length+" registo(s) apresentados · "+rows.length+" no histórico local.";body.replaceChildren();
  if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="Não existem registos para este filtro.";tr.append(td);body.append(tr);return;}
- const labels={produto_criado:"Produto criado",produto_editado:"Produto editado",produto_removido:"Produto removido",importacao_csv:"Importação CSV",importacao_json:"Importação JSON",rascunho_guardado:"Rascunho guardado",catalogo_restaurado:"Catálogo publicado restaurado",exportacao_products_js:"Exportação products.js",categoria_em_massa:"Categoria aplicada em grupo",disponibilidade_em_massa:"Disponibilidade alterada em grupo"};
+ const labels={produto_aprovado_localmente:"Produto aprovado localmente",produto_rejeitado_localmente:"Produto rejeitado",produto_reaberto:"Produto reaberto",produto_criado:"Produto criado",produto_editado:"Produto editado",produto_removido:"Produto removido",importacao_csv:"Importação CSV",importacao_json:"Importação JSON",rascunho_guardado:"Rascunho guardado",catalogo_restaurado:"Catálogo publicado restaurado",exportacao_products_js:"Exportação products.js",categoria_em_massa:"Categoria aplicada em grupo",disponibilidade_em_massa:"Disponibilidade alterada em grupo"};
  visible.forEach(item=>{const tr=document.createElement("tr");[new Date(item.at).toLocaleString("pt-PT"),labels[item.action]||item.action,item.detail||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});body.append(tr);});
 }
 $("admin-audit-filter")?.addEventListener("change",renderAdminAudit);
