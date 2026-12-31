@@ -119,6 +119,13 @@
 <div class="admin-panel-head"><h2>Produtos</h2><button type="button" class="admin-primary" id="new-product">+ Novo produto</button></div>
 <label class="admin-label" for="admin-search">Pesquisar catálogo</label>
 <input id="admin-search" type="search" placeholder="Nome ou categoria">
+<div id="bulk-product-actions" class="supplier-agent-result" style="margin-top:12px">
+ <strong>Operações em grupo</strong><p class="admin-hint">Seleciona produtos para alterar vários de uma vez. As alterações ficam no rascunho local.</p>
+ <label class="admin-label" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="bulk-select-visible"> Selecionar todos os produtos visíveis</label>
+ <p id="bulk-selection-count" aria-live="polite">0 produtos selecionados</p>
+ <div class="admin-toolbar-actions"><select id="bulk-category" aria-label="Categoria a aplicar"><option value="">Escolher categoria…</option></select><button type="button" class="admin-secondary" id="bulk-apply-category">Aplicar categoria</button><select id="bulk-stock" aria-label="Disponibilidade a aplicar"><option value="">Escolher disponibilidade…</option><option value="por_confirmar">Por confirmar</option><option value="disponivel">Disponível (confirmado manualmente)</option><option value="indisponivel">Indisponível</option><option value="pausado">Pausado</option></select><button type="button" class="admin-secondary" id="bulk-apply-stock">Aplicar disponibilidade</button><button type="button" class="admin-secondary" id="bulk-clear-selection">Limpar seleção</button></div>
+ <p class="admin-hint">Não elimina produtos, não publica alterações e não altera registos no Supabase.</p>
+</div>
 <div id="admin-product-list" class="admin-product-list"></div>
 <div class="admin-import-row">
 <button type="button" class="admin-secondary" id="export-csv-catalog">Exportar catálogo CSV</button>
@@ -294,7 +301,12 @@ function renderCategoryManager(){
   const up=document.createElement("button");up.type="button";up.className="admin-secondary";up.textContent="↑";up.disabled=index===0;up.setAttribute("aria-label","Mover "+name+" para cima");up.addEventListener("click",()=>{[categories[index-1],categories[index]]=[categories[index],categories[index-1]];saveCategories();renderCategoryManager();renderList();});
   const down=document.createElement("button");down.type="button";down.className="admin-secondary";down.textContent="↓";down.disabled=index===categories.length-1;down.setAttribute("aria-label","Mover "+name+" para baixo");down.addEventListener("click",()=>{[categories[index+1],categories[index]]=[categories[index],categories[index+1]];saveCategories();renderCategoryManager();renderList();});
   const rename=document.createElement("button");rename.type="button";rename.className="admin-secondary";rename.textContent="Renomear";rename.addEventListener("click",()=>{const next=prompt("Novo nome para «"+name+"»:",name);if(next===null)return;const value=next.trim();if(!value||value.length>40){alert("O nome deve ter entre 1 e 40 caracteres.");return;}if(categories.some(x=>x.toLocaleLowerCase("pt-PT")===value.toLocaleLowerCase("pt-PT")&&x!==name)){alert("Já existe uma categoria com esse nome.");return;}categories[index]=value;products=products.map(p=>p.category===name?{...p,category:value}:p);saveCategories();saveDraft();renderCategorySelect(value);renderCategoryManager();renderList();$("category-manager-status").textContent="Categoria renomeada localmente; "+count+" produto(s) atualizado(s) no rascunho.";});
-  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";remove.disabled=count>0;remove.addEventListener("click",()=>{if(count>0)return;if(!confirm("Remover a categoria «"+name+"»?"))return;categories=categories.filter(x=>x!==name);if(!categories.length)categories=[...INITIAL_CATEGORIES];saveCategories();renderCategorySelect();renderCategoryManager();renderList();});
+  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";remove.disabled=count>0;remove.addEventListener("click",()=>{if(count>0)return;if(!confirm("Remover a categoria «"+name+"»?"))return;categories=categories.filter(x=>x!==name);if(!categories.length)categories=[...INITIAL_CATEGORIES];saveCategories();renderCategorySelect();renderCategoryManager();
+const bulkCategory=$("bulk-category");categories.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;bulkCategory.append(option);});
+$("bulk-select-visible").addEventListener("change",()=>{getVisibleProducts().forEach(p=>{if($("bulk-select-visible").checked)bulkSelected.add(p.id);else bulkSelected.delete(p.id);});renderList();});
+$("bulk-clear-selection").addEventListener("click",()=>{bulkSelected.clear();renderList();});
+$("bulk-apply-category").addEventListener("click",()=>{const category=bulkCategory.value;if(!category){alert("Escolhe uma categoria.");return;}const ids=[...bulkSelected];if(!ids.length){alert("Seleciona pelo menos um produto.");return;}if(!confirm("Atribuir a categoria «"+category+"» a "+ids.length+" produto(s) no rascunho?"))return;products=products.map(p=>bulkSelected.has(p.id)?{...p,category}:p);saveDraft();recordAdminAudit("categoria_em_massa",ids.length+" produto(s) → "+category);renderList();renderCategoryManager();$("draft-status").textContent="Categoria aplicada a "+ids.length+" produto(s) no rascunho local.";});
+$("bulk-apply-stock").addEventListener("click",()=>{const stock=$("bulk-stock").value;if(!stock){alert("Escolhe um estado de disponibilidade.");return;}const ids=[...bulkSelected];if(!ids.length){alert("Seleciona pelo menos um produto.");return;}if(!confirm("Aplicar o estado «"+stock+"» a "+ids.length+" produto(s)? Isto não confirma stock externo."))return;products=products.map(p=>bulkSelected.has(p.id)?{...p,supplierStock:stock}:p);saveDraft();recordAdminAudit("disponibilidade_em_massa",ids.length+" produto(s) → "+stock);renderList();$("draft-status").textContent="Estado atualizado em "+ids.length+" produto(s). Continua a ser um registo manual do rascunho.";});renderList();});
   actions.append(up,down,rename,remove);card.append(title,meta,actions);root.append(card);
  });
  $("category-manager-status").textContent=categories.length+" categoria(s) · "+products.length+" produtos no rascunho.";renderCategorySelect($("field-category").value);
@@ -307,6 +319,7 @@ $("category-reset").addEventListener("click",()=>{const used=[...new Set(product
 
 window.getNoskcajAdminDraft=()=>products.map(p=>({...p,variants:Array.isArray(p.variants)?[...p.variants]:[]}));
 let selected=products.length?products[0].id:null;
+const bulkSelected=new Set();
 function safeImagePath(value){
  if(typeof value!=="string"||!value.trim())return false;
  const path=value.trim();
@@ -344,15 +357,27 @@ function updateCount(){
  $("supplier-pending").textContent=products.filter(p=>(p.supplierStock||"por_confirmar")==="por_confirmar"||!p.supplierName||!p.supplierSku||!p.supplierUrl).length;
  $("supplier-paused").textContent=products.filter(p=>["indisponivel","pausado"].includes(p.supplierStock)).length;
 }
-function renderList(){
+function getVisibleProducts(){
  const q=window.normalizeStoreSearch?window.normalizeStoreSearch($("admin-search").value):$("admin-search").value.trim().toLowerCase();
+ return products.filter(p=>(window.normalizeStoreSearch?window.normalizeStoreSearch(p.name+" "+p.category):(p.name+" "+p.category).toLowerCase()).includes(q));
+}
+function updateBulkSelectionUI(){
+ const visible=getVisibleProducts(),selectedVisible=visible.filter(p=>bulkSelected.has(p.id)).length;
+ $("bulk-selection-count").textContent=bulkSelected.size+" produto(s) selecionado(s)";
+ const selectAll=$("bulk-select-visible");selectAll.checked=visible.length>0&&selectedVisible===visible.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<visible.length;selectAll.disabled=!visible.length;
+}
+function renderList(){
  list.replaceChildren();
- const filtered=products.filter(p=>(window.normalizeStoreSearch?window.normalizeStoreSearch(p.name+" "+p.category):(p.name+" "+p.category).toLowerCase()).includes(q));
+ const filtered=getVisibleProducts();
+ for(const id of [...bulkSelected])if(!products.some(p=>p.id===id))bulkSelected.delete(id);
  categories.forEach(category=>{
   const group=filtered.filter(p=>p.category===category);
   if(!group.length)return;
   const heading=document.createElement("h3");heading.className="admin-category-heading";heading.textContent=category+" · "+group.length;list.append(heading);
   group.forEach(p=>{
+   const row=document.createElement("div");row.className="admin-product-row";row.style.display="grid";row.style.gridTemplateColumns="auto minmax(0,1fr)";row.style.gap="8px";row.style.alignItems="center";
+   const checkLabel=document.createElement("label");checkLabel.style.display="flex";checkLabel.style.alignItems="center";checkLabel.style.justifyContent="center";checkLabel.style.padding="8px";checkLabel.setAttribute("aria-label","Selecionar "+p.name);
+   const check=document.createElement("input");check.type="checkbox";check.checked=bulkSelected.has(p.id);check.setAttribute("aria-label","Selecionar "+p.name);check.addEventListener("change",()=>{if(check.checked)bulkSelected.add(p.id);else bulkSelected.delete(p.id);updateBulkSelectionUI();});checkLabel.append(check);
    const b=document.createElement("button");b.type="button";b.className="admin-product-option"+(p.id===selected?" is-selected":"");
    const thumb=document.createElement("img");thumb.className="admin-product-thumb";thumb.src=p.image;thumb.alt="";thumb.loading="lazy";thumb.onerror=()=>{thumb.hidden=true;};
    const details=document.createElement("span");details.className="admin-product-details";
@@ -367,11 +392,11 @@ function renderList(){
    const costValue=Number.isFinite(Number(p.supplierCost))&&p.supplierCost!==null?"Custo: "+Number(p.supplierCost).toFixed(2)+" €":"Custo por preencher";
    const shippingValue=Number.isFinite(Number(p.supplierShipping))&&p.supplierShipping!==null?" · Portes: "+Number(p.supplierShipping).toFixed(2)+" €":"";
    cost.textContent=costValue+shippingValue;
-   details.append(name,meta,supplier,cost);b.append(thumb,details);b.addEventListener("click",()=>selectProduct(p.id));list.append(b);
+   details.append(name,meta,supplier,cost);b.append(thumb,details);b.addEventListener("click",()=>selectProduct(p.id));row.append(checkLabel,b);list.append(row);
   });
  });
  if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
- updateCount();
+ updateCount();updateBulkSelectionUI();
 }
 function selectProduct(id){
  const p=products.find(x=>x.id===id);if(!p)return;
