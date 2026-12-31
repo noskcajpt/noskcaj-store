@@ -352,3 +352,8 @@ O painel da fila apresenta contadores do histórico total, pendentes, validados 
 ### Histórico de decisões e reabertura de revisões
 
 Cada decisão de validação ou rejeição acrescenta um registo datado ao histórico local do item, incluindo a nota associada. Itens já revistos podem ser reabertos para voltarem ao estado pendente; a decisão anterior não é apagada. A interface indica quantos registos existem e mantém a data da última revisão. A reabertura não altera produtos, preços, stock ou dados na base de dados.
+
+
+### Painel de desempenho do agente
+
+A página do agente apresenta indicadores locais calculados a partir das versões de feed guardadas: número de versões, produtos e fornecedores na última versão, diferenças e anomalias da última comparação, revisões pendentes e histórico das últimas oito versões. Só conta versões guardadas manualmente; não representa atividade automática, vendas ou desempenho comercial real. Os dados permanecem no navegador.
