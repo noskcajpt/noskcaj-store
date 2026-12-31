@@ -305,3 +305,7 @@ A página `agente-fornecedores.html` aceita também ficheiros JSON locais e norm
 ### Fila de revisão do agente de fornecedores
 
 As diferenças entre versões de feeds podem ser enviadas para uma fila local no navegador, onde cada item pode ficar pendente, validado para revisão administrativa ou rejeitado. A fila pode ser exportada em JSON e não altera o catálogo, preços, disponibilidade ou encomendas. A validação nesta demonstração não equivale a uma aprovação comercial nem a uma publicação.
+
+## Seleção de produtos populares pelo agente
+
+O agente pode priorizar candidatos de cada fornecedor com base em métricas explícitas presentes no feed: unidades vendidas, contagem de vendas/pedidos, score de popularidade, ranking de bestseller, classificação e volume de avaliações. O limite é configurável (1–100, predefinição 10). Produtos sem métricas ficam excluídos da seleção prioritária; não são estimados números. A ordenação é indicativa, pois métricas de fornecedores diferentes podem não ser comparáveis. Produtos novos ficam em revisão e não são publicados automaticamente.
