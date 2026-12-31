@@ -35,6 +35,7 @@ async function loadAccount(user){
  try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}
  syncing=true;saveLocal((remote||[]).map(x=>x.product_id));syncing=false;
  say("Sessão ativa. Perfil e favoritos sincronizados com a base de dados.");
+ return role;
 }
 async function refresh(){const {data:{user},error}=await sb.auth.getUser();if(error){say(error.message,true);return;}if(user){recovery.hidden=true;await loadAccount(user);}else{signed.hidden=true;formWrap.hidden=false;}}
 $("auth-forgot-toggle").addEventListener("click",()=>{resetRequest.hidden=!resetRequest.hidden;if(!resetRequest.hidden){$("auth-reset-email").value=email.value.trim();$("auth-reset-email").focus();}});
@@ -55,7 +56,7 @@ form.addEventListener("submit",async e=>{
    else say("Registo iniciado. Se a confirmação por email estiver ativa, confirma a conta antes de iniciar sessão.");
   }else{
    const {data,error}=await sb.auth.signInWithPassword({email:mail,password:pass});
-   if(error)throw error;await loadAccount(data.user);
+   if(error)throw error;const role=await loadAccount(data.user);if(role==="admin"){const requested=new URLSearchParams(location.search).get("next");if(requested){try{const target=new URL(requested,location.origin);const allowed=["/painel-admin.html","/admin-catalogo.html","/fontes-fornecedores.html","/agente-fornecedores.html","/integracoes-demo.html","/rastreio-demo.html","/gestao-encomendas.html","/relatorios-demo.html","/configuracoes-demo.html","/gestao-permissoes-demo.html"];if(target.origin===location.origin&&allowed.includes(target.pathname))location.assign(target.pathname+target.search+target.hash);}catch(e){}}}
   }
  }catch(err){say(err.message||"Não foi possível concluir a operação.",true);}
  finally{form.querySelectorAll("button").forEach(b=>b.disabled=false);}
