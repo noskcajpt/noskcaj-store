@@ -29,9 +29,9 @@ function analyze(rows){
  const seen=new Set(),markup=Number($("agent-markup").value),supplier=$("agent-source").value.trim()||"Fornecedor não identificado",currency=$("agent-currency").value;
  if(!Number.isFinite(markup)||markup<0||markup>300)throw new Error("O acréscimo deve estar entre 0% e 300%.");
  const items=rows.map((r,i)=>{
-  const line=i+2,sku=String(r.sku||r.supplier_sku||"").trim(),name=String(r.name||r.product_name||"").trim(),cost=Number(String(r.supplier_cost||r.cost||"").replace(",","."));
+  const line=i+2,supplierName=String(r.supplier||r.vendor||r.supplier_name||supplier).trim()||supplier,sku=String(r.sku||r.supplier_sku||"").trim(),name=String(r.name||r.product_name||"").trim(),cost=Number(String(r.supplier_cost||r.cost||"").replace(",","."));
   const image=String(r.image||r.image_url||"").trim(),status=String(r.stock_status||"por_confirmar").trim().toLowerCase()||"por_confirmar";
-  const duplicate=sku&&seen.has(norm(sku));if(sku)seen.add(norm(sku));
+  const skuKey=norm(supplierName)+"::"+norm(sku),duplicate=sku&&seen.has(skuKey);if(sku)seen.add(skuKey);
   let product=(r.product_id&&byId.get(String(r.product_id)))||bySku.get(norm(sku))||byId.get(String(map[norm(sku)]||""))||byName.get(norm(name));
   const errors=[];
   if(!sku)errors.push("SKU em falta");if(!name)errors.push("Nome em falta");
@@ -42,31 +42,38 @@ function analyze(rows){
   if(!["EUR","USD","GBP"].includes(currency))errors.push("Moeda inválida");
   if(currency!=="EUR")errors.push("Converter o custo para EUR antes de aprovar; a conversão automática ainda não está disponível");
   const proposedPrice=Number.isFinite(cost)?Math.round(cost*(1+markup/100)*100)/100:0;
-  const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplier)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
-  return {line,sku,name,cost,currency,proposedPrice,status,supplier,salesUnits:metric(r.sales_units),popularityScore:metric(r.popularity_score),rating:metric(r.rating),reviewCount:metric(r.review_count),bestsellerRank:metric(r.bestseller_rank),productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
+  const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplierName)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
+  return {line,sku,name,cost,currency,proposedPrice,status,supplier:supplierName,salesUnits:metric(r.sales_units),popularityScore:metric(r.popularity_score),rating:metric(r.rating),reviewCount:metric(r.review_count),bestsellerRank:metric(r.bestseller_rank),productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
  });
- const ranked=items.map(item=>{
+ const scored=items.map(item=>{
   const hasSales=Number.isFinite(item.salesUnits),hasPopularity=Number.isFinite(item.popularityScore),hasRank=Number.isFinite(item.bestsellerRank),hasReviews=Number.isFinite(item.reviewCount)&&item.reviewCount>0&&Number.isFinite(item.rating);
   const evidence=hasSales||hasPopularity||hasRank||hasReviews;
   const score=(hasSales?Math.max(0,item.salesUnits):0)*1000000+(hasPopularity?Math.max(0,item.popularityScore):0)*1000+(hasRank?100000/Math.max(1,item.bestsellerRank):0)+(hasReviews?Math.max(0,Math.min(5,item.rating))*Math.log10(item.reviewCount+1):0);
   return {...item,rankingScore:score,hasPopularityEvidence:evidence};
- }).sort((a,b)=>b.rankingScore-a.rankingScore);
- const topLimit=Math.max(1,Math.min(100,Number($("agent-top-limit")?.value)||10));
- let eligible=0;
- ranked.forEach((item,index)=>{
-  item.supplierRank=item.hasPopularityEvidence?index+1:null;
-  item.priority=item.hasPopularityEvidence&&eligible<topLimit?"Selecionado — popular/mais vendido":"Não selecionado";
-  item.autoCandidate= item.hasPopularityEvidence&&eligible<topLimit&&!item.errors.length;
-  if(item.hasPopularityEvidence)eligible++;
  });
- return {items:ranked,markup,supplier,currency,topLimit,selected:ranked.filter(x=>x.autoCandidate).length,createdAt:new Date().toISOString()};
+ const topLimit=Math.max(1,Math.min(100,Number($("agent-top-limit")?.value)||10));
+ const groups=new Map();scored.forEach(item=>{if(!groups.has(item.supplier))groups.set(item.supplier,[]);groups.get(item.supplier).push(item);});
+ const ranked=[];
+ groups.forEach((group,supplierName)=>{
+  group.sort((a,b)=>b.rankingScore-a.rankingScore);
+  let eligible=0;
+  group.forEach((item,index)=>{
+   item.supplierRank=item.hasPopularityEvidence?index+1:null;
+   item.priority=item.hasPopularityEvidence&&eligible<topLimit?"Selecionado — popular/mais vendido":"Não selecionado";
+   item.autoCandidate=item.hasPopularityEvidence&&eligible<topLimit&&!item.errors.length;
+   if(item.hasPopularityEvidence)eligible++;
+   ranked.push(item);
+  });
+ });
+ const suppliers=[...groups.keys()];
+ return {items:ranked,markup,supplier,suppliers,currency,topLimit,selected:ranked.filter(x=>x.autoCandidate).length,createdAt:new Date().toISOString()};
 }
 function render(){
  const a=analysis;if(!a)return;
  $("agent-total").textContent=a.items.length;$("agent-matched").textContent=a.items.filter(x=>x.productId&&!x.errors.length).length;$("agent-new").textContent=a.items.filter(x=>!x.productId&&!x.errors.length).length;$("agent-errors").textContent=a.items.filter(x=>x.errors.length).length;if($("agent-selected"))$("agent-selected").textContent=a.selected;
  const body=$("agent-rows");body.replaceChildren();
  a.items.forEach((item,index)=>{
-  const tr=document.createElement("tr");const vals=[item.line,item.name||"Sem nome",item.currency+" "+(Number(item.cost)||0).toFixed(2),item.currency+" "+item.proposedPrice.toFixed(2),item.status];
+  const tr=document.createElement("tr");const vals=[item.line,item.supplier,item.name||"Sem nome",item.currency+" "+(Number(item.cost)||0).toFixed(2),item.currency+" "+item.proposedPrice.toFixed(2),item.status];
   vals.forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
   const mapping=document.createElement("td"),select=document.createElement("select");const none=document.createElement("option");none.value="";none.textContent="Sem correspondência";select.append(none);
   getProducts().forEach(p=>{const op=document.createElement("option");op.value=String(p.id);op.textContent=String(p.name)+" (#"+p.id+")";select.append(op);});
@@ -111,9 +118,10 @@ function snapshotFromAnalysis(){
  const entries={};
  analysis.items.forEach(item=>{
   if(!item.sku)return;
-  entries[norm(item.sku)]={sku:item.sku,name:item.name,cost:item.cost,image:item.candidate.image,status:item.status,variants:item.candidate.variants,category:item.candidate.category};
+  const key=norm(item.supplier)+"::"+norm(item.sku);
+  entries[key]={supplier:item.supplier,sku:item.sku,name:item.name,cost:item.cost,image:item.candidate.image,status:item.status,variants:item.candidate.variants,category:item.candidate.category};
  });
- return {id:Date.now(),createdAt:new Date().toISOString(),supplier:analysis.supplier,currency:analysis.currency,items:entries,count:Object.keys(entries).length};
+ return {id:Date.now(),createdAt:new Date().toISOString(),supplier:analysis.suppliers.join(" | "),currency:analysis.currency,items:entries,count:Object.keys(entries).length};
 }
 function compareSnapshots(previous,current){
  if(previous.supplier!==current.supplier)throw new Error("O nome do fornecedor não coincide com a versão guardada.");
@@ -222,10 +230,10 @@ $("feed-clear-review")?.addEventListener("click",()=>{
 
 
 const CANDIDATE_KEY="noskcaj-agent-popular-candidates-v1";
-function getCandidates(){return analysis?analysis.items.filter(x=>x.autoCandidate).slice(0,analysis.topLimit):[];}
+function getCandidates(){return analysis?analysis.items.filter(x=>x.autoCandidate):[];}
 function renderCandidateCatalog(){
  const body=$("candidate-rows");if(!body)return;
- const items=getCandidates();$("candidate-count").textContent=String(items.length);$("candidate-supplier").textContent=analysis?.supplier||"—";
+ const items=getCandidates();$("candidate-count").textContent=String(items.length);$("candidate-supplier").textContent=analysis?String(analysis.suppliers.length)+" fornecedor(es)": "—";
  $("candidate-save").disabled=!items.length;$("candidate-export").disabled=!items.length;body.replaceChildren();
  if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Ainda não existem candidatos com métricas e dados válidos.";tr.append(td);body.append(tr);return;}
  items.forEach(item=>{
@@ -233,20 +241,20 @@ function renderCandidateCatalog(){
   img.alt="Imagem de "+item.name;img.loading="lazy";img.width=54;img.height=54;img.style.objectFit="contain";img.style.borderRadius="6px";img.style.background="#f7f5fa";
   if(/^https:\/\//i.test(item.candidate.image)||/^assets\/[a-z0-9_./-]+$/i.test(item.candidate.image))img.src=item.candidate.image;else img.alt="Imagem indisponível";
   imgCell.append(img);tr.append(imgCell);
-  [item.name,item.sku,item.currency+" "+item.proposedPrice.toFixed(2),item.salesUnits===null?"Não indicado":String(item.salesUnits),item.popularityScore===null?"Não indicada":String(item.popularityScore),item.candidate.category].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
+  [item.supplier,item.name,item.sku,item.currency+" "+item.proposedPrice.toFixed(2),item.salesUnits===null?"Não indicado":String(item.salesUnits),item.popularityScore===null?"Não indicada":String(item.popularityScore),item.candidate.category].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
   body.append(tr);
  });
- $("candidate-status").textContent=items.length+" produto(s) candidatos do fornecedor "+analysis.supplier+". A lista é uma seleção local, ainda não publicada.";
+ $("candidate-status").textContent=items.length+" produto(s) candidatos, selecionados individualmente por fornecedor ("+analysis.suppliers.join(", ")+"). A lista é local e ainda não publicada.";
 }
 $("candidate-save")?.addEventListener("click",()=>{
  const items=getCandidates();if(!items.length||!analysis)return;
- const record={id:Date.now(),savedAt:new Date().toISOString(),supplier:analysis.supplier,currency:analysis.currency,items:items.map(x=>({sku:x.sku,name:x.name,category:x.candidate.category,description:x.candidate.description,image:x.candidate.image,illustrativePrice:x.proposedPrice,salesUnits:x.salesUnits,popularityScore:x.popularityScore,rating:x.rating,reviewCount:x.reviewCount,bestsellerRank:x.bestsellerRank,variants:x.candidate.variants,stockStatus:x.status,source:"feed-importado-manualmente",published:false}))};
+ const record={id:Date.now(),savedAt:new Date().toISOString(),suppliers:analysis.suppliers,currency:analysis.currency,items:items.map(x=>({supplier:x.supplier,sku:x.sku,name:x.name,category:x.candidate.category,description:x.candidate.description,image:x.candidate.image,illustrativePrice:x.proposedPrice,salesUnits:x.salesUnits,popularityScore:x.popularityScore,rating:x.rating,reviewCount:x.reviewCount,bestsellerRank:x.bestsellerRank,variants:x.candidate.variants,stockStatus:x.status,source:"feed-importado-manualmente",published:false}))};
  let saved=[];try{saved=JSON.parse(localStorage.getItem(CANDIDATE_KEY)||"[]");if(!Array.isArray(saved))saved=[];}catch(_){}
  saved.push(record);localStorage.setItem(CANDIDATE_KEY,JSON.stringify(saved.slice(-50)));
- $("candidate-status").textContent="Lista guardada neste dispositivo: "+items.length+" candidatos. Nenhum produto foi publicado.";
+ $("candidate-status").textContent="Lista guardada neste dispositivo: "+items.length+" candidatos de "+analysis.suppliers.length+" fornecedor(es). Nenhum produto foi publicado.";
 });
 $("candidate-export")?.addEventListener("click",()=>{
- if(!analysis)return;const items=getCandidates();download("noskcaj-candidatos-populares.json",JSON.stringify({createdAt:new Date().toISOString(),supplier:analysis.supplier,mode:"unpublished-candidates",items:items.map(x=>({sku:x.sku,name:x.name,category:x.candidate.category,description:x.candidate.description,image:x.candidate.image,illustrativePrice:x.proposedPrice,salesUnits:x.salesUnits,popularityScore:x.popularityScore,rating:x.rating,reviewCount:x.reviewCount,bestsellerRank:x.bestsellerRank,variants:x.candidate.variants,stockStatus:x.status,published:false}))},null,2),"application/json");
+ if(!analysis)return;const items=getCandidates();download("noskcaj-candidatos-populares.json",JSON.stringify({createdAt:new Date().toISOString(),suppliers:analysis.suppliers,mode:"unpublished-candidates",items:items.map(x=>({supplier:x.supplier,sku:x.sku,name:x.name,category:x.candidate.category,description:x.candidate.description,image:x.candidate.image,illustrativePrice:x.proposedPrice,salesUnits:x.salesUnits,popularityScore:x.popularityScore,rating:x.rating,reviewCount:x.reviewCount,bestsellerRank:x.bestsellerRank,variants:x.candidate.variants,stockStatus:x.status,published:false}))},null,2),"application/json");
 });
 $("candidate-clear")?.addEventListener("click",()=>{
  if(!confirm("Apagar todas as listas de candidatos guardadas neste navegador?"))return;
