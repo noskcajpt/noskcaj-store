@@ -372,3 +372,8 @@ O painel permite filtrar o histórico por últimos 7 dias, últimos 30 dias ou t
 ### Histórico local de análises do agente
 
 Cada importação CSV/JSON regista uma execução local com data, estado, número de linhas, candidatos selecionados e erros. O histórico mantém até 50 registos, pode ser exportado em JSON ou apagado. Guarda apenas metadados de contagem e mensagens de erro, não o conteúdo integral dos ficheiros. Não representa atividade agendada nem execução 24/7.
+
+
+### Histórico local de alterações do catálogo
+
+A área de administração apresenta um histórico local das operações principais do catálogo: criação, edição, remoção, importação CSV/JSON, gravação de rascunho, reposição do catálogo publicado e exportação de products.js. O histórico mantém até 100 entradas, pode ser filtrado, exportado em JSON ou apagado. Guarda apenas data, ação e um detalhe curto, sem credenciais ou dados de clientes. Não é auditoria de segurança nem registo central do servidor.
