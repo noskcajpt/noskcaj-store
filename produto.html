@@ -48,21 +48,21 @@
     const product = products.find(item => item.id === id);
     const root = document.getElementById("detail");
     if (!product) {
-      root.innerHTML = '<div class="product-not-found"><p class="eyebrow">NOSKCAJ COLLECTION</p><h1>Produto não encontrado</h1><p>Este produto pode já não estar disponível no catálogo de demonstração.</p><a class="primary-link" href="loja.html">Explorar a loja</a></div>';
+      root.innerHTML = '<div class="product-not-found"><p class="eyebrow">NOSKCAJ COLLECTION</p><h1>Produto não encontrado</h1><p>Este produto não está disponível no catálogo atual.</p><a class="primary-link" href="loja.html">Explorar a loja</a></div>';
       document.getElementById("related-section").hidden = true;
       return;
     }
     if(window.recordProductView)window.recordProductView(product.id);
     document.title = product.name + " — NOSKCAJ";
     const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) metaDescription.content = product.name + " — ficha de catálogo demonstrativa NOSKCAJ. Disponibilidade e características por confirmar.";
+    if (metaDescription) metaDescription.content = product.name + " — ficha de produto NOSKCAJ. Disponibilidade e características sujeitas a confirmação.";
     const safe = value => String(value).replace(/[&<>"']/g, char => ({
       "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
     }[char]));
     const name = safe(product.name);
     const category = safe(product.category);
     const description = safe(product.description);
-    const price = window.money(product.price);
+    const price = "Preço a anunciar";
     const image = safe(product.image);
     const categoryNotes = {
       "Tecnologia":["Compatibilidade","Modelo e dispositivos suportados por confirmar."],
@@ -79,15 +79,15 @@
     root.innerHTML = `
       <section class="product-detail">
         <div class="product-gallery">
-          <div class="detail-art" role="group" aria-label="Galeria demonstrativa do produto">
-            <img id="product-main-image" src="${image}" alt="Ilustração de catálogo de ${name}" loading="eager">
-            <small>ILUSTRAÇÃO — NÃO É FOTOGRAFIA REAL</small>
+          <div class="detail-art" role="group" aria-label="Galeria do produto">
+            <img id="product-main-image" src="${image}" alt="Imagem de catálogo de ${name}" loading="eager">
+            <small>IMAGEM DE CATÁLOGO</small>
           </div>
           <div class="gallery-thumbs">
             <button class="gallery-thumb is-active" type="button" aria-label="Ver ilustração do produto" aria-pressed="true"><img src="${image}" alt=""></button>
             <span class="gallery-caption">1 ilustração disponível</span>
           </div>
-          <p class="gallery-disclaimer">As fotografias reais e imagens adicionais serão adicionadas depois da escolha e validação do fornecedor.</p>
+          <p class="gallery-disclaimer">As imagens e características específicas serão confirmadas na ficha final do produto.</p>
         </div>
         <div class="detail-copy">
           <p class="eyebrow">NOSKCAJ SELECT · ${category}</p>
@@ -99,90 +99,23 @@
             <div><span>02</span><p><strong>${safe(notes[0])}</strong><br>${safe(notes[1])}</p></div>
             <div><span>03</span><p><strong>Disponibilidade</strong><br>${safe(stockLabels[product.supplierStock]||"Por confirmar")}</p></div>
           </div>
-          <div class="notice"><strong>Pré-visualização do catálogo.</strong><br>O preço é ilustrativo e este produto não está disponível para compra. Os dados de fornecedor e disponibilidade são registos manuais de catálogo, não uma confirmação em tempo real.</div>
-          ${Array.isArray(product.variants)&&product.variants.length?`<div class="detail-variant-control"><label for="demo-variant">Escolher variante</label><select id="demo-variant">${product.variants.map(v=>`<option value="${safe(v)}">${safe(v)}</option>`).join("")}</select></div>`:""}
-          <div class="detail-purchase-controls"><label for="demo-quantity">Quantidade</label><div class="detail-quantity"><button type="button" id="quantity-minus" aria-label="Diminuir quantidade">−</button><input id="demo-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><button type="button" id="quantity-plus" aria-label="Aumentar quantidade">+</button></div></div>
-          <button class="detail-cart-button" type="button" id="demo-add">Adicionar ao Carrinho</button>
+          <div class="notice"><strong>Disponibilidade a confirmar.</strong><br>O preço final, as características e as condições de entrega serão apresentados quando estiverem confirmados.</div>
+          <p class="detail-footnote">Este artigo ainda não está disponível para compra. Guarda-o nos favoritos para o encontrares facilmente.</p>
           <button class="detail-compare-button compare-toggle" type="button" data-compare-toggle="${safe(product.id)}" aria-pressed="${String(window.isCompared&&window.isCompared(product.id))}">${window.isCompared&&window.isCompared(product.id)?"Na comparação":"Comparar produto"}</button>
-          <p class="detail-footnote">O carrinho é apenas uma simulação e não cria encomendas nem pagamentos. Quantidade máxima: 99 unidades por produto.</p>
         </div>
       </section>
-      <details class="product-info-accordion" open><summary>Envios e disponibilidade</summary><p id="supplier-availability">${safe(supplierInfo)} ${safe(deliveryInfo)} ${safe(variantInfo)} Não existem entregas ativas nesta demonstração.</p></details><details class="product-info-accordion"><summary>Especificações</summary><p>${safe(variantInfo)} As características técnicas serão preenchidas após validação documental do fornecedor.</p></details><details class="product-info-accordion"><summary>Garantia e devoluções</summary><p>As condições legais e comerciais ainda não estão definidas. Esta página é apenas uma demonstração.</p></details>
+      <details class="product-info-accordion" open><summary>Envios e disponibilidade</summary><p id="supplier-availability">${safe(supplierInfo)} ${safe(deliveryInfo)} ${safe(variantInfo)} As condições de entrega serão indicadas quando estiverem confirmadas.</p></details><details class="product-info-accordion"><summary>Especificações</summary><p>${safe(variantInfo)} As características técnicas serão apresentadas após confirmação da informação do produto.</p></details><details class="product-info-accordion"><summary>Garantia e devoluções</summary><p>As condições de garantia e devolução serão publicadas antes de qualquer compra.</p></details>
       <section class="spec-section">
         <div class="section-head"><div><p class="eyebrow">INFORMAÇÃO DO PRODUTO</p><h2>Características</h2></div></div>
         <div class="spec-grid">
           <div><span>Categoria</span><strong>${category}</strong></div>
           <div><span>Referência de catálogo</span><strong>NJ-${String(product.id).padStart(3,"0")}</strong></div>
-          <div><span>Estado</span><strong>Em validação</strong></div>
-          <div><span>Preço apresentado</span><strong>Valor ilustrativo</strong></div>
+          <div><span>Disponibilidade</span><strong>A confirmar</strong></div>
+          <div><span>Preço</span><strong>A anunciar</strong></div>
         </div>
         <p class="spec-note">As características técnicas específicas serão preenchidas quando existir um fornecedor selecionado e informação verificável sobre o produto.</p>
       </section>
-      <section class="review-demo">
-        <div><p class="eyebrow">OPINIÕES</p><h2>Avaliações</h2><p>Avaliações públicas e verificadas ainda não estão disponíveis.</p></div>
-        <div class="review-placeholder">
-          <span class="demo-label">ÁREA DE TESTE — PRIVADA</span>
-          <strong>Experimenta avaliar este produto</strong>
-          <p>A tua avaliação fica apenas neste navegador. Não é publicada, não é enviada à NOSKCAJ e não conta para uma classificação real.</p>
-          <form id="demo-review-form" class="demo-review-form">
-            <label for="demo-review-rating">A tua classificação de teste</label>
-            <select id="demo-review-rating" required><option value="5">★★★★★ — 5 estrelas</option><option value="4">★★★★☆ — 4 estrelas</option><option value="3">★★★☆☆ — 3 estrelas</option><option value="2">★★☆☆☆ — 2 estrelas</option><option value="1">★☆☆☆☆ — 1 estrela</option></select>
-            <label for="demo-review-text">Nota privada (máximo 300 caracteres)</label>
-            <textarea id="demo-review-text" maxlength="300" rows="3" placeholder="Escreve uma nota de teste, sem dados pessoais." required></textarea>
-            <button class="button" type="submit">Guardar nota neste dispositivo</button>
-          </form>
-          <p id="demo-review-status" class="review-status" role="status" aria-live="polite"></p>
-          <div id="demo-review-saved" class="demo-review-saved" hidden></div>
-          <button id="demo-review-delete" class="button button-secondary" type="button" hidden>Apagar nota de teste</button>
-        </div>
-      </section>`;
-    // Notas privadas de demonstração: nunca são publicadas nem enviadas para servidores.
-    const reviewKey="noskcaj-demo-review-v1-"+product.id;
-    const reviewForm=document.getElementById("demo-review-form");
-    const reviewStatus=document.getElementById("demo-review-status");
-    const reviewSaved=document.getElementById("demo-review-saved");
-    const reviewDelete=document.getElementById("demo-review-delete");
-    function renderDemoReview(){
-      let saved=null;
-      try{saved=JSON.parse(localStorage.getItem(reviewKey)||"null");}catch(e){}
-      reviewSaved.replaceChildren();
-      if(!saved||![1,2,3,4,5].includes(Number(saved.rating))||typeof saved.text!=="string"){reviewSaved.hidden=true;reviewDelete.hidden=true;return;}
-      const title=document.createElement("strong");title.textContent="A tua nota privada · "+Number(saved.rating)+"/5";
-      const note=document.createElement("p");note.textContent=saved.text;
-      const label=document.createElement("small");label.textContent="Guardada apenas neste navegador — não é uma avaliação pública.";
-      reviewSaved.append(title,note,label);reviewSaved.hidden=false;reviewDelete.hidden=false;
-      document.getElementById("demo-review-rating").value=String(saved.rating);
-      document.getElementById("demo-review-text").value=saved.text;
-    }
-    reviewForm.addEventListener("submit",event=>{
-      event.preventDefault();
-      const rating=Number(document.getElementById("demo-review-rating").value);
-      const textValue=document.getElementById("demo-review-text").value.trim().slice(0,300);
-      if(!Number.isInteger(rating)||rating<1||rating>5||!textValue){reviewStatus.textContent="Escolhe uma classificação e escreve uma nota.";return;}
-      try{localStorage.setItem(reviewKey,JSON.stringify({rating,text:textValue,savedAt:new Date().toISOString()}));reviewStatus.textContent="Nota de teste guardada apenas neste dispositivo.";renderDemoReview();}
-      catch(e){reviewStatus.textContent="Não foi possível guardar a nota neste navegador.";}
-    });
-    reviewDelete.addEventListener("click",()=>{
-      if(!confirm("Apagar a tua nota privada deste produto?"))return;
-      try{localStorage.removeItem(reviewKey);reviewForm.reset();reviewStatus.textContent="Nota de teste apagada.";renderDemoReview();}
-      catch(e){reviewStatus.textContent="Não foi possível apagar a nota.";}
-    });
-    renderDemoReview();
-
-    const quantityInput=document.getElementById("demo-quantity");
-    const clampQuantity=value=>Math.max(1,Math.min(99,Math.floor(Number(value)||1)));
-    document.getElementById("quantity-minus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)-1);});
-    document.getElementById("quantity-plus").addEventListener("click",()=>{quantityInput.value=clampQuantity(Number(quantityInput.value)+1);});
-    quantityInput.addEventListener("change",()=>{quantityInput.value=clampQuantity(quantityInput.value);});
-    const variantInput=document.getElementById("demo-variant");
-    const selectedVariant=()=>variantInput?variantInput.value:"";
-    document.getElementById("demo-add").addEventListener("click",function(){window.addToCart(product.id,clampQuantity(quantityInput.value),selectedVariant());});
-
-    const sticky=document.createElement("div");sticky.className="sticky-product-buy";sticky.innerHTML='<div><strong></strong><span></span></div><button type="button">Adicionar</button>';sticky.querySelector("strong").textContent=product.name;sticky.querySelector("span").textContent=price;document.body.append(sticky);
-    sticky.querySelector("button").addEventListener("click",()=>window.addToCart(product.id,clampQuantity(quantityInput.value),selectedVariant()));
-    const mainBuy=document.getElementById("demo-add");
-    if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{sticky.classList.toggle("is-visible",!entries[0].isIntersecting);},{threshold:0});observer.observe(mainBuy);}
-
+`;
     const related = products.filter(item => item.id !== product.id && item.category === product.category).slice(0, 3);
     const fallback = products.filter(item => item.id !== product.id && item.category !== product.category).slice(0, 3);
     const suggestions = related.length ? related : fallback;
