@@ -108,3 +108,13 @@ Mapeamento normalizado:
 - A fila suporta exportação JSON e limpeza manual; fica limitada ao navegador atual (até 100 registos recentes).
 - Marcar uma linha como validada **não** atualiza a tabela de produtos, não altera preços/stock e não executa qualquer operação externa.
 - Esta fila é um protótipo local de controlo humano, não um sistema de aprovação multiutilizador nem um registo de auditoria cloud.
+
+## Seleção prioritária dos produtos mais vendidos/populares
+
+- O adaptador JSON extrai métricas explícitas quando o feed as fornece: unidades vendidas, contagem de vendas/pedidos, score de popularidade, ranking de bestseller, classificação e número de avaliações.
+- A seleção ordena primeiro por vendas declaradas, depois por score de popularidade, ranking (posição mais baixa é melhor) e, como critério complementar, classificação ponderada pelo número de avaliações.
+- O utilizador pode limitar o número de candidatos prioritários por fornecedor (1–100; predefinição 10).
+- Produtos sem métricas explícitas ficam identificados como “Sem métricas” e não entram na seleção prioritária. Não são inventadas vendas nem popularidade.
+- Só candidatos prioritários com dados válidos podem ser incluídos no fluxo de atualização de produtos existentes. Produtos novos permanecem candidatos pendentes; esta versão não os publica automaticamente.
+- Os campos CSV opcionais são `sales_units`, `popularity_score`, `rating`, `review_count` e `bestseller_rank`.
+- Os dados devem vir de feeds oficiais autorizados pelo fornecedor. Métricas diferentes entre fornecedores podem não ser comparáveis; a classificação é apenas indicativa e deve ser revista antes de qualquer publicação.
