@@ -89,9 +89,38 @@ function render(){
 function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
 $("agent-template").addEventListener("click",()=>download("noskcaj-agente-modelo.csv","supplier,sku,name,supplier_cost,image,category,description,stock_status,variants,product_id,sales_units,popularity_score,rating,review_count,bestseller_rank\nFornecedor A,SKU-001,Suporte ajustável para telemóvel,8.50,assets/products/suporte-telemovel.svg,Tecnologia,Produto de demonstração,por_confirmar,Preto|Branco,1,1250,92,4.7,310,2\nFornecedor B,SKU-001,Organizador de secretária,9.20,assets/products/organizador-secretaria.svg,Escritório,Produto de demonstração,por_confirmar,Preto,2,830,88,4.6,190,1\n","text/csv;charset=utf-8"));
 $("agent-demo").addEventListener("click",()=>{ $("agent-source").value="Fornecedor exemplo";$("agent-currency").value="EUR";$("agent-markup").value="35";const demo="supplier,sku,name,supplier_cost,image,category,description,stock_status,variants,product_id,sales_units,popularity_score,rating,review_count,bestseller_rank\nFornecedor A,SKU-001,Suporte ajustável para telemóvel,8.50,assets/products/suporte-telemovel.svg,Tecnologia,Exemplo demonstrativo,disponivel,Preto|Branco,1,1250,92,4.7,310,2\nFornecedor A,SKU-002,Organizador de secretária,9.20,assets/products/organizador-secretaria.svg,Escritório,Exemplo demonstrativo,por_confirmar,,2,740,81,4.5,145,5\nFornecedor B,SKU-001,Garrafa reutilizável,7.10,assets/products/garrafa.svg,Lifestyle,Exemplo demonstrativo,indisponivel,Azul,5,980,95,4.8,420,1\n";$("agent-file").value="";run(demo);});
-function runRows(rows){try{sourceRows=rows;analysis=analyze(sourceRows);render();}catch(e){analysis=null;$("agent-status").textContent=e.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;}}
-function run(text){try{runRows(parseCsv(text));}catch(e){analysis=null;$("agent-status").textContent=e.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;}}
-$("agent-json-file")?.addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){$("agent-status").textContent="O ficheiro excede o limite de 2 MB.";e.target.value="";return;}try{const adapter=window.NOSKCAJ_SUPPLIER_FEED_ADAPTERS;if(!adapter)throw new Error("Adaptadores JSON indisponíveis.");const result=adapter.parse(await file.text());$("agent-source").value=$("agent-source").value||result.supplier||file.name.replace(/\.json$/i,"");runRows(result.rows);$("agent-status").textContent="Feed JSON interpretado pelo adaptador "+result.adapter+". " + result.rows.length+" linha(s). Revê os campos e confirma manualmente.";}catch(err){analysis=null;$("agent-status").textContent=err.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;}finally{e.target.value="";}});
+const RUN_LOG_KEY="noskcaj-agent-run-log-v1";
+function readAgentRuns(){try{const value=JSON.parse(localStorage.getItem(RUN_LOG_KEY)||"[]");return Array.isArray(value)?value:[];}catch(_){return [];}}
+function recordAgentRun(entry){
+ const runs=readAgentRuns();runs.push({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),...entry});
+ try{localStorage.setItem(RUN_LOG_KEY,JSON.stringify(runs.slice(-50)));}catch(_){}
+ renderAgentRunLog();
+}
+function renderAgentRunLog(){
+ const body=$("agent-run-history"),count=$("agent-run-count");if(!body)return;
+ const runs=readAgentRuns();if(count)count.textContent=String(runs.length);body.replaceChildren();
+ if(!runs.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Ainda não existem análises registadas.";tr.append(td);body.append(tr);return;}
+ runs.slice(-10).reverse().forEach(run=>{
+  const tr=document.createElement("tr");
+  [dateLabel(run.at),run.status==="success"?"Concluída":"Falhou",run.rows??0,run.selected??0,run.errors??run.message??"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+  body.append(tr);
+ });
+}
+function exportAgentRunLog(){const runs=readAgentRuns();download("noskcaj-historico-execucoes-agente.json",JSON.stringify({format:"noskcaj-agent-run-log",version:1,exportedAt:new Date().toISOString(),runs},null,2),"application/json");}
+$("agent-run-export")?.addEventListener("click",exportAgentRunLog);
+$("agent-run-clear")?.addEventListener("click",()=>{if(!confirm("Apagar o histórico local de análises do agente?"))return;localStorage.removeItem(RUN_LOG_KEY);renderAgentRunLog();const el=$("agent-run-status");if(el)el.textContent="Histórico local apagado.";});
+function runRows(rows){
+ try{
+  sourceRows=rows;analysis=analyze(sourceRows);render();
+  recordAgentRun({status:"success",rows:analysis.items.length,selected:analysis.selected,matched:analysis.items.filter(x=>x.productId&&!x.errors.length).length,errors:analysis.items.filter(x=>x.errors.length).length,suppliers:analysis.suppliers.length,source:"ficheiro local"});
+  const el=$("agent-run-status");if(el)el.textContent="Análise registada localmente. O histórico contém apenas contagens, sem guardar o conteúdo do ficheiro.";
+ }catch(e){
+  analysis=null;$("agent-status").textContent=e.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;
+  recordAgentRun({status:"failed",rows:Array.isArray(rows)?rows.length:0,selected:0,errors:e.message,suppliers:0,source:"ficheiro local"});
+ }
+}
+function run(text){try{runRows(parseCsv(text));}catch(e){analysis=null;$("agent-status").textContent=e.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;recordAgentRun({status:"failed",rows:0,selected:0,errors:e.message,suppliers:0,source:"CSV"});}}
+$("agent-json-file")?.addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){$("agent-status").textContent="O ficheiro excede o limite de 2 MB.";e.target.value="";return;}try{const adapter=window.NOSKCAJ_SUPPLIER_FEED_ADAPTERS;if(!adapter)throw new Error("Adaptadores JSON indisponíveis.");const result=adapter.parse(await file.text());$("agent-source").value=$("agent-source").value||result.supplier||file.name.replace(/\.json$/i,"");runRows(result.rows);$("agent-status").textContent="Feed JSON interpretado pelo adaptador "+result.adapter+". " + result.rows.length+" linha(s). Revê os campos e confirma manualmente.";}catch(err){analysis=null;$("agent-status").textContent=err.message;$("agent-approve").disabled=true;$("agent-export").disabled=true;recordAgentRun({status:"failed",rows:0,selected:0,errors:err.message,suppliers:0,source:"JSON"});}finally{e.target.value="";}});
 $("agent-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){$("agent-status").textContent="O ficheiro excede o limite de 2 MB.";e.target.value="";return;}$("agent-source").value=$("agent-source").value||file.name.replace(/\.csv$/i,"");run(await file.text());e.target.value="";});
 $("agent-export").addEventListener("click",()=>{if(!analysis)return;download("noskcaj-relatorio-agente.json",JSON.stringify({mode:"review-only",...analysis},null,2),"application/json");});
 $("agent-approve").addEventListener("click",async()=>{
@@ -320,7 +349,7 @@ function renderReviewQueue(){
 function addReviewNote(id){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item)return;
  const note=prompt("Nota de revisão (máximo 300 caracteres):",item.reviewNote||"");if(note===null)return;
- item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();
+ item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();renderAgentRunLog();
 }
 function changeReviewStatus(id,status){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status!=="pending")return;
