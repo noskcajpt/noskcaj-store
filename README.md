@@ -332,3 +332,8 @@ O agente guarda até 20 versões locais dos feeds importados, identificando prod
 ## Deteção de anomalias nos feeds
 
 Ao comparar versões, o agente assinala para revisão variações de custo iguais ou superiores a 20%, passagem de disponibilidade para indisponível/pausado, quedas de pelo menos 50% em unidades vendidas/popularidade/número de avaliações, descida de avaliação de pelo menos um ponto e produtos removidos do feed. Os limiares são heurísticos e não provam erro nem fraude. Os alertas podem ser exportados em JSON. Não alteram catálogo, stock, preços ou encomendas e exigem revisão humana; o sistema não valida a origem dos dados.
+
+
+### Fila de revisão com prioridades e histórico
+
+A fila local ordena diferenças por prioridade heurística (alta, média e informativa), permite filtrar pendentes/validadas/rejeitadas e registar notas curtas nas decisões. Mantém data, estado e nota de revisão e exporta o histórico em JSON. A revisão não aplica alterações ao catálogo, não confirma dados do fornecedor e não substitui aprovação comercial. Tudo fica apenas no navegador.
