@@ -759,9 +759,10 @@ $("csv-file").addEventListener("change",async e=>{
   await verifyProductImages(incoming);
   const merged=new Map(products.map(p=>[Number(p.id),p]));
   let added=0,updated=0;
-  incoming.forEach(p=>{const previous=merged.get(p.id);if(previous)updated++;else added++;recordProductChanges(previous||null,p,"import");merged.set(p.id,p);});
+  incoming.forEach(p=>{const previous=merged.get(p.id);if(previous)updated++;else added++;merged.set(p.id,p);});
   const summary="CSV válido: "+added+" novo(s) e "+updated+" atualização(ões).\nO catálogo ficará com "+merged.size+" produtos. Continuar?";
   if(!confirm(summary))return;
+  const previousById=new Map(products.map(item=>[Number(item.id),item]));incoming.forEach(item=>recordProductChanges(previousById.get(Number(item.id))||null,item,"import"));
   products=Array.from(merged.values()).sort((a,b)=>a.id-b.id);
   $("draft-status").textContent="A aplicar produtos ao rascunho local…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
