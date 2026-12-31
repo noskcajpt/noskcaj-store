@@ -379,7 +379,7 @@ function renderReviewQueue(){
 function addReviewNote(id){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item)return;
  const note=prompt("Nota de revisão (máximo 300 caracteres):",item.reviewNote||"");if(note===null)return;
- item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();renderAgentRunLog();
+ item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();renderAvailabilityMonitor();renderAgentRunLog();
 }
 function changeReviewStatus(id,status){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status!=="pending")return;
