@@ -114,6 +114,33 @@ $("agent-approve").addEventListener("click",async()=>{
 const SNAPSHOT_KEY="noskcaj-agent-feed-snapshots-v1";
 let lastDiff=[];
 function readSnapshots(){try{const v=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function renderAgentPerformance(){
+ const snapshots=readSnapshots(),queue=readReviewQueue(),latest=snapshots[snapshots.length-1];
+ const previous=snapshots.length>1?snapshots[snapshots.length-2]:null;
+ let anomalies=0,differences=0;
+ if(previous&&latest&&previous.currency===latest.currency){
+  try{const changes=compareSnapshots(previous,latest);differences=changes.length;anomalies=detectAnomalies(changes).length;}catch(_){}
+ }
+ const values={
+  "performance-snapshots":snapshots.length,
+  "performance-products":latest?Object.keys(latest.items||{}).length:0,
+  "performance-suppliers":latest?(latest.suppliers||[]).length:0,
+  "performance-anomalies":anomalies,
+  "performance-pending":queue.filter(x=>x.status==="pending").length
+ };
+ Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
+ const body=$("performance-history");if(!body)return;body.replaceChildren();
+ const rows=snapshots.slice(-8).reverse();
+ if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Ainda não existem versões guardadas. Guarda uma versão do feed para começar o histórico.";tr.append(td);body.append(tr);return;}
+ rows.forEach((snap,index)=>{
+  const prior=snapshots[snapshots.indexOf(snap)-1];let diffCount="—",anomalyCount="—";
+  if(prior&&prior.currency===snap.currency){try{const changes=compareSnapshots(prior,snap);diffCount=changes.length;anomalyCount=detectAnomalies(changes).length;}catch(_){}}
+  const tr=document.createElement("tr");
+  [dateLabel(snap.createdAt),Object.keys(snap.items||{}).length,(snap.suppliers||[]).length,diffCount,anomalyCount].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+  body.append(tr);
+ });
+ const status=$("performance-status");if(status)status.textContent=latest?"Indicadores calculados a partir de "+snapshots.length+" versão(ões) guardadas neste dispositivo. Anomalias e diferenças referem-se a cada comparação entre versões consecutivas.":"Sem histórico guardado. Os contadores começam a ser preenchidos quando guardares versões.";
+}
 function snapshotFromAnalysis(){
  if(!analysis)throw new Error("Importa e analisa primeiro um CSV.");
  const entries={};
@@ -190,7 +217,7 @@ $("feed-save-snapshot")?.addEventListener("click",()=>{
   snapshots.push(current);
   while(snapshots.length>20)snapshots.shift();
   localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(snapshots));
-  $("feed-snapshot-count").textContent=String(snapshots.length);
+  $("feed-snapshot-count").textContent=String(snapshots.length);renderAgentPerformance();
   if(previous){
    lastDiff=compareSnapshots(previous,current);
    renderDiff(lastDiff,"Versão guardada. Comparação com a versão anterior ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s).");
@@ -211,13 +238,13 @@ $("feed-import-snapshots")?.addEventListener("change",async e=>{
   if(valid.length!==data.snapshots.length)throw new Error("O histórico contém versões inválidas.");
   const existing=readSnapshots(),byId=new Map(existing.map(x=>[x.id,x]));valid.forEach(x=>byId.set(x.id,x));
   const merged=[...byId.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).slice(-20);
-  localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(merged));$("feed-snapshot-count").textContent=String(merged.length);
+  localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(merged));$("feed-snapshot-count").textContent=String(merged.length);renderAgentPerformance();
   $("feed-diff-status").textContent="Histórico importado: "+valid.length+" versão(ões) verificadas estruturalmente. Os dados não foram confirmados com o fornecedor.";
  }catch(err){$("feed-diff-status").textContent=err.message||"Não foi possível importar o histórico.";}finally{e.target.value="";}
 });
 $("feed-clear-snapshots")?.addEventListener("click",()=>{
  if(!confirm("Apagar todas as versões de feed guardadas neste navegador?"))return;
- localStorage.removeItem(SNAPSHOT_KEY);$("feed-snapshot-count").textContent="0";lastDiff=[];renderDiff([],"Histórico local apagado."); 
+ localStorage.removeItem(SNAPSHOT_KEY);$("feed-snapshot-count").textContent="0";lastDiff=[];renderDiff([],"Histórico local apagado.");renderAgentPerformance(); 
 });
 $("feed-compare-latest")?.addEventListener("click",()=>{
  try{
@@ -288,7 +315,7 @@ function renderReviewQueue(){
 function addReviewNote(id){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item)return;
  const note=prompt("Nota de revisão (máximo 300 caracteres):",item.reviewNote||"");if(note===null)return;
- item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();
+ item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();
 }
 function changeReviewStatus(id,status){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status!=="pending")return;
@@ -299,7 +326,7 @@ function changeReviewStatus(id,status){
  item.decisionHistory.push({status,at:now,note:note.trim().slice(0,300)});
  item.status=status;item.reviewedAt=now;item.reviewNote=note.trim().slice(0,300);
  item.decision=status==="validated"?"Revista — validada":"Revista — rejeitada";
- saveReviewQueue(q);renderReviewQueue();
+ saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();
  const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Decisão registada no histórico local. Não foi aplicada qualquer alteração ao catálogo.";
 }
 function reopenReviewItem(id){
@@ -309,7 +336,7 @@ function reopenReviewItem(id){
  if(!Array.isArray(item.decisionHistory))item.decisionHistory=[];
  item.decisionHistory.push({status:"reopened",at:now,note:"Reaberto para nova revisão."});
  item.status="pending";item.reopenedAt=now;item.decision="Reaberto — pendente de nova revisão";item.reviewedAt=null;
- saveReviewQueue(q);renderReviewQueue();
+ saveReviewQueue(q);renderReviewQueue();renderAgentPerformance();
  const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Item reaberto. A decisão anterior permanece no histórico local; nenhuma alteração foi aplicada ao catálogo.";
 }
 $("feed-review-filter")?.addEventListener("change",renderReviewQueue);
@@ -370,7 +397,7 @@ $("candidate-clear")?.addEventListener("click",()=>{
 function dateLabel(value){return value?new Date(value).toLocaleString("pt-PT"):"data desconhecida";}
 document.addEventListener("DOMContentLoaded",()=>{
  const count=$("feed-snapshot-count");if(count)count.textContent=String(readSnapshots().length);
- renderReviewQueue();
+ renderReviewQueue();renderAgentPerformance();
 });
 
 })();
