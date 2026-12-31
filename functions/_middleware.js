@@ -71,7 +71,8 @@ export async function onRequest(context) {
       status: 403,
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
     });
-    const response = await context.next();
+    const upstream = await context.next();
+    const response = new Response(upstream.body, upstream);
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
     response.headers.set("Vary", "Cookie");
     return response;
