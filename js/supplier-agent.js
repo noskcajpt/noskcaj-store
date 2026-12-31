@@ -206,6 +206,7 @@ $("feed-clear-review")?.addEventListener("click",()=>{
 function dateLabel(value){return value?new Date(value).toLocaleString("pt-PT"):"data desconhecida";}
 document.addEventListener("DOMContentLoaded",()=>{
  const count=$("feed-snapshot-count");if(count)count.textContent=String(readSnapshots().length);
+ renderReviewQueue();
 });
 
 })();
