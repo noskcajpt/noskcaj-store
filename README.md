@@ -458,3 +458,12 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Apresenta uma lista de pendências prioritárias com ligações diretas às páginas responsáveis.
 - Os indicadores são lidos do armazenamento local do navegador e atualizados ao abrir ou carregar em «Atualizar indicadores».
 - O painel não consulta fornecedores, não representa dados em tempo real, não altera o catálogo e não substitui autenticação/autorização no servidor.
+
+
+## Diagnóstico técnico do site
+- A página `health-check.html` verifica a resposta HTTP das páginas, scripts, folha de estilos e favicon essenciais.
+- Verifica se o catálogo está carregado, se os IDs são únicos e se os campos base dos produtos estão preenchidos.
+- Analisa a legibilidade de chaves de armazenamento local usadas pelo editor, agente, fornecedores, favoritos, conta e encomendas de demonstração.
+- Indica se o cliente Supabase foi inicializado no navegador, sem afirmar que a ligação, permissões ou políticas estão corretas.
+- Apresenta totais de verificações, avisos e falhas e permite exportar um relatório JSON.
+- O diagnóstico não executa compras, pagamentos, pedidos a fornecedores, testes de autenticação completos ou verificações comerciais. Não exporta dados pessoais nem credenciais.
