@@ -25,7 +25,7 @@ function getProducts(){return Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSK
 function metric(value){if(value===null||value===undefined||String(value).trim()==="")return null;const n=Number(value);return Number.isFinite(n)?n:null;}
 function getMap(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}}
 function analyze(rows){
- const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierName||"")+"::"+norm(p.supplierSku),p])),byName=new Map(products.map(p=>[norm(p.name),p]));
+ const products=getProducts(),map=getMap(),byId=new Map(products.map(p=>[String(p.id),p])),bySku=new Map(products.filter(p=>p.supplierSku).map(p=>[norm(p.supplierName||"")+"::"+norm(p.supplierSku),p])),byName=new Map();products.forEach(p=>{const key=norm(p.name);if(!byName.has(key))byName.set(key,p);else byName.set(key,null);});
  const seen=new Set(),markup=Number($("agent-markup").value),supplier=$("agent-source").value.trim()||"Fornecedor não identificado",currency=$("agent-currency").value;
  if(!Number.isFinite(markup)||markup<0||markup>300)throw new Error("O acréscimo deve estar entre 0% e 300%.");
  const items=rows.map((r,i)=>{
@@ -56,16 +56,17 @@ function analyze(rows){
  const ranked=[];
  groups.forEach((group,supplierName)=>{
   group.sort((a,b)=>b.rankingScore-a.rankingScore);
-  let eligible=0;
-  group.forEach((item,index)=>{
-   item.supplierRank=item.hasPopularityEvidence?index+1:null;
+  let eligible=0,evidenceRank=0;
+  group.forEach(item=>{
+   if(item.hasPopularityEvidence)evidenceRank++;
+   item.supplierRank=item.hasPopularityEvidence?evidenceRank:null;
    item.priority=item.hasPopularityEvidence&&eligible<topLimit?"Selecionado — popular/mais vendido":"Não selecionado";
    item.autoCandidate=item.hasPopularityEvidence&&eligible<topLimit&&!item.errors.length;
    if(item.hasPopularityEvidence)eligible++;
    ranked.push(item);
   });
  });
- const suppliers=[...groups.keys()];
+ const suppliers=[...groups.keys()].sort((a,b)=>a.localeCompare(b,"pt"));
  return {items:ranked,markup,supplier,suppliers,currency,topLimit,selected:ranked.filter(x=>x.autoCandidate).length,createdAt:new Date().toISOString()};
 }
 function render(){
