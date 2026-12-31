@@ -107,6 +107,13 @@
  <p class="admin-hint">Podes registar qualquer nome de fornecedor; a lista não é um inventário mundial automático. A classificação é manual e só deve ser marcada como recomendada depois de verificação independente por um adulto responsável. Esta página não liga contas nem descarrega catálogos externos.</p>
 </section>
 <section class="supplier-overview" aria-label="Resumo de fornecedores"><div><strong id="supplier-total">0</strong><span>Produtos no catálogo</span></div><div><strong id="supplier-confirmed">0</strong><span>Disponibilidade indicada como confirmada</span></div><div><strong id="supplier-pending">0</strong><span>Por validar</span></div><div><strong id="supplier-paused">0</strong><span>Indisponíveis ou pausados</span></div></section>
+<section class="supplier-hub" aria-labelledby="category-manager-title">
+<div class="supplier-hub-head"><div><p class="eyebrow">ORGANIZAÇÃO LOCAL</p><h2 id="category-manager-title">Gestão de categorias</h2></div></div>
+<p>Adiciona, renomeia, ordena ou remove categorias sem produtos associados. As alterações ficam apenas neste navegador; não são enviadas para o Supabase nem publicadas automaticamente.</p>
+<form id="category-add-form" class="supplier-form"><div><label class="admin-label" for="category-new-name">Nova categoria</label><input id="category-new-name" maxlength="40" placeholder="Ex.: Desporto" required></div><div style="align-self:end"><button type="submit" class="admin-primary">Adicionar categoria</button></div></form>
+<p class="admin-hint" id="category-manager-status" aria-live="polite">A carregar categorias locais…</p><div id="category-manager-list" class="supplier-hub-grid" aria-live="polite"></div>
+<div class="admin-toolbar-actions" style="margin-top:12px"><button type="button" class="admin-secondary" id="category-export">Exportar categorias JSON</button><button type="button" class="admin-secondary" id="category-import">Importar categorias JSON</button><input id="category-import-file" type="file" accept=".json,application/json" hidden><button type="button" class="admin-secondary" id="category-reset">Repor categorias iniciais</button></div>
+<p class="admin-hint">O nome tem de ser único. Não podes remover uma categoria enquanto tiver produtos associados; primeiro atribui esses produtos a outra categoria.</p></section>
 <div class="admin-layout">
 <section class="admin-list-panel">
 <div class="admin-panel-head"><h2>Produtos</h2><button type="button" class="admin-primary" id="new-product">+ Novo produto</button></div>
@@ -271,6 +278,33 @@ renderSupplierRegistry();refreshSupplierChoices();
 ["supplier-directory-search","supplier-directory-region","supplier-directory-status","supplier-directory-integration"].forEach(id=>$(id).addEventListener(id==="supplier-directory-search"?"input":"change",renderSupplierRegistry));
 
 let products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
+const CATEGORY_KEY="noskcaj-admin-categories-v1";
+const INITIAL_CATEGORIES=["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"];
+function readCategories(){try{const raw=JSON.parse(localStorage.getItem(CATEGORY_KEY)||"null");if(Array.isArray(raw)&&raw.length<=100&&raw.every(x=>typeof x==="string"&&x.trim()&&x.length<=40)){const unique=[...new Set(raw.map(x=>x.trim()))];return unique.length?unique:[...INITIAL_CATEGORIES];}}catch(_){}return [...INITIAL_CATEGORIES];}
+let categories=readCategories();
+products.forEach(p=>{if(p.category&&!categories.includes(p.category))categories.push(p.category);});
+function saveCategories(){try{localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));return true;}catch(_){return false;}}
+function renderCategorySelect(selectedValue){const select=$("field-category"),current=selectedValue||select.value;select.replaceChildren();categories.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);});if(current&&categories.includes(current))select.value=current;}
+function renderCategoryManager(){
+ const root=$("category-manager-list");if(!root)return;root.replaceChildren();
+ categories.forEach((name,index)=>{
+  const card=document.createElement("article");card.className="supplier-card";const title=document.createElement("strong");title.textContent=name;
+  const count=products.filter(p=>p.category===name).length;const meta=document.createElement("small");meta.textContent=count+" produto(s) associado(s) · Posição "+(index+1);
+  const actions=document.createElement("div");actions.className="admin-toolbar-actions";actions.style.marginTop="10px";
+  const up=document.createElement("button");up.type="button";up.className="admin-secondary";up.textContent="↑";up.disabled=index===0;up.setAttribute("aria-label","Mover "+name+" para cima");up.addEventListener("click",()=>{[categories[index-1],categories[index]]=[categories[index],categories[index-1]];saveCategories();renderCategoryManager();renderList();});
+  const down=document.createElement("button");down.type="button";down.className="admin-secondary";down.textContent="↓";down.disabled=index===categories.length-1;down.setAttribute("aria-label","Mover "+name+" para baixo");down.addEventListener("click",()=>{[categories[index+1],categories[index]]=[categories[index],categories[index+1]];saveCategories();renderCategoryManager();renderList();});
+  const rename=document.createElement("button");rename.type="button";rename.className="admin-secondary";rename.textContent="Renomear";rename.addEventListener("click",()=>{const next=prompt("Novo nome para «"+name+"»:",name);if(next===null)return;const value=next.trim();if(!value||value.length>40){alert("O nome deve ter entre 1 e 40 caracteres.");return;}if(categories.some(x=>x.toLocaleLowerCase("pt-PT")===value.toLocaleLowerCase("pt-PT")&&x!==name)){alert("Já existe uma categoria com esse nome.");return;}categories[index]=value;products=products.map(p=>p.category===name?{...p,category:value}:p);saveCategories();saveDraft();renderCategorySelect(value);renderCategoryManager();renderList();$("category-manager-status").textContent="Categoria renomeada localmente; "+count+" produto(s) atualizado(s) no rascunho.";});
+  const remove=document.createElement("button");remove.type="button";remove.className="admin-danger";remove.textContent="Remover";remove.disabled=count>0;remove.addEventListener("click",()=>{if(count>0)return;if(!confirm("Remover a categoria «"+name+"»?"))return;categories=categories.filter(x=>x!==name);if(!categories.length)categories=[...INITIAL_CATEGORIES];saveCategories();renderCategorySelect();renderCategoryManager();renderList();});
+  actions.append(up,down,rename,remove);card.append(title,meta,actions);root.append(card);
+ });
+ $("category-manager-status").textContent=categories.length+" categoria(s) · "+products.length+" produtos no rascunho.";renderCategorySelect($("field-category").value);
+}
+$("category-add-form").addEventListener("submit",e=>{e.preventDefault();const input=$("category-new-name"),name=input.value.trim();if(!name||name.length>40){$("category-manager-status").textContent="O nome deve ter entre 1 e 40 caracteres.";return;}if(categories.some(x=>x.toLocaleLowerCase("pt-PT")===name.toLocaleLowerCase("pt-PT"))){$("category-manager-status").textContent="Essa categoria já existe.";return;}if(categories.length>=100){$("category-manager-status").textContent="Limite de 100 categorias atingido.";return;}categories.push(name);if(!saveCategories()){categories.pop();$("category-manager-status").textContent="Não foi possível guardar no navegador.";return;}input.value="";renderCategorySelect(name);renderCategoryManager();renderList();});
+$("category-export").addEventListener("click",()=>{const data={format:"noskcaj-categories",version:1,exportedAt:new Date().toISOString(),categories};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="noskcaj-categorias.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);});
+$("category-import").addEventListener("click",()=>$("category-import-file").click());
+$("category-import-file").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{if(file.size>200000)throw new Error("O ficheiro excede 200 KB.");const data=JSON.parse(await file.text());if(!data||data.format!=="noskcaj-categories"||data.version!==1||!Array.isArray(data.categories)||!data.categories.length||data.categories.length>100||!data.categories.every(x=>typeof x==="string"&&x.trim()&&x.trim().length<=40))throw new Error("Ficheiro de categorias inválido.");const incoming=[...new Set(data.categories.map(x=>x.trim()))];if(new Set(incoming.map(x=>x.toLocaleLowerCase("pt-PT"))).size!==incoming.length)throw new Error("O ficheiro contém nomes repetidos.");const missing=[...new Set(products.map(p=>p.category).filter(x=>x&&!incoming.includes(x)))];if(missing.length&&!confirm("As categorias usadas por produtos que faltam no ficheiro serão acrescentadas no fim: "+missing.join(", ")+". Continuar?"))return;categories=[...incoming,...missing];if(!saveCategories())throw new Error("Não foi possível guardar no navegador.");renderCategorySelect();renderCategoryManager();renderList();}catch(err){alert(err.message||"Não foi possível importar as categorias.");}finally{e.target.value="";}});
+$("category-reset").addEventListener("click",()=>{const used=[...new Set(products.map(p=>p.category).filter(Boolean))];if(!confirm("Repor a lista inicial? As categorias usadas por produtos serão preservadas no fim."))return;categories=[...INITIAL_CATEGORIES,...used.filter(x=>!INITIAL_CATEGORIES.includes(x))];saveCategories();renderCategorySelect();renderCategoryManager();renderList();});
+
 window.getNoskcajAdminDraft=()=>products.map(p=>({...p,variants:Array.isArray(p.variants)?[...p.variants]:[]}));
 let selected=products.length?products[0].id:null;
 function safeImagePath(value){
@@ -279,7 +313,7 @@ function safeImagePath(value){
  return /^assets\/[a-zA-Z0-9_./-]+\.(?:svg|png|jpe?g|webp)$/i.test(path)&&!path.includes("..");
 }
 function validProduct(p){
- return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"].includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
+ return p&&Number.isInteger(Number(p.id))&&Number(p.id)>0&&typeof p.name==="string"&&p.name.trim()&&typeof p.category==="string"&&categories.includes(p.category)&&Number.isFinite(Number(p.price))&&Number(p.price)>=0&&safeImagePath(p.image);
 }
 let imagePreviewTimer;
 function validateForm(showErrors){
@@ -314,7 +348,6 @@ function renderList(){
  const q=window.normalizeStoreSearch?window.normalizeStoreSearch($("admin-search").value):$("admin-search").value.trim().toLowerCase();
  list.replaceChildren();
  const filtered=products.filter(p=>(window.normalizeStoreSearch?window.normalizeStoreSearch(p.name+" "+p.category):(p.name+" "+p.category).toLowerCase()).includes(q));
- const categories=["Tecnologia","Acessórios","Casa","Lifestyle","Escritório"];
  categories.forEach(category=>{
   const group=filtered.filter(p=>p.category===category);
   if(!group.length)return;
@@ -544,6 +577,7 @@ try{
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
 renderAdminAudit();
+renderCategorySelect();renderCategoryManager();
 if(products.length)selectProduct(products[0].id);else clearForm();
 renderList();
 })();
