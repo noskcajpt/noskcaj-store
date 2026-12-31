@@ -31,6 +31,31 @@
 <div class="admin-kpi"><strong id="kpi-orders">—</strong><span>Encomendas de teste neste navegador</span></div>
 <div class="admin-kpi"><strong id="kpi-pending">—</strong><span>Produtos com fornecedor por validar</span></div>
 </section>
+<section class="admin-dash-card" aria-labelledby="ops-title" style="margin:22px 0">
+<h2 id="ops-title">Centro de operações</h2>
+<p>Resumo local do catálogo, fontes registadas, revisão do agente e aprovações. Os dados só são atualizados neste navegador e não representam estado em tempo real dos fornecedores.</p>
+<div class="admin-kpis">
+ <div class="admin-kpi"><strong id="ops-feed-versions">0</strong><span>Versões de feed guardadas</span></div>
+ <div class="admin-kpi"><strong id="ops-review-pending">0</strong><span>Revisões pendentes</span></div>
+ <div class="admin-kpi"><strong id="ops-source-pending">0</strong><span>Fontes por validar</span></div>
+ <div class="admin-kpi"><strong id="ops-stock-pending">0</strong><span>Produtos com stock por confirmar</span></div>
+</div>
+<div class="admin-kpis">
+ <div class="admin-kpi"><strong id="ops-approved">0</strong><span>Aprovados localmente</span></div>
+ <div class="admin-kpi"><strong id="ops-rejected">0</strong><span>Rejeitados localmente</span></div>
+ <div class="admin-kpi"><strong id="ops-alerts">0</strong><span>Alertas de feed recentes</span></div>
+ <div class="admin-kpi"><strong id="ops-missing">0</strong><span>Produtos sem dados de fornecedor</span></div>
+</div>
+<div class="admin-dash-actions">
+ <a class="admin-dash-link" href="agente-fornecedores.html">Abrir agente e revisões</a>
+ <a class="admin-dash-link secondary" href="fontes-fornecedores.html">Gerir fontes</a>
+ <a class="admin-dash-link secondary" href="admin-catalogo.html">Rever catálogo</a>
+ <button class="admin-dash-link secondary" type="button" id="ops-refresh">Atualizar indicadores</button>
+</div>
+<h3 style="margin-top:22px">Pendências prioritárias</h3>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Prioridade</th><th>Pendência</th><th>Estado / detalhe</th><th>Ação</th></tr></thead><tbody id="ops-issues"><tr><td colspan="4">A calcular…</td></tr></tbody></table></div>
+<p class="admin-dash-meta" id="ops-updated" role="status" aria-live="polite">A ler dados locais…</p>
+</section>
 <section class="admin-dash-grid" aria-label="Ferramentas administrativas">
 <article class="admin-dash-card"><p class="eyebrow">FORNECEDORES</p><h2>Registo de fontes</h2><p>Organizar as origens dos catálogos, formatos, métricas declaradas e frequência pretendida. Registos apenas locais, sem credenciais ou ligações externas.</p><div class="admin-dash-actions"><a class="admin-dash-link" href="fontes-fornecedores.html">Abrir fontes de fornecedores</a></div></article>
 <article class="admin-dash-card"><p class="eyebrow">CATÁLOGO</p><h2>Produtos e fornecedores</h2><p>Editar os 15 produtos de demonstração, importar/exportar CSV, manter o diretório de fornecedores e analisar campos por confirmar.</p><div class="admin-dash-actions"><a class="admin-dash-link" href="admin-catalogo.html">Abrir gestão de catálogo</a></div></article>
@@ -51,6 +76,27 @@
 const $=id=>document.getElementById(id);
 function read(key){try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
 const products=Array.isArray(window.NOSKCAJ_PRODUCTS)?window.NOSKCAJ_PRODUCTS:[];
+function readRows(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch(_){return [];}}
+function renderOperations(){
+ const draft=readRows("noskcaj-admin-draft-v1"),catalog=draft.length?draft:products;
+ const sources=readRows("noskcaj-supplier-source-registry-v1"),suppliersLocal=readRows("noskcaj-supplier-registry-v1");
+ const snapshots=readRows("noskcaj-agent-feed-snapshots-v1"),queue=readRows("noskcaj-agent-review-queue-v1");
+ const pending=queue.filter(x=>x&&x.status==="pending"),approvals=catalog.filter(p=>p&&p.approvalStatus==="approved").length,rejected=catalog.filter(p=>p&&p.approvalStatus==="rejected").length;
+ const stockPending=catalog.filter(p=>!p||p.supplierStock!=="disponivel").length,missing=catalog.filter(p=>!p||!p.supplierName||!p.supplierSku).length;
+ const alerts=queue.filter(x=>x&&x.status==="pending"&&(x.severity==="Alta"||x.priority==="Alta")).length;
+ const sourcePending=sources.filter(x=>!x||x.auth!=="review"||x.status!=="ready").length;
+ const values={"ops-feed-versions":snapshots.length,"ops-review-pending":pending.length,"ops-source-pending":sourcePending,"ops-stock-pending":stockPending,"ops-approved":approvals,"ops-rejected":rejected,"ops-alerts":alerts,"ops-missing":missing};
+ Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
+ const issues=[];
+ if(pending.length)issues.push(["Alta",pending.length+" revisão(ões) pendente(s)","A fila local do agente exige análise humana.","agente-fornecedores.html","Abrir fila"]);
+ if(stockPending)issues.push(["Alta",stockPending+" produto(s) sem disponibilidade confirmada","O stock não foi verificado junto dos fornecedores.","admin-catalogo.html","Rever catálogo"]);
+ if(sourcePending)issues.push(["Média",sourcePending+" fonte(s) sem autorização/revisão concluída","Os registos de autorização são declarações locais, não verificações.","fontes-fornecedores.html","Rever fontes"]);
+ if(missing)issues.push(["Média",missing+" produto(s) sem fornecedor ou SKU","Completar a identificação antes de qualquer revisão futura.","admin-catalogo.html","Completar dados"]);
+ if(!issues.length)issues.push(["Informativa","Sem pendências locais detetadas","Isto não significa que o stock, fornecedores ou operação estejam verificados.","agente-fornecedores.html","Consultar agente"]);
+ const body=$("ops-issues");if(body){body.replaceChildren();issues.forEach(([priority,title,detail,url,label])=>{const tr=document.createElement("tr");[priority,title,detail].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});const td=document.createElement("td"),a=document.createElement("a");a.href=url;a.textContent=label;td.append(a);tr.append(td);body.append(tr);});}
+ const updated=$("ops-updated");if(updated)updated.textContent="Atualizado em "+new Date().toLocaleString("pt-PT")+" · Catálogo: "+(draft.length?"rascunho local":"versão carregada")+" · Fontes no diretório: "+suppliersLocal.length+".";
+}
+
 const suppliers=read("noskcaj-supplier-registry-v1");
 const orders=read("noskcaj-demo-orders-v1").filter(o=>o&&o.demo===true);
 const pending=products.filter(p=>!p.supplierName||!p.supplierSku||p.supplierStock==="por_confirmar").length;
@@ -59,6 +105,7 @@ $("kpi-suppliers").textContent=String(suppliers.length);
 $("kpi-orders").textContent=String(orders.length);
 $("kpi-pending").textContent=String(pending);
 $("dash-updated").textContent="Resumo local · "+new Date().toLocaleString("pt-PT");
+$("ops-refresh")?.addEventListener("click",renderOperations);renderOperations();
 })();
 </script>
 </body>
