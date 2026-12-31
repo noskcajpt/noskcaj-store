@@ -342,3 +342,8 @@ A fila local ordena diferenças por prioridade heurística (alta, média e infor
 ### Comparação multi-fornecedor e deduplicação da revisão
 
 A comparação entre snapshots aceita feeds com vários fornecedores, desde que a moeda seja a mesma, e identifica cada alteração com o fornecedor correspondente (além do SKU). A fila de revisão mantém essa atribuição correta e ignora diferenças idênticas que já estejam registadas, evitando duplicações quando a mesma comparação é enviada novamente. O estado vazio da tabela de revisão respeita as nove colunas apresentadas.
+
+
+### Resumo e pesquisa da fila de revisão
+
+O painel da fila apresenta contadores do histórico total, pendentes, validados para revisão, rejeitados e pendentes de prioridade alta. Inclui pesquisa local por SKU, fornecedor, tipo de alteração, campo, valores, motivo ou nota, combinada com o filtro de estado. Os contadores refletem toda a fila, independentemente do filtro aplicado. Continua a ser um registo local de demonstração e não aplica alterações ao catálogo.
