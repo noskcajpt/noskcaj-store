@@ -425,3 +425,11 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Permite filtrar por ID e tipo de operação, exportar o histórico em JSON e limpar os registos.
 - Limite de 500 entradas, guardadas no navegador. Valores são apresentados como texto; o histórico não altera o catálogo.
 - Não identifica utilizadores autenticados, não prova quem fez a alteração e não substitui logs de auditoria no servidor. Para auditoria real seria necessário registo autenticado e protegido no backend.
+
+
+## Deteção de conflitos no catálogo
+- A análise local procura IDs repetidos, SKU duplicado dentro do mesmo fornecedor, nomes repetidos para o mesmo fornecedor e URLs de fornecedor partilhados.
+- Verifica preços de venda inválidos, custos/portes inválidos e casos em que o custo mais portes registados igualam ou ultrapassam o preço de venda.
+- Deteta variantes vazias/repetidas e produtos marcados como aprovados sem disponibilidade do fornecedor confirmada.
+- Mostra gravidade (crítico, elevado ou médio), produtos afetados e detalhe; permite filtrar e exportar JSON.
+- A análise é indicativa, não consulta fornecedores, não calcula impostos/comissões nem prova que os dados externos estão corretos. Não altera nem bloqueia automaticamente o catálogo.
