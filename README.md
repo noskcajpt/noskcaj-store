@@ -382,3 +382,8 @@ A área de administração apresenta um histórico local das operações princip
 ### Gestão local de categorias do catálogo
 
 O editor de catálogo inclui uma área para adicionar, renomear, ordenar e remover categorias. A remoção fica bloqueada enquanto existirem produtos associados; ao renomear, os produtos correspondentes são atualizados no rascunho local. A lista pode ser exportada/importada em JSON, com validação de nomes repetidos, limite de 100 categorias e preservação das categorias ainda usadas por produtos. A configuração fica no navegador (noskcaj-admin-categories-v1), não escreve na tabela Supabase product_categories e não publica alterações automaticamente. Para publicar o catálogo atualizado, continua a ser necessário exportar products.js e aplicar a alteração manualmente.
+
+
+### Operações em grupo no catálogo
+
+O editor permite selecionar produtos individualmente ou selecionar todos os produtos visíveis após uma pesquisa. Sobre a seleção, é possível aplicar uma categoria ou um estado de disponibilidade em lote. As ações atualizam apenas o rascunho local, pedem confirmação, ficam registadas no histórico local do catálogo e não eliminam produtos nem escrevem no Supabase. A lista de categorias do controlo em lote acompanha as alterações feitas no gestor de categorias.
