@@ -240,46 +240,70 @@ $("feed-export-diff")?.addEventListener("click",()=>{
 const REVIEW_KEY="noskcaj-agent-review-queue-v1";
 function readReviewQueue(){try{const q=JSON.parse(localStorage.getItem(REVIEW_KEY)||"[]");return Array.isArray(q)?q:[];}catch(e){return [];}}
 function saveReviewQueue(q){localStorage.setItem(REVIEW_KEY,JSON.stringify(q.slice(-100)));}
+function reviewPriority(item){
+ const match=detectAnomalies([{sku:item.sku,type:item.type,field:item.field,before:item.before,after:item.after}])[0];
+ return match?.severity||"Informativa";
+}
 function renderReviewQueue(){
  const body=$("feed-review-rows"),count=$("feed-review-count");if(!body)return;
- const queue=readReviewQueue();if(count)count.textContent=String(queue.filter(x=>x.status==="pending").length);
+ const queue=readReviewQueue(),pending=queue.filter(x=>x.status==="pending");
+ if(count)count.textContent=String(pending.length);
+ const filter=$("feed-review-filter")?.value||"all";
+ const visible=queue.filter(x=>filter==="all"||x.status===filter).sort((a,b)=>{
+  const rank={Alta:0,Média:1,Baixa:2,Informativa:3};return (rank[reviewPriority(a)]??4)-(rank[reviewPriority(b)]??4)||Date.parse(b.createdAt)-Date.parse(a.createdAt);
+ });
  body.replaceChildren();
- if(!queue.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Ainda não existem diferenças na fila de revisão.";tr.append(td);body.append(tr);return;}
- queue.slice().reverse().forEach(item=>{
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="Não existem itens para este filtro.";tr.append(td);body.append(tr);return;}
+ visible.forEach(item=>{
   const tr=document.createElement("tr");
-  [item.sku,item.type+" · "+item.field,item.before,item.after,item.status==="pending"?"Pendente":item.status==="validated"?"Validada — aguarda decisão administrativa":"Rejeitada"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td);});
+  const priority=reviewPriority(item);
+  const state=item.status==="pending"?"Pendente":item.status==="validated"?"Revista — validada":"Revista — rejeitada";
+  [item.sku,item.supplier,item.type+" · "+item.field,priority,item.before,item.after,state,item.reviewNote||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td);});
   const actions=document.createElement("td");
   if(item.status==="pending"){
-   const valid=document.createElement("button");valid.type="button";valid.className="button button-secondary";valid.textContent="Validar";valid.addEventListener("click",()=>changeReviewStatus(item.id,"validated"));
-   const reject=document.createElement("button");reject.type="button";reject.className="button button-secondary";reject.textContent="Rejeitar";reject.style.marginLeft="6px";reject.addEventListener("click",()=>changeReviewStatus(item.id,"rejected"));
-   actions.append(valid,reject);
+   const note=document.createElement("button");note.type="button";note.className="button button-secondary";note.textContent="Adicionar nota";note.addEventListener("click",()=>addReviewNote(item.id));
+   const valid=document.createElement("button");valid.type="button";valid.className="button button-secondary";valid.textContent="Marcar revista";valid.addEventListener("click",()=>changeReviewStatus(item.id,"validated"));
+   const reject=document.createElement("button");reject.type="button";reject.className="button button-secondary";reject.textContent="Rejeitar";reject.addEventListener("click",()=>changeReviewStatus(item.id,"rejected"));
+   actions.append(note,valid,reject);
   }else{const stamp=document.createElement("span");stamp.textContent=item.reviewedAt?dateLabel(item.reviewedAt):"—";actions.append(stamp);}
   tr.append(actions);body.append(tr);
  });
 }
+function addReviewNote(id){
+ const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item)return;
+ const note=prompt("Nota de revisão (máximo 300 caracteres):",item.reviewNote||"");if(note===null)return;
+ item.reviewNote=note.trim().slice(0,300);item.noteUpdatedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();
+}
 function changeReviewStatus(id,status){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status!=="pending")return;
- item.status=status;item.reviewedAt=new Date().toISOString();saveReviewQueue(q);renderReviewQueue();
+ const note=prompt(status==="validated"?"Nota/justificação da revisão (opcional):":"Motivo da rejeição (opcional):",item.reviewNote||"");
+ if(note===null)return;
+ item.status=status;item.reviewedAt=new Date().toISOString();item.reviewNote=note.trim().slice(0,300);
+ item.decision=status==="validated"?"Revista — validada":"Revista — rejeitada";
+ saveReviewQueue(q);renderReviewQueue();
+ const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Decisão registada no histórico local. Não foi aplicada qualquer alteração ao catálogo.";
 }
+$("feed-review-filter")?.addEventListener("change",renderReviewQueue);
 $("feed-add-review")?.addEventListener("click",()=>{
  if(!lastDiff.length)return;
- const q=readReviewQueue(),batchId=Date.now().toString(36);
- const additions=lastDiff.map((change,index)=>({id:batchId+"-"+index,createdAt:new Date().toISOString(),supplier:analysis?.supplier||"Fornecedor não identificado",currency:analysis?.currency||"EUR",sku:change.sku,type:change.type,field:change.field,before:change.before,after:change.after,status:"pending"}));
+ const q=readReviewQueue(),batchId=Date.now().toString(36),anomalies=detectAnomalies(lastDiff);
+ const additions=lastDiff.map((change,index)=>{
+  const anomaly=anomalies.find(a=>a.sku===change.sku&&a.field===change.field);
+  return {id:batchId+"-"+index,createdAt:new Date().toISOString(),supplier:analysis?.supplier||"Fornecedor não identificado",currency:analysis?.currency||"EUR",sku:change.sku,type:change.type,field:change.field,before:change.before,after:change.after,severity:anomaly?.severity||"Informativa",reason:anomaly?.reason||"Diferença detetada entre versões.",status:"pending",reviewNote:""};
+ });
  const existing=new Set(q.map(x=>x.id));additions.forEach(x=>{if(!existing.has(x.id))q.push(x);});
  saveReviewQueue(q);renderReviewQueue();
- const status=$("feed-review-status");if(status)status.textContent=additions.length+" diferença(s) adicionada(s) à fila local. Validar não altera o catálogo.";
+ const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent=additions.length+" diferença(s) adicionada(s). A fila ordena primeiro os alertas de maior prioridade.";
 });
 $("feed-export-review")?.addEventListener("click",()=>{
  const q=readReviewQueue();if(!q.length)return;
  download("noskcaj-fila-revisao.json",JSON.stringify({exportedAt:new Date().toISOString(),mode:"review-only",items:q},null,2),"application/json");
 });
 $("feed-clear-review")?.addEventListener("click",()=>{
- if(!confirm("Apagar a fila de revisão guardada neste navegador?"))return;
+ if(!confirm("Apagar a fila e o histórico de revisão guardados neste navegador?"))return;
  localStorage.removeItem(REVIEW_KEY);renderReviewQueue();
- const status=$("feed-review-status");if(status)status.textContent="Fila local limpa.";
+ const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Fila e histórico local apagados.";
 });
-
-
 const CANDIDATE_KEY="noskcaj-agent-popular-candidates-v1";
 function getCandidates(){return analysis?analysis.items.filter(x=>x.autoCandidate):[];}
 function renderCandidateCatalog(){
