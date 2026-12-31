@@ -309,3 +309,7 @@ As diferenças entre versões de feeds podem ser enviadas para uma fila local no
 ## Seleção de produtos populares pelo agente
 
 O agente pode priorizar candidatos de cada fornecedor com base em métricas explícitas presentes no feed: unidades vendidas, contagem de vendas/pedidos, score de popularidade, ranking de bestseller, classificação e volume de avaliações. O limite é configurável (1–100, predefinição 10). Produtos sem métricas ficam excluídos da seleção prioritária; não são estimados números. A ordenação é indicativa, pois métricas de fornecedores diferentes podem não ser comparáveis. Produtos novos ficam em revisão e não são publicados automaticamente.
+
+## Catálogo de candidatos populares
+
+O agente apresenta um catálogo local dos produtos selecionados por métricas de vendas/popularidade presentes nos feeds. A lista inclui imagem, nome, SKU, categoria, variantes, métricas e preço ilustrativo, podendo ser guardada no navegador ou exportada em JSON. Os candidatos ficam explicitamente não publicados; não são inseridos automaticamente na loja nem geram encomendas. A publicação futura requer revisão e aprovação responsável.
