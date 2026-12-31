@@ -327,3 +327,8 @@ A página `fontes-fornecedores.html` mantém um registo local de fornecedores, t
 ## Histórico de versões dos feeds
 
 O agente guarda até 20 versões locais dos feeds importados, identificando produtos por fornecedor + SKU. A comparação inclui nome, custo, disponibilidade, imagem, categoria, variantes, unidades vendidas, popularidade, avaliação, número de avaliações e posição de vendas. O histórico pode ser exportado/importado em JSON ou apagado. A importação valida a estrutura e limita o número de versões; não confirma a origem dos dados. Tudo permanece no navegador e não altera o catálogo publicado.
+
+
+## Deteção de anomalias nos feeds
+
+Ao comparar versões, o agente assinala para revisão variações de custo iguais ou superiores a 20%, passagem de disponibilidade para indisponível/pausado, quedas de pelo menos 50% em unidades vendidas/popularidade/número de avaliações, descida de avaliação de pelo menos um ponto e produtos removidos do feed. Os limiares são heurísticos e não provam erro nem fraude. Os alertas podem ser exportados em JSON. Não alteram catálogo, stock, preços ou encomendas e exigem revisão humana; o sistema não valida a origem dos dados.
