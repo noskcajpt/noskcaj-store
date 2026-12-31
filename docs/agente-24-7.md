@@ -126,3 +126,11 @@ Mapeamento normalizado:
 - A lista pode ser guardada localmente no navegador (até 50 lotes) ou exportada em JSON.
 - Os lotes são marcados como `published: false`; não são enviados para `public.products`, não são visíveis na loja e não iniciam encomendas.
 - Antes de uma futura publicação, é necessária validação humana da fonte, direitos de utilização das imagens, descrição, variantes, preço, disponibilidade e adequação do produto.
+
+## Feed único com vários fornecedores
+
+- Um CSV pode incluir a coluna opcional `supplier`; cada linha é agrupada pelo respetivo fornecedor. Se a coluna estiver ausente, é usado o nome configurado no painel.
+- O limite configurado (por defeito, 10) aplica-se separadamente a cada fornecedor, e não ao ficheiro inteiro.
+- SKUs iguais em fornecedores diferentes são tratados como identificadores separados. O adaptador JSON também lê `supplier`, `supplier_name`, `vendor` e `vendor_name` por produto.
+- O botão de exemplo inclui dois fornecedores e métricas fictícias explicitamente demonstrativas. Não representam vendas reais.
+- Os candidatos são apresentados juntos, mas cada linha conserva o fornecedor de origem. Guardar/exportar continua a produzir uma lista não publicada.
