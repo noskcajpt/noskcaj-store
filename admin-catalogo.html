@@ -126,6 +126,13 @@
  <div class="admin-toolbar-actions"><select id="bulk-category" aria-label="Categoria a aplicar"><option value="">Escolher categoria…</option></select><button type="button" class="admin-secondary" id="bulk-apply-category">Aplicar categoria</button><select id="bulk-stock" aria-label="Disponibilidade a aplicar"><option value="">Escolher disponibilidade…</option><option value="por_confirmar">Por confirmar</option><option value="disponivel">Disponível (confirmado manualmente)</option><option value="indisponivel">Indisponível</option><option value="pausado">Pausado</option></select><button type="button" class="admin-secondary" id="bulk-apply-stock">Aplicar disponibilidade</button><button type="button" class="admin-secondary" id="bulk-clear-selection">Limpar seleção</button></div>
  <p class="admin-hint">Não elimina produtos, não publica alterações e não altera registos no Supabase.</p>
 </div>
+<section class="supplier-hub" aria-labelledby="catalog-quality-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">QUALIDADE DO CATÁLOGO</p><h2 id="catalog-quality-title">Duplicados e limpeza</h2></div><button type="button" class="admin-secondary" id="catalog-quality-export">Exportar relatório JSON</button></div>
+ <p>Procura possíveis duplicados por ID, fornecedor + SKU e fornecedor + nome normalizado. Também assinala campos incompletos. Os resultados são sugestões para revisão: nada é apagado, fundido ou alterado automaticamente.</p>
+ <div class="supplier-overview"><div><strong id="quality-duplicate-groups">0</strong><span>Grupos possíveis duplicados</span></div><div><strong id="quality-duplicate-products">0</strong><span>Produtos envolvidos</span></div><div><strong id="quality-incomplete">0</strong><span>Produtos a completar</span></div></div>
+ <p id="catalog-quality-status" class="admin-hint" aria-live="polite">A analisar o catálogo local…</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Tipo</th><th>Produtos</th><th>Motivo / campos</th></tr></thead><tbody id="catalog-quality-rows"><tr><td colspan="3">A analisar…</td></tr></tbody></table></div>
+</section>
 <div id="admin-product-list" class="admin-product-list"></div>
 <div class="admin-import-row">
 <button type="button" class="admin-secondary" id="export-csv-catalog">Exportar catálogo CSV</button>
@@ -366,6 +373,43 @@ function updateBulkSelectionUI(){
  $("bulk-selection-count").textContent=bulkSelected.size+" produto(s) selecionado(s)";
  const selectAll=$("bulk-select-visible");selectAll.checked=visible.length>0&&selectedVisible===visible.length;selectAll.indeterminate=selectedVisible>0&&selectedVisible<visible.length;selectAll.disabled=!visible.length;
 }
+function buildCatalogQualityReport(){
+ const findings=[],groups=new Map();
+ const normalize=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const add=(key,type,p,reason)=>{if(!key)return;if(!groups.has(key))groups.set(key,{type,items:[],reason});groups.get(key).items.push(p);};
+ products.forEach(p=>{
+  const supplier=normalize(p.supplierName);
+  if(p.id!==undefined&&p.id!==null)add("id:"+String(p.id),"ID repetido",p,"O mesmo ID aparece mais do que uma vez.");
+  if(supplier&&String(p.supplierSku||"").trim())add("sku:"+supplier+":"+normalize(p.supplierSku),"Fornecedor + SKU",p,"Mesmo fornecedor e SKU.");
+  if(supplier&&normalize(p.name))add("name:"+supplier+":"+normalize(p.name),"Fornecedor + nome",p,"Nome igual após normalização no mesmo fornecedor.");
+ });
+ groups.forEach(group=>{if(group.items.length>1)findings.push({kind:"duplicate",type:group.type,items:group.items.map(p=>({id:p.id,name:p.name,supplier:p.supplierName||"",sku:p.supplierSku||""})),reason:group.reason});});
+ const incomplete=products.map(p=>{
+  const missing=[];
+  if(!String(p.description||"").trim())missing.push("descrição");
+  if(!safeImagePath(p.image))missing.push("caminho de imagem");
+  if(!String(p.category||"").trim())missing.push("categoria");
+  if(!String(p.supplierName||"").trim())missing.push("fornecedor");
+  if(!String(p.supplierSku||"").trim())missing.push("SKU");
+  if(p.supplierCost===null||p.supplierCost===undefined||p.supplierCost===""||!Number.isFinite(Number(p.supplierCost)))missing.push("custo do fornecedor");
+  if(p.supplierShipping===null||p.supplierShipping===undefined||p.supplierShipping===""||!Number.isFinite(Number(p.supplierShipping)))missing.push("portes do fornecedor");
+  if(!["disponivel","indisponivel","pausado"].includes(p.supplierStock))missing.push("disponibilidade por confirmar");
+  return missing.length?{id:p.id,name:p.name,missing}:null;
+ }).filter(Boolean);
+ return {format:"noskcaj-catalog-quality",version:1,generatedAt:new Date().toISOString(),summary:{duplicateGroups:findings.length,duplicateProducts:new Set(findings.flatMap(x=>x.items.map(p=>p.id))).size,incompleteProducts:incomplete.length},duplicates:findings,incomplete};
+}
+function renderCatalogQuality(){
+ const report=buildCatalogQualityReport(),body=$("catalog-quality-rows");if(!body)return;
+ $("quality-duplicate-groups").textContent=report.summary.duplicateGroups;
+ $("quality-duplicate-products").textContent=report.summary.duplicateProducts;
+ $("quality-incomplete").textContent=report.summary.incompleteProducts;
+ body.replaceChildren();
+ const rows=[...report.duplicates.map(x=>({type:"Possível duplicado · "+x.type,products:x.items.map(p=>"#"+p.id+" "+p.name+(p.supplier?" ("+p.supplier+")":"")).join(" | "),reason:x.reason})),...report.incomplete.map(x=>({type:"Dados incompletos",products:"#"+x.id+" "+x.name,reason:"Falta: "+x.missing.join(", ")}))];
+ if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="Não foram encontrados problemas pelos critérios atuais.";tr.append(td);body.append(tr);}
+ rows.forEach(item=>{const tr=document.createElement("tr");[item.type,item.products,item.reason].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});body.append(tr);});
+ $("catalog-quality-status").textContent=rows.length+" alerta(s) para revisão manual. A análise não altera o catálogo.";
+}
+$("catalog-quality-export")?.addEventListener("click",()=>{const report=buildCatalogQualityReport();downloadText("noskcaj-relatorio-qualidade-catalogo.json",JSON.stringify(report,null,2),"application/json");});
 function renderList(){
  list.replaceChildren();
  const filtered=getVisibleProducts();
@@ -396,7 +440,7 @@ function renderList(){
   });
  });
  if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
- updateCount();updateBulkSelectionUI();
+ updateCount();updateBulkSelectionUI();renderCatalogQuality();
 }
 function selectProduct(id){
  const p=products.find(x=>x.id===id);if(!p)return;
