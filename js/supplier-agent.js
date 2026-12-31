@@ -175,6 +175,36 @@ function exportAgentPerformance(){
 $("performance-period")?.addEventListener("change",renderAgentPerformance);
 
 $("performance-export")?.addEventListener("click",exportAgentPerformance);
+function normalizeAvailability(value){
+ const v=String(value??"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[\\s-]+/g,"_");
+ if(["disponivel","available","in_stock","instock","active","true","1"].includes(v))return "disponivel";
+ if(["indisponivel","unavailable","out_of_stock","outofstock","sold_out","false","0"].includes(v))return "indisponivel";
+ if(["pausado","paused","inactive","suspended"].includes(v))return "pausado";
+ return "por_confirmar";
+}
+function buildAvailabilityReport(){
+ const snapshots=readSnapshots(),latest=snapshots[snapshots.length-1],previous=snapshots.length>1?snapshots[snapshots.length-2]:null;
+ if(!latest)return {rows:[],summary:{available:0,unavailable:0,pending:0,changes:0},createdAt:null};
+ const before=previous?.items||{},items=latest.items||{},rows=[];
+ Object.entries(items).forEach(([key,item])=>{
+  const status=normalizeAvailability(item.status),old=before[key]?normalizeAvailability(before[key].status):null;
+  rows.push({supplier:item.supplier||"—",sku:item.sku||"—",name:item.name||"—",status,change:old===null?"Novo nesta versão":old===status?"Sem alteração":old+" → "+status,changed:old!==null&&old!==status});
+ });
+ Object.entries(before).forEach(([key,item])=>{if(!items[key])rows.push({supplier:item.supplier||"—",sku:item.sku||"—",name:item.name||"—",status:"removido",change:"Produto removido do feed",changed:true});});
+ const summary={available:rows.filter(x=>x.status==="disponivel").length,unavailable:rows.filter(x=>["indisponivel","pausado"].includes(x.status)).length,pending:rows.filter(x=>x.status==="por_confirmar").length,changes:rows.filter(x=>x.changed).length};
+ return {rows,summary,createdAt:latest.createdAt,previousAt:previous?.createdAt||null};
+}
+function renderAvailabilityMonitor(){
+ const report=buildAvailabilityReport(),filter=$("availability-filter")?.value||"",body=$("availability-rows");
+ const labels={disponivel:"Disponível",indisponivel:"Indisponível",pausado:"Pausado",por_confirmar:"Por confirmar",removido:"Removido do feed"};
+ Object.entries({"availability-available":report.summary.available,"availability-unavailable":report.summary.unavailable,"availability-pending":report.summary.pending,"availability-changes":report.summary.changes}).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
+ if(body){body.replaceChildren();const visible=report.rows.filter(x=>!filter||x.status===filter);if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Não há produtos para este filtro na última versão guardada.";tr.append(td);body.append(tr);}visible.slice(0,300).forEach(item=>{const tr=document.createElement("tr");[item.supplier,item.sku,item.name,labels[item.status]||item.status,item.change].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.title=String(value);tr.append(td);});body.append(tr);});}
+ const status=$("availability-status");if(status)status.textContent=report.createdAt?"Última versão: "+dateLabel(report.createdAt)+(report.previousAt?" · comparada com "+dateLabel(report.previousAt):" · ainda sem comparação anterior")+". A análise usa apenas snapshots guardados manualmente.":"Ainda não existem versões de feed guardadas.";
+ return report;
+}
+$("availability-filter")?.addEventListener("change",renderAvailabilityMonitor);
+$("availability-export")?.addEventListener("click",()=>download("noskcaj-relatorio-disponibilidade.json",JSON.stringify({format:"noskcaj-availability-report",version:1,generatedAt:new Date().toISOString(),...buildAvailabilityReport()},null,2),"application/json"));
+
 function snapshotFromAnalysis(){
  if(!analysis)throw new Error("Importa e analisa primeiro um CSV.");
  const entries={};
@@ -251,7 +281,7 @@ $("feed-save-snapshot")?.addEventListener("click",()=>{
   snapshots.push(current);
   while(snapshots.length>20)snapshots.shift();
   localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(snapshots));
-  $("feed-snapshot-count").textContent=String(snapshots.length);renderAgentPerformance();
+  $("feed-snapshot-count").textContent=String(snapshots.length);renderAgentPerformance();renderAvailabilityMonitor();
   if(previous){
    lastDiff=compareSnapshots(previous,current);
    renderDiff(lastDiff,"Versão guardada. Comparação com a versão anterior ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s).");
