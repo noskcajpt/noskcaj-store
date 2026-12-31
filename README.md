@@ -474,3 +474,14 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Separa responsabilidade legal/fiscal, validação de fornecedores e catálogo, pagamentos/encomendas, entrega/pós-venda, segurança/testes e eventual automação.
 - Assinala explicitamente que o cron do agente não está ativo e que os feeds são importados manualmente.
 - É uma lista informativa: não ativa serviços, não altera dados nem substitui aconselhamento profissional.
+
+
+## Experiência pública da loja
+- As páginas públicas foram revistas para retirar referências a testes, demonstrações e experimentação.
+- A montra apresenta os produtos sem preços fictícios nem botões de compra. As fichas identificam imagens ilustrativas e mostram preço/disponibilidade como informação a anunciar ou confirmar.
+- O carrinho foi convertido numa lista de seleção: não calcula totais com valores internos nem encaminha encomendas.
+- A página de checkout informa que a compra ainda não está disponível e não recolhe moradas, dados pessoais ou dados bancários.
+- A área pessoal foi simplificada para encaminhar para a autenticação de conta, sem perfis locais de demonstração.
+- Filtros e ordenação por preços não confirmados foram retirados da montra.
+- A linguagem pública foi uniformizada nas páginas inicial, loja, produto, carrinho, comparação, conta, autenticação, contactos, envios, ajuda e páginas auxiliares.
+- **Limite operacional:** isto melhora a apresentação pública, mas não significa que a loja esteja pronta para vender. O catálogo atual ainda tem imagens ilustrativas e produtos sem fornecedor, SKU, custo, stock e preço comercial confirmados. Pagamentos, encomendas reais, entregas, devoluções e apoio ao cliente continuam por ativar e validar com um adulto responsável.
