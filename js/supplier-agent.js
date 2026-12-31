@@ -267,15 +267,21 @@ function renderReviewQueue(){
  visible.forEach(item=>{
   const tr=document.createElement("tr");
   const priority=reviewPriority(item);
+  const history=Array.isArray(item.decisionHistory)?item.decisionHistory:[];
   const state=item.status==="pending"?"Pendente":item.status==="validated"?"Revista — validada":"Revista — rejeitada";
-  [item.sku,item.supplier,item.type+" · "+item.field,priority,item.before,item.after,state,item.reviewNote||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td);});
+  const stateLabel=state+(history.length?" · "+history.length+" registo(s)":"");
+  [item.sku,item.supplier,item.type+" · "+item.field,priority,item.before,item.after,stateLabel,item.reviewNote||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value??"—");tr.append(td);});
   const actions=document.createElement("td");
   if(item.status==="pending"){
    const note=document.createElement("button");note.type="button";note.className="button button-secondary";note.textContent="Adicionar nota";note.addEventListener("click",()=>addReviewNote(item.id));
    const valid=document.createElement("button");valid.type="button";valid.className="button button-secondary";valid.textContent="Marcar revista";valid.addEventListener("click",()=>changeReviewStatus(item.id,"validated"));
    const reject=document.createElement("button");reject.type="button";reject.className="button button-secondary";reject.textContent="Rejeitar";reject.addEventListener("click",()=>changeReviewStatus(item.id,"rejected"));
    actions.append(note,valid,reject);
-  }else{const stamp=document.createElement("span");stamp.textContent=item.reviewedAt?dateLabel(item.reviewedAt):"—";actions.append(stamp);}
+  }else{
+   const stamp=document.createElement("span");stamp.textContent=item.reviewedAt?dateLabel(item.reviewedAt):"—";
+   const reopen=document.createElement("button");reopen.type="button";reopen.className="button button-secondary";reopen.textContent="Reabrir";reopen.addEventListener("click",()=>reopenReviewItem(item.id));
+   actions.append(stamp,reopen);
+  }
   tr.append(actions);body.append(tr);
  });
 }
@@ -288,10 +294,23 @@ function changeReviewStatus(id,status){
  const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status!=="pending")return;
  const note=prompt(status==="validated"?"Nota/justificação da revisão (opcional):":"Motivo da rejeição (opcional):",item.reviewNote||"");
  if(note===null)return;
- item.status=status;item.reviewedAt=new Date().toISOString();item.reviewNote=note.trim().slice(0,300);
+ const now=new Date().toISOString();
+ if(!Array.isArray(item.decisionHistory))item.decisionHistory=[];
+ item.decisionHistory.push({status,at:now,note:note.trim().slice(0,300)});
+ item.status=status;item.reviewedAt=now;item.reviewNote=note.trim().slice(0,300);
  item.decision=status==="validated"?"Revista — validada":"Revista — rejeitada";
  saveReviewQueue(q);renderReviewQueue();
  const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Decisão registada no histórico local. Não foi aplicada qualquer alteração ao catálogo.";
+}
+function reopenReviewItem(id){
+ const q=readReviewQueue(),item=q.find(x=>x.id===id);if(!item||item.status==="pending")return;
+ if(!confirm("Reabrir este item e voltar a colocá-lo como pendente? O histórico da decisão será preservado."))return;
+ const now=new Date().toISOString();
+ if(!Array.isArray(item.decisionHistory))item.decisionHistory=[];
+ item.decisionHistory.push({status:"reopened",at:now,note:"Reaberto para nova revisão."});
+ item.status="pending";item.reopenedAt=now;item.decision="Reaberto — pendente de nova revisão";item.reviewedAt=null;
+ saveReviewQueue(q);renderReviewQueue();
+ const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent="Item reaberto. A decisão anterior permanece no histórico local; nenhuma alteração foi aplicada ao catálogo.";
 }
 $("feed-review-filter")?.addEventListener("change",renderReviewQueue);
 $("feed-review-search")?.addEventListener("input",renderReviewQueue);
