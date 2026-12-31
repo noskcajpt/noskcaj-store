@@ -45,6 +45,7 @@ function mapRow(p,v,parentName){
  const reviews=first(v,["review_count","reviews_count","rating_count"])||first(p,["review_count","reviews_count","rating_count"]);
  const rank=first(v,["bestseller_rank","sales_rank","rank"])||first(p,["bestseller_rank","sales_rank","rank"]);
  return {
+  supplier:String(first(p,["supplier","supplier_name","vendor","vendor_name"])||""),
   sku:String(sku||""),
   name:String(title+(variant&&variant!=="Default Title"?" — "+variant:"")),
   supplier_cost:String(variantCost!==""?variantCost:productCost),
