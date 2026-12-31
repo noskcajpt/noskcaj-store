@@ -442,3 +442,12 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Calcula alertas indicativos quando custo do produto mais portes registados igualam ou ultrapassam o preço de venda.
 - Permite filtrar por campo, exportar o histórico e apagar os registos; conserva até 1.000 alterações localmente.
 - Os alertas não atualizam preços automaticamente e não incluem impostos, comissões, publicidade, taxas ou outros custos não registados. Não representam margem líquida nem aconselhamento de preços.
+
+
+## Monitorização de disponibilidade dos fornecedores
+- A área do agente compara o campo de disponibilidade entre as duas últimas versões de feed guardadas manualmente.
+- Resume produtos disponíveis, indisponíveis/pausados, por confirmar e alterações detetadas.
+- Identifica produtos novos na versão e produtos que desapareceram do feed.
+- Permite filtrar estados e exportar um relatório JSON.
+- Os estados são normalizados a partir dos valores do feed, mas a monitorização não consulta fornecedores em tempo real nem confirma stock real.
+- O relatório só muda quando uma nova versão é importada e guardada. Não agenda tarefas, não altera o catálogo e não cria encomendas.
