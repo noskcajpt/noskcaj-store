@@ -409,3 +409,11 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - A rejeição exige uma nota; um produto pode ser reaberto para nova revisão. As decisões são registadas no histórico local do editor.
 - O estado é guardado apenas no rascunho local do navegador. Não cria publicação, não altera o catálogo público, não sincroniza uma decisão de aprovação com o Supabase e não constitui validação comercial ou legal.
 - A aprovação técnica local significa apenas que os campos obrigatórios estão preenchidos. Uma revisão final independente por um adulto responsável continua necessária antes de qualquer utilização comercial.
+
+
+## Histórico de versões do catálogo
+- O editor guarda automaticamente uma versão local quando o rascunho é guardado e o conteúdo mudou; também permite criar uma versão manual.
+- Mantém até 30 versões no navegador, com data, número de produtos e ação para restaurar uma cópia para o rascunho.
+- O histórico pode ser exportado/importado em JSON. A importação valida formato, datas, produtos, IDs únicos e tamanho máximo do ficheiro; mantém as 30 versões mais recentes.
+- Restaurar uma versão não publica o catálogo. Depois da recuperação, a publicação continua a exigir exportar `products.js` e uma alteração manual no repositório.
+- As versões são locais ao navegador. Exporta cópias de segurança para outro local; limpar os dados do navegador pode apagar o histórico.
