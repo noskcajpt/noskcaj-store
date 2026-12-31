@@ -39,6 +39,11 @@ function mapRow(p,v,parentName){
  const options=[];
  if(Array.isArray(v?.options))v.options.forEach(x=>{const val=typeof x==="string"?x:first(x,["value","name"]);if(val)options.push(String(val));});
  if(Array.isArray(p?.options))p.options.forEach(x=>{const val=typeof x==="string"?x:first(x,["value","name"]);if(val)options.push(String(val));});
+ const sales=first(v,["units_sold","sales_count","total_sold","sold_count","orders_count"])||first(p,["units_sold","sales_count","total_sold","sold_count","orders_count"]);
+ const popularity=first(v,["popularity_score","trend_score","bestseller_score"])||first(p,["popularity_score","trend_score","bestseller_score"]);
+ const rating=first(v,["rating","average_rating"])||first(p,["rating","average_rating"]);
+ const reviews=first(v,["review_count","reviews_count","rating_count"])||first(p,["review_count","reviews_count","rating_count"]);
+ const rank=first(v,["bestseller_rank","sales_rank","rank"])||first(p,["bestseller_rank","sales_rank","rank"]);
  return {
   sku:String(sku||""),
   name:String(title+(variant&&variant!=="Default Title"?" — "+variant:"")),
@@ -48,7 +53,8 @@ function mapRow(p,v,parentName){
   description:String(first(p,["description","body_html","short_description"])||"").replace(/<[^>]*>/g," ").slice(0,2000),
   stock_status:statusOf(p,v),
   variants:options.join("|"),
-  product_id:String(first(p,["product_id","id"])||"")
+  product_id:String(first(p,["product_id","id"])||""),
+  sales_units:sales===""?null:Number(sales),popularity_score:popularity===""?null:Number(popularity),rating:rating===""?null:Number(rating),review_count:reviews===""?null:Number(reviews),bestseller_rank:rank===""?null:Number(rank)
  };
 }
 function parse(input){
