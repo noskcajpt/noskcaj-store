@@ -392,3 +392,12 @@ O editor permite selecionar produtos individualmente ou selecionar todos os prod
 ### Deteção de duplicados e limpeza do catálogo
 
 O editor apresenta um relatório local de possíveis duplicados (ID repetido, mesmo fornecedor + SKU e mesmo fornecedor + nome normalizado) e de produtos com campos incompletos, como descrição, imagem, fornecedor, SKU, custo, portes ou disponibilidade. Os resultados são sugestões, não prova de duplicação: não há eliminação, fusão nem correção automática. O relatório pode ser exportado em JSON e permanece no navegador.
+
+
+## Validação de imagens, preços e variantes
+- O editor aceita apenas caminhos de imagem locais dentro de `assets/` com extensões SVG, PNG, JPG/JPEG ou WebP; antes de guardar um produto ou importar CSV/JSON, tenta carregar cada imagem e rejeita ficheiros que não respondam ou não sejam imagens válidas.
+- Os preços de venda têm de ser números finitos entre 0 e 99 999 EUR.
+- O nome do produto tem limite de 120 caracteres.
+- As variantes são validadas como lista: máximo de 30 opções, 60 caracteres por opção, sem valores vazios nem duplicados (ignorando maiúsculas/minúsculas).
+- As importações são verificadas antes de substituir ou atualizar o rascunho. Se alguma validação falhar, o catálogo anterior mantém-se.
+- A verificação da imagem confirma que o ficheiro carrega no navegador; não verifica direitos de utilização, qualidade comercial, correspondência do produto ou fiabilidade do fornecedor.
