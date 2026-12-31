@@ -42,13 +42,27 @@ function analyze(rows){
   if(currency!=="EUR")errors.push("Converter o custo para EUR antes de aprovar; a conversão automática ainda não está disponível");
   const proposedPrice=Number.isFinite(cost)?Math.round(cost*(1+markup/100)*100)/100:0;
   const candidate={id:product?product.id:null,name,category:inferCategory(name,r.category),description:String(r.description||product?.description||("Produto importado de "+supplier)).slice(0,2000),price:proposedPrice,image,active:product?product.active!==false:true,variants:String(r.variants||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,100),stock_status:status};
-  return {line,sku,name,cost,currency,proposedPrice,status,supplier,productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
+  return {line,sku,name,cost,currency,proposedPrice,status,supplier,salesUnits:Number.isFinite(Number(r.sales_units))&&r.sales_units!==null?Number(r.sales_units):null,popularityScore:Number.isFinite(Number(r.popularity_score))&&r.popularity_score!==null?Number(r.popularity_score):null,rating:Number.isFinite(Number(r.rating))&&r.rating!==null?Number(r.rating):null,reviewCount:Number.isFinite(Number(r.review_count))&&r.review_count!==null?Number(r.review_count):null,bestsellerRank:Number.isFinite(Number(r.bestseller_rank))&&r.bestseller_rank!==null?Number(r.bestseller_rank):null,productId:product?String(product.id):"",productName:product?.name||"",candidate,errors,action:errors.length?"Rever":product?"Atualizar produto existente":"Novo produto — aprovação manual",canApply:!errors.length&&!!product};
  });
- return {items,markup,supplier,currency,createdAt:new Date().toISOString()};
+ const ranked=items.map(item=>{
+  const hasSales=Number.isFinite(item.salesUnits),hasPopularity=Number.isFinite(item.popularityScore),hasRank=Number.isFinite(item.bestsellerRank),hasReviews=Number.isFinite(item.reviewCount)&&item.reviewCount>0&&Number.isFinite(item.rating);
+  const evidence=hasSales||hasPopularity||hasRank||hasReviews;
+  const score=(hasSales?Math.max(0,item.salesUnits):0)*1000000+(hasPopularity?Math.max(0,item.popularityScore):0)*1000+(hasRank?100000/Math.max(1,item.bestsellerRank):0)+(hasReviews?Math.max(0,Math.min(5,item.rating))*Math.log10(item.reviewCount+1):0);
+  return {...item,rankingScore:score,hasPopularityEvidence:evidence};
+ }).sort((a,b)=>b.rankingScore-a.rankingScore);
+ const topLimit=Math.max(1,Math.min(100,Number($("agent-top-limit")?.value)||10));
+ let eligible=0;
+ ranked.forEach((item,index)=>{
+  item.supplierRank=item.hasPopularityEvidence?index+1:null;
+  item.priority=item.hasPopularityEvidence&&eligible<topLimit?"Selecionado — popular/mais vendido":"Não selecionado";
+  item.autoCandidate= item.hasPopularityEvidence&&eligible<topLimit&&!item.errors.length;
+  if(item.hasPopularityEvidence)eligible++;
+ });
+ return {items:ranked,markup,supplier,currency,topLimit,selected:ranked.filter(x=>x.autoCandidate).length,createdAt:new Date().toISOString()};
 }
 function render(){
  const a=analysis;if(!a)return;
- $("agent-total").textContent=a.items.length;$("agent-matched").textContent=a.items.filter(x=>x.productId&&!x.errors.length).length;$("agent-new").textContent=a.items.filter(x=>!x.productId&&!x.errors.length).length;$("agent-errors").textContent=a.items.filter(x=>x.errors.length).length;
+ $("agent-total").textContent=a.items.length;$("agent-matched").textContent=a.items.filter(x=>x.productId&&!x.errors.length).length;$("agent-new").textContent=a.items.filter(x=>!x.productId&&!x.errors.length).length;$("agent-errors").textContent=a.items.filter(x=>x.errors.length).length;if($("agent-selected"))$("agent-selected").textContent=a.selected;
  const body=$("agent-rows");body.replaceChildren();
  a.items.forEach((item,index)=>{
   const tr=document.createElement("tr");const vals=[item.line,item.name||"Sem nome",item.currency+" "+(Number(item.cost)||0).toFixed(2),item.currency+" "+item.proposedPrice.toFixed(2),item.status];
@@ -59,7 +73,7 @@ function render(){
   const result=document.createElement("td");const badge=document.createElement("span");badge.className="agent-badge";badge.textContent=item.errors.length?item.errors.join("; "):item.action;result.append(badge);tr.append(result);body.append(tr);
  });
  $("agent-approve").disabled=!a.items.some(x=>x.canApply);$("agent-export").disabled=false;
- $("agent-status").textContent="Análise concluída. "+a.items.filter(x=>x.canApply).length+" atualização(ões) prontas para aprovação; "+a.items.filter(x=>!x.productId&&!x.errors.length).length+" produto(s) novo(s) ficam pendentes; "+a.items.filter(x=>x.errors.length).length+" linha(s) precisam de correção. A moeda de origem é mantida apenas no relatório; confirma a conversão para EUR antes de publicar preços.";
+ $("agent-status").textContent="Análise concluída. "+a.selected+" produto(s) populares selecionados com métricas fornecidas pelo feed; "+a.items.filter(x=>!x.hasPopularityEvidence).length+" sem dados de popularidade ficam excluídos. "+a.items.filter(x=>x.canApply).length+" atualização(ões) prontas para aprovação; "+a.items.filter(x=>!x.productId&&!x.errors.length).length+" produto(s) novo(s) ficam pendentes; "+a.items.filter(x=>x.errors.length).length+" linha(s) precisam de correção. A moeda de origem é mantida apenas no relatório; confirma a conversão para EUR antes de publicar preços.";
 }
 function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
 $("agent-template").addEventListener("click",()=>download("noskcaj-agente-modelo.csv","sku,name,supplier_cost,image,category,description,stock_status,variants,product_id\nSKU-001,Suporte ajustável para telemóvel,8.50,assets/products/suporte-telemovel.svg,Tecnologia,Produto de demonstração,por_confirmar,Preto|Branco,1\n","text/csv;charset=utf-8"));
