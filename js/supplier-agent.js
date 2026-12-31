@@ -70,9 +70,10 @@ function render(){
   const mapping=document.createElement("td"),select=document.createElement("select");const none=document.createElement("option");none.value="";none.textContent="Sem correspondência";select.append(none);
   getProducts().forEach(p=>{const op=document.createElement("option");op.value=String(p.id);op.textContent=String(p.name)+" (#"+p.id+")";select.append(op);});
   select.value=item.productId;select.addEventListener("change",()=>{const p=getProducts().find(x=>String(x.id)===select.value);item.productId=p?String(p.id):"";item.productName=p?p.name:"";item.candidate.id=p?p.id:null;item.candidate.active=p?p.active!==false:true;item.action=item.errors.length?"Rever":p?"Atualizar produto existente":"Novo produto — aprovação manual";item.canApply=!item.errors.length&&!!p;render();});mapping.append(select);tr.append(mapping);
+  const popularity=document.createElement("td");popularity.textContent=item.hasPopularityEvidence?(item.supplierRank+"º · "+item.priority):"Sem métricas";tr.append(popularity);
   const result=document.createElement("td");const badge=document.createElement("span");badge.className="agent-badge";badge.textContent=item.errors.length?item.errors.join("; "):item.action;result.append(badge);tr.append(result);body.append(tr);
  });
- $("agent-approve").disabled=!a.items.some(x=>x.canApply);$("agent-export").disabled=false;
+ $("agent-approve").disabled=!a.items.some(x=>x.canApply&&x.autoCandidate);$("agent-export").disabled=false;
  $("agent-status").textContent="Análise concluída. "+a.selected+" produto(s) populares selecionados com métricas fornecidas pelo feed; "+a.items.filter(x=>!x.hasPopularityEvidence).length+" sem dados de popularidade ficam excluídos. "+a.items.filter(x=>x.canApply).length+" atualização(ões) prontas para aprovação; "+a.items.filter(x=>!x.productId&&!x.errors.length).length+" produto(s) novo(s) ficam pendentes; "+a.items.filter(x=>x.errors.length).length+" linha(s) precisam de correção. A moeda de origem é mantida apenas no relatório; confirma a conversão para EUR antes de publicar preços.";
 }
 function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);}
@@ -84,7 +85,7 @@ $("agent-json-file")?.addEventListener("change",async e=>{const file=e.target.fi
 $("agent-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){$("agent-status").textContent="O ficheiro excede o limite de 2 MB.";e.target.value="";return;}$("agent-source").value=$("agent-source").value||file.name.replace(/\.csv$/i,"");run(await file.text());e.target.value="";});
 $("agent-export").addEventListener("click",()=>{if(!analysis)return;download("noskcaj-relatorio-agente.json",JSON.stringify({mode:"review-only",...analysis},null,2),"application/json");});
 $("agent-approve").addEventListener("click",async()=>{
- if(!analysis)return;const ready=analysis.items.filter(x=>x.canApply);if(!ready.length)return;
+ if(!analysis)return;const ready=analysis.items.filter(x=>x.canApply&&x.autoCandidate);if(!ready.length)return;
  const sb=window.noskcajSupabase;if(!sb){$("agent-status").textContent="Supabase não está disponível.";return;}
  const button=$("agent-approve");button.disabled=true;
  try{
@@ -97,7 +98,7 @@ $("agent-approve").addEventListener("click",async()=>{
   const map=getMap();ready.forEach(x=>{map[norm(x.sku)]=x.productId;});localStorage.setItem(KEY,JSON.stringify(map));
   $("agent-status").textContent="Aprovação concluída: "+result.saved+" produto(s) atualizado(s) na base de dados. Este processo não confirma stock real nem contacta o fornecedor.";
  }catch(e){$("agent-status").textContent=e.message||"Não foi possível aplicar as alterações.";}
- finally{button.disabled=!analysis?.items.some(x=>x.canApply);}
+ finally{button.disabled=!analysis?.items.some(x=>x.canApply&&x.autoCandidate);}
 });
 
 const SNAPSHOT_KEY="noskcaj-agent-feed-snapshots-v1";
