@@ -377,3 +377,8 @@ Cada importação CSV/JSON regista uma execução local com data, estado, númer
 ### Histórico local de alterações do catálogo
 
 A área de administração apresenta um histórico local das operações principais do catálogo: criação, edição, remoção, importação CSV/JSON, gravação de rascunho, reposição do catálogo publicado e exportação de products.js. O histórico mantém até 100 entradas, pode ser filtrado, exportado em JSON ou apagado. Guarda apenas data, ação e um detalhe curto, sem credenciais ou dados de clientes. Não é auditoria de segurança nem registo central do servidor.
+
+
+### Gestão local de categorias do catálogo
+
+O editor de catálogo inclui uma área para adicionar, renomear, ordenar e remover categorias. A remoção fica bloqueada enquanto existirem produtos associados; ao renomear, os produtos correspondentes são atualizados no rascunho local. A lista pode ser exportada/importada em JSON, com validação de nomes repetidos, limite de 100 categorias e preservação das categorias ainda usadas por produtos. A configuração fica no navegador (noskcaj-admin-categories-v1), não escreve na tabela Supabase product_categories e não publica alterações automaticamente. Para publicar o catálogo atualizado, continua a ser necessário exportar products.js e aplicar a alteração manualmente.
