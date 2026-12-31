@@ -120,9 +120,9 @@ function snapshotFromAnalysis(){
  analysis.items.forEach(item=>{
   if(!item.sku)return;
   const key=norm(item.supplier)+"::"+norm(item.sku);
-  entries[key]={supplier:item.supplier,sku:item.sku,name:item.name,cost:item.cost,image:item.candidate.image,status:item.status,variants:item.candidate.variants,category:item.candidate.category};
+  entries[key]={supplier:item.supplier,sku:item.sku,name:item.name,cost:item.cost,image:item.candidate.image,status:item.status,variants:item.candidate.variants,category:item.candidate.category,salesUnits:item.salesUnits,popularityScore:item.popularityScore,rating:item.rating,reviewCount:item.reviewCount,bestsellerRank:item.bestsellerRank};
  });
- return {id:Date.now(),createdAt:new Date().toISOString(),supplier:analysis.suppliers.join(" | "),currency:analysis.currency,items:entries,count:Object.keys(entries).length};
+ return {id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),suppliers:[...analysis.suppliers],currency:analysis.currency,items:entries,count:Object.keys(entries).length};
 }
 function compareSnapshots(previous,current){
  if(previous.supplier!==current.supplier)throw new Error("O nome do fornecedor não coincide com a versão guardada.");
@@ -133,7 +133,7 @@ function compareSnapshots(previous,current){
   const a=before[key],b=after[key];
   if(!a&&b){changes.push({sku:b.sku,type:"NOVO",field:"Produto",before:"—",after:b.name});return;}
   if(a&&!b){changes.push({sku:a.sku,type:"REMOVIDO DO FEED",field:"Produto",before:a.name,after:"—"});return;}
-  [["name","Nome"],["cost","Custo"],["status","Disponibilidade"],["image","Imagem"],["category","Categoria"],["variants","Variantes"]].forEach(([field,label])=>{
+  [["name","Nome"],["cost","Custo"],["status","Disponibilidade"],["image","Imagem"],["category","Categoria"],["variants","Variantes"],["salesUnits","Unidades vendidas"],["popularityScore","Popularidade"],["rating","Avaliação"],["reviewCount","Número de avaliações"],["bestsellerRank","Posição de vendas"]].forEach(([field,label])=>{
    const av=Array.isArray(a[field])?a[field].join(" | "):String(a[field]??"");
    const bv=Array.isArray(b[field])?b[field].join(" | "):String(b[field]??"");
    if(av!==bv)changes.push({sku:b.sku||a.sku,type:"ALTERAÇÃO",field:label,before:av||"—",after:bv||"—"});
@@ -173,6 +173,28 @@ $("feed-save-snapshot")?.addEventListener("click",()=>{
    renderDiff(lastDiff,"Versão guardada. Comparação com a versão anterior ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s).");
   }else renderDiff([],"Primeira versão guardada. Importa uma nova versão para comparar.");
  }catch(e){$("feed-diff-status").textContent=e.message;}
+});
+$("feed-export-snapshots")?.addEventListener("click",()=>{
+ const snapshots=readSnapshots();if(!snapshots.length)return;
+ download("noskcaj-historico-feeds.json",JSON.stringify({format:"noskcaj-feed-snapshots",version:1,exportedAt:new Date().toISOString(),snapshots},null,2),"application/json");
+});
+$("feed-import-snapshots")?.addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>2*1024*1024)throw new Error("O ficheiro excede 2 MB.");
+  const data=JSON.parse(await file.text());
+  if(data?.format!=="noskcaj-feed-snapshots"||data.version!==1||!Array.isArray(data.snapshots)||data.snapshots.length>100)throw new Error("Formato de histórico não reconhecido.");
+  const valid=data.snapshots.filter(x=>x&&typeof x.id==="string"&&typeof x.createdAt==="string"&&x.items&&typeof x.items==="object"&&!Array.isArray(x.items)&&["EUR","USD","GBP"].includes(x.currency));
+  if(valid.length!==data.snapshots.length)throw new Error("O histórico contém versões inválidas.");
+  const existing=readSnapshots(),byId=new Map(existing.map(x=>[x.id,x]));valid.forEach(x=>byId.set(x.id,x));
+  const merged=[...byId.values()].sort((a,b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt)).slice(-20);
+  localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(merged));$("feed-snapshot-count").textContent=String(merged.length);
+  $("feed-diff-status").textContent="Histórico importado: "+valid.length+" versão(ões) verificadas estruturalmente. Os dados não foram confirmados com o fornecedor.";
+ }catch(err){$("feed-diff-status").textContent=err.message||"Não foi possível importar o histórico.";}finally{e.target.value="";}
+});
+$("feed-clear-snapshots")?.addEventListener("click",()=>{
+ if(!confirm("Apagar todas as versões de feed guardadas neste navegador?"))return;
+ localStorage.removeItem(SNAPSHOT_KEY);$("feed-snapshot-count").textContent="0";lastDiff=[];renderDiff([],"Histórico local apagado."); 
 });
 $("feed-compare-latest")?.addEventListener("click",()=>{
  try{
