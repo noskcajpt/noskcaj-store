@@ -322,3 +322,8 @@ O agente aceita um CSV com a coluna opcional `supplier` e calcula o top de produ
 ## Registo de fontes de fornecedores
 
 A página `fontes-fornecedores.html` mantém um registo local de fornecedores, tipo de feed, URL pública de referência (apenas metadados), região, declaração de autorização, frequência pretendida, métricas disponíveis e data de última importação. Os dados ficam no `localStorage` do navegador e podem ser exportados/importados em JSON. A importação repõe a autorização para `pending` e o estado para `draft`. O sistema não visita URLs, não valida autorização, não guarda credenciais e não liga APIs. O registo é apenas preparação para uma futura integração revista por um adulto responsável.
+
+
+## Histórico de versões dos feeds
+
+O agente guarda até 20 versões locais dos feeds importados, identificando produtos por fornecedor + SKU. A comparação inclui nome, custo, disponibilidade, imagem, categoria, variantes, unidades vendidas, popularidade, avaliação, número de avaliações e posição de vendas. O histórico pode ser exportado/importado em JSON ou apagado. A importação valida a estrutura e limita o número de versões; não confirma a origem dos dados. Tudo permanece no navegador e não altera o catálogo publicado.
