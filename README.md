@@ -451,3 +451,10 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Permite filtrar estados e exportar um relatório JSON.
 - Os estados são normalizados a partir dos valores do feed, mas a monitorização não consulta fornecedores em tempo real nem confirma stock real.
 - O relatório só muda quando uma nova versão é importada e guardada. Não agenda tarefas, não altera o catálogo e não cria encomendas.
+
+
+## Centro de operações do painel
+- Reúne indicadores locais de versões de feeds, revisões pendentes, fontes por validar, produtos sem stock confirmado, aprovações locais e produtos sem dados de fornecedor.
+- Apresenta uma lista de pendências prioritárias com ligações diretas às páginas responsáveis.
+- Os indicadores são lidos do armazenamento local do navegador e atualizados ao abrir ou carregar em «Atualizar indicadores».
+- O painel não consulta fornecedores, não representa dados em tempo real, não altera o catálogo e não substitui autenticação/autorização no servidor.
