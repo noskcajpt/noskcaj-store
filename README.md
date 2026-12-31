@@ -313,3 +313,7 @@ O agente pode priorizar candidatos de cada fornecedor com base em métricas expl
 ## Catálogo de candidatos populares
 
 O agente apresenta um catálogo local dos produtos selecionados por métricas de vendas/popularidade presentes nos feeds. A lista inclui imagem, nome, SKU, categoria, variantes, métricas e preço ilustrativo, podendo ser guardada no navegador ou exportada em JSON. Os candidatos ficam explicitamente não publicados; não são inseridos automaticamente na loja nem geram encomendas. A publicação futura requer revisão e aprovação responsável.
+
+### Feeds com vários fornecedores
+
+O agente aceita um CSV com a coluna opcional `supplier` e calcula o top de produtos separadamente para cada fornecedor. SKUs repetidos entre fornecedores são isolados. O botão de exemplo usa métricas fictícias para demonstrar a lógica; os resultados reais dependem dos dados fornecidos por feeds autorizados. Os candidatos continuam locais e não publicados.
