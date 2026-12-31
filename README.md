@@ -467,3 +467,10 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - Indica se o cliente Supabase foi inicializado no navegador, sem afirmar que a ligação, permissões ou políticas estão corretas.
 - Apresenta totais de verificações, avisos e falhas e permite exportar um relatório JSON.
 - O diagnóstico não executa compras, pagamentos, pedidos a fornecedores, testes de autenticação completos ou verificações comerciais. Não exporta dados pessoais nem credenciais.
+
+
+## Preparação para lançamento
+- A página `preparacao-lancamento.html` reúne os módulos já construídos em modo de demonstração e os requisitos que ainda dependem de terceiros ou de um responsável adulto.
+- Separa responsabilidade legal/fiscal, validação de fornecedores e catálogo, pagamentos/encomendas, entrega/pós-venda, segurança/testes e eventual automação.
+- Assinala explicitamente que o cron do agente não está ativo e que os feeds são importados manualmente.
+- É uma lista informativa: não ativa serviços, não altera dados nem substitui aconselhamento profissional.
