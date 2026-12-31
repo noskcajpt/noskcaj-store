@@ -337,3 +337,8 @@ Ao comparar versões, o agente assinala para revisão variações de custo iguai
 ### Fila de revisão com prioridades e histórico
 
 A fila local ordena diferenças por prioridade heurística (alta, média e informativa), permite filtrar pendentes/validadas/rejeitadas e registar notas curtas nas decisões. Mantém data, estado e nota de revisão e exporta o histórico em JSON. A revisão não aplica alterações ao catálogo, não confirma dados do fornecedor e não substitui aprovação comercial. Tudo fica apenas no navegador.
+
+
+### Comparação multi-fornecedor e deduplicação da revisão
+
+A comparação entre snapshots aceita feeds com vários fornecedores, desde que a moeda seja a mesma, e identifica cada alteração com o fornecedor correspondente (além do SKU). A fila de revisão mantém essa atribuição correta e ignora diferenças idênticas que já estejam registadas, evitando duplicações quando a mesma comparação é enviada novamente. O estado vazio da tabela de revisão respeita as nove colunas apresentadas.
