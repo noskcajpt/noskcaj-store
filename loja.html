@@ -26,8 +26,8 @@
 <div class="shop-search-wrap"><label for="search">Pesquisa</label><input id="search" type="search" placeholder="O que procuras?" autocomplete="off"><span class="search-hint">Pesquisa instantânea por nome, categoria ou descrição.</span></div>
 <div class="shop-filter-row">
 <div class="shop-filter-field"><label for="category">Categoria</label><select id="category"><option value="">Todas as categorias</option><option value="Tecnologia">Tecnologia</option><option value="Acessórios">Acessórios</option><option value="Casa">Casa</option><option value="Lifestyle">Lifestyle</option><option value="Escritório">Escritório</option></select><select id="availability" aria-label="Disponibilidade"><option value="">Qualquer disponibilidade</option><option value="disponivel">Indicada como disponível</option><option value="por_confirmar">Por confirmar</option><option value="indisponivel">Indisponível</option><option value="pausado">Pausado</option></select></div>
-<details class="advanced-filter"><summary>Faixa de preço (opcional)</summary><div class="price-range-fields"><div class="shop-filter-field"><label for="min-price">Preço mínimo (€)</label><input id="min-price" type="text" inputmode="decimal" placeholder="Ex.: 10,00"></div><div class="shop-filter-field"><label for="max-price">Preço máximo (€)</label><input id="max-price" type="text" inputmode="decimal" placeholder="Sem limite"></div></div></details>
-<div class="shop-filter-field"><label for="sort">Ordenar por</label><select id="sort"><option value="featured">Destaque</option><option value="price-asc">Preço: mais baixo</option><option value="price-desc">Preço: mais alto</option><option value="name">Nome: A–Z</option></select></div>
+<details class="advanced-filter" hidden><summary>Faixa de preço</summary><div class="price-range-fields"><div class="shop-filter-field"><label for="min-price">Preço mínimo (€)</label><input id="min-price" type="text" inputmode="decimal"></div><div class="shop-filter-field"><label for="max-price">Preço máximo (€)</label><input id="max-price" type="text" inputmode="decimal"></div></div></details>
+<div class="shop-filter-field"><label for="sort">Ordenar por</label><select id="sort"><option value="featured">Destaque</option><option value="name">Nome: A–Z</option></select></div>
 </div>
 <div class="shop-filter-footer"><p id="result-count" class="result-count" aria-live="polite"></p><div class="shop-filter-actions"><button id="favorites-only" class="favorites-filter" type="button" aria-pressed="false">♡ Mostrar favoritos</button><button id="reset-filters" class="reset-filters" type="button">Limpar filtros</button></div></div>
 <div id="active-filters" class="active-filters" aria-live="polite"></div>
@@ -43,12 +43,12 @@
 const search=document.getElementById("search"),category=document.getElementById("category"),minPrice=document.getElementById("min-price"),maxPrice=document.getElementById("max-price"),sort=document.getElementById("sort"),availability=document.getElementById("availability"),root=document.getElementById("products"),count=document.getElementById("result-count"),chips=document.getElementById("active-filters"),reset=document.getElementById("reset-filters"),favoritesButton=document.getElementById("favorites-only");
 const all=window.NOSKCAJ_PRODUCTS||[];
 const params=new URLSearchParams(location.search);
-const allowedSort=["featured","price-asc","price-desc","name"];
+const allowedSort=["featured","name"];
 const initialCategory=params.get("categoria")||"";
 search.value=params.get("q")||"";
 category.value=[...category.options].some(o=>o.value===initialCategory)?initialCategory:"";
-minPrice.value=params.has("min")&&Number.isFinite(Number(params.get("min").replace(",", ".")))&&Number(params.get("min").replace(",", "."))>=0?params.get("min"):"";
-maxPrice.value=params.has("max")&&Number.isFinite(Number(params.get("max").replace(",", ".")))&&Number(params.get("max").replace(",", "."))>=0?params.get("max"):"";
+minPrice.value="";
+maxPrice.value="";
 sort.value=allowedSort.includes(params.get("ordenar"))?params.get("ordenar"):"featured";
 let favoritesOnly=params.get("favoritos")==="1";
  availability.value=["disponivel","por_confirmar","indisponivel","pausado"].includes(params.get("disponibilidade"))?params.get("disponibilidade"):"";
@@ -57,9 +57,7 @@ function syncUrl(){
  const next=new URLSearchParams();
  if(search.value.trim())next.set("q",search.value.trim());
  if(category.value)next.set("categoria",category.value);
- if(minPrice.value!=="")next.set("min",minPrice.value);
- if(maxPrice.value!=="")next.set("max",maxPrice.value);
- if(sort.value!=="featured")next.set("ordenar",sort.value);
+  if(sort.value!=="featured")next.set("ordenar",sort.value);
  if(availability.value)next.set("disponibilidade",availability.value);
  if(favoritesOnly)next.set("favoritos","1");
  const query=next.toString();
@@ -77,9 +75,7 @@ function render(){
   const matchesText=[p.name,p.category,p.description||""].some(v=>normalize(v).includes(q));
   return matchesText&&(!cat||p.category===cat)&&(min===null||(Number.isFinite(price)&&price>=min))&&(max===null||(Number.isFinite(price)&&price<=max))&&(!favoritesOnly||favorites.includes(Number(p.id)))&&(!availability.value||(p.supplierStock||"por_confirmar")===availability.value);
  });
- if(sort.value==="price-asc")list.sort((a,b)=>a.price-b.price);
- else if(sort.value==="price-desc")list.sort((a,b)=>b.price-a.price);
- else if(sort.value==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"pt"));
+ if(sort.value==="name")list.sort((a,b)=>a.name.localeCompare(b.name,"pt"));
  count.textContent=list.length+" de "+all.length+" produtos";
  root.innerHTML="";
  if(list.length){root.innerHTML=list.map(window.card).join("");if(window.watchProductImages)window.watchProductImages(root);}
