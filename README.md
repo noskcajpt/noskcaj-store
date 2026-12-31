@@ -367,3 +367,8 @@ O painel de desempenho também apresenta o número de diferenças por fornecedor
 ### Filtro temporal do painel de desempenho
 
 O painel permite filtrar o histórico por últimos 7 dias, últimos 30 dias ou todo o histórico. O relatório JSON exportado respeita o período escolhido para as versões e comparações; a fila de revisão mantém os seus totais globais. Versões sem data válida só aparecem na opção de todo o histórico.
+
+
+### Histórico local de análises do agente
+
+Cada importação CSV/JSON regista uma execução local com data, estado, número de linhas, candidatos selecionados e erros. O histórico mantém até 50 registos, pode ser exportado em JSON ou apagado. Guarda apenas metadados de contagem e mensagens de erro, não o conteúdo integral dos ficheiros. Não representa atividade agendada nem execução 24/7.
