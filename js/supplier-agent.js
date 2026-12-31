@@ -129,18 +129,40 @@ function renderAgentPerformance(){
   "performance-pending":queue.filter(x=>x.status==="pending").length
  };
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=String(value);});
- const body=$("performance-history");if(!body)return;body.replaceChildren();
+ const body=$("performance-history");if(body){body.replaceChildren();
  const rows=snapshots.slice(-8).reverse();
- if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Ainda não existem versões guardadas. Guarda uma versão do feed para começar o histórico.";tr.append(td);body.append(tr);return;}
- rows.forEach((snap,index)=>{
+ if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Ainda não existem versões guardadas. Guarda uma versão do feed para começar o histórico.";tr.append(td);body.append(tr);}
+ else rows.forEach(snap=>{
   const prior=snapshots[snapshots.indexOf(snap)-1];let diffCount="—",anomalyCount="—";
   if(prior&&prior.currency===snap.currency){try{const changes=compareSnapshots(prior,snap);diffCount=changes.length;anomalyCount=detectAnomalies(changes).length;}catch(_){}}
   const tr=document.createElement("tr");
   [dateLabel(snap.createdAt),Object.keys(snap.items||{}).length,(snap.suppliers||[]).length,diffCount,anomalyCount].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
   body.append(tr);
  });
- const status=$("performance-status");if(status)status.textContent=latest?"Indicadores calculados a partir de "+snapshots.length+" versão(ões) guardadas neste dispositivo. Anomalias e diferenças referem-se a cada comparação entre versões consecutivas.":"Sem histórico guardado. Os contadores começam a ser preenchidos quando guardares versões.";
+ }
+ const supplierBody=$("performance-suppliers-table");
+ if(supplierBody){
+  supplierBody.replaceChildren();
+  const totals={};
+  if(previous&&latest&&previous.currency===latest.currency){
+   try{compareSnapshots(previous,latest).forEach(change=>{const name=change.supplier||"Fornecedor não identificado";totals[name]=(totals[name]||0)+1;});}catch(_){}
+  }
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  if(!sorted.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=2;td.textContent="Sem diferenças por fornecedor na última comparação.";tr.append(td);supplierBody.append(tr);}
+  else sorted.forEach(([name,total])=>{const tr=document.createElement("tr");[name,total].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});supplierBody.append(tr);});
+ }
+ const status=$("performance-status");if(status)status.textContent=latest?"Indicadores calculados a partir de "+snapshots.length+" versão(ões) guardadas neste dispositivo. A distribuição por fornecedor usa a última comparação.":"Sem histórico guardado. Os contadores começam a ser preenchidos quando guardares versões.";
 }
+function exportAgentPerformance(){
+ const snapshots=readSnapshots(),queue=readReviewQueue(),latest=snapshots[snapshots.length-1],previous=snapshots.length>1?snapshots[snapshots.length-2]:null;
+ let changes=[];
+ if(previous&&latest&&previous.currency===latest.currency){try{changes=compareSnapshots(previous,latest);}catch(_){}}
+ const bySupplier={};
+ changes.forEach(change=>{const key=change.supplier||"Fornecedor não identificado";bySupplier[key]=(bySupplier[key]||0)+1;});
+ const report={format:"noskcaj-agent-performance",version:1,generatedAt:new Date().toISOString(),scope:"local-demo",summary:{savedVersions:snapshots.length,productsInLatest:latest?Object.keys(latest.items||{}).length:0,suppliersInLatest:latest?(latest.suppliers||[]).length:0,latestComparisonDifferences:changes.length,latestComparisonAnomalies:detectAnomalies(changes).length,pendingReviews:queue.filter(x=>x.status==="pending").length},changesBySupplier:bySupplier,reviewQueue:{total:queue.length,pending:queue.filter(x=>x.status==="pending").length,validated:queue.filter(x=>x.status==="validated").length,rejected:queue.filter(x=>x.status==="rejected").length},versions:snapshots.map(s=>({createdAt:s.createdAt,products:s.count??Object.keys(s.items||{}).length,suppliers:s.suppliers||[],currency:s.currency}))};
+ download("noskcaj-relatorio-desempenho-agente.json",JSON.stringify(report,null,2),"application/json");
+}
+$("performance-export")?.addEventListener("click",exportAgentPerformance);
 function snapshotFromAnalysis(){
  if(!analysis)throw new Error("Importa e analisa primeiro um CSV.");
  const entries={};
