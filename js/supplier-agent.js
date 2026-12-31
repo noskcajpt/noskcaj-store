@@ -125,18 +125,17 @@ function snapshotFromAnalysis(){
  return {id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),suppliers:[...analysis.suppliers],currency:analysis.currency,items:entries,count:Object.keys(entries).length};
 }
 function compareSnapshots(previous,current){
- if(previous.supplier!==current.supplier)throw new Error("O nome do fornecedor não coincide com a versão guardada.");
  if(previous.currency!==current.currency)throw new Error("A moeda não coincide com a versão guardada.");
  const changes=[],before=previous.items||{},after=current.items||{};
  const keys=new Set([...Object.keys(before),...Object.keys(after)]);
  keys.forEach(key=>{
   const a=before[key],b=after[key];
-  if(!a&&b){changes.push({sku:b.sku,type:"NOVO",field:"Produto",before:"—",after:b.name});return;}
-  if(a&&!b){changes.push({sku:a.sku,type:"REMOVIDO DO FEED",field:"Produto",before:a.name,after:"—"});return;}
+  if(!a&&b){changes.push({supplier:b.supplier||"Fornecedor não identificado",sku:b.sku,type:"NOVO",field:"Produto",before:"—",after:b.name});return;}
+  if(a&&!b){changes.push({supplier:a.supplier||"Fornecedor não identificado",sku:a.sku,type:"REMOVIDO DO FEED",field:"Produto",before:a.name,after:"—"});return;}
   [["name","Nome"],["cost","Custo"],["status","Disponibilidade"],["image","Imagem"],["category","Categoria"],["variants","Variantes"],["salesUnits","Unidades vendidas"],["popularityScore","Popularidade"],["rating","Avaliação"],["reviewCount","Número de avaliações"],["bestsellerRank","Posição de vendas"]].forEach(([field,label])=>{
    const av=Array.isArray(a[field])?a[field].join(" | "):String(a[field]??"");
    const bv=Array.isArray(b[field])?b[field].join(" | "):String(b[field]??"");
-   if(av!==bv)changes.push({sku:b.sku||a.sku,type:"ALTERAÇÃO",field:label,before:av||"—",after:bv||"—"});
+   if(av!==bv)changes.push({supplier:b.supplier||a.supplier||"Fornecedor não identificado",sku:b.sku||a.sku,type:"ALTERAÇÃO",field:label,before:av||"—",after:bv||"—"});
   });
  });
  return changes;
@@ -240,6 +239,9 @@ $("feed-export-diff")?.addEventListener("click",()=>{
 const REVIEW_KEY="noskcaj-agent-review-queue-v1";
 function readReviewQueue(){try{const q=JSON.parse(localStorage.getItem(REVIEW_KEY)||"[]");return Array.isArray(q)?q:[];}catch(e){return [];}}
 function saveReviewQueue(q){localStorage.setItem(REVIEW_KEY,JSON.stringify(q.slice(-100)));}
+function reviewSignature(item){
+ return [item.supplier,item.sku,item.type,item.field,item.before,item.after].map(v=>String(v??"").trim()).join("¦");
+}
 function reviewPriority(item){
  const match=detectAnomalies([{sku:item.sku,type:item.type,field:item.field,before:item.before,after:item.after}])[0];
  return match?.severity||"Informativa";
@@ -253,7 +255,7 @@ function renderReviewQueue(){
   const rank={Alta:0,Média:1,Baixa:2,Informativa:3};return (rank[reviewPriority(a)]??4)-(rank[reviewPriority(b)]??4)||Date.parse(b.createdAt)-Date.parse(a.createdAt);
  });
  body.replaceChildren();
- if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="Não existem itens para este filtro.";tr.append(td);body.append(tr);return;}
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=9;td.textContent="Não existem itens para este filtro.";tr.append(td);body.append(tr);return;}
  visible.forEach(item=>{
   const tr=document.createElement("tr");
   const priority=reviewPriority(item);
@@ -287,13 +289,14 @@ $("feed-review-filter")?.addEventListener("change",renderReviewQueue);
 $("feed-add-review")?.addEventListener("click",()=>{
  if(!lastDiff.length)return;
  const q=readReviewQueue(),batchId=Date.now().toString(36),anomalies=detectAnomalies(lastDiff);
+ const existing=new Set(q.map(reviewSignature));
  const additions=lastDiff.map((change,index)=>{
-  const anomaly=anomalies.find(a=>a.sku===change.sku&&a.field===change.field);
-  return {id:batchId+"-"+index,createdAt:new Date().toISOString(),supplier:analysis?.supplier||"Fornecedor não identificado",currency:analysis?.currency||"EUR",sku:change.sku,type:change.type,field:change.field,before:change.before,after:change.after,severity:anomaly?.severity||"Informativa",reason:anomaly?.reason||"Diferença detetada entre versões.",status:"pending",reviewNote:""};
- });
- const existing=new Set(q.map(x=>x.id));additions.forEach(x=>{if(!existing.has(x.id))q.push(x);});
+  const anomaly=anomalies.find(a=>a.supplier===change.supplier&&a.sku===change.sku&&a.field===change.field);
+  return {id:batchId+"-"+index,createdAt:new Date().toISOString(),supplier:change.supplier||"Fornecedor não identificado",currency:analysis?.currency||"EUR",sku:change.sku,type:change.type,field:change.field,before:change.before,after:change.after,severity:anomaly?.severity||"Informativa",reason:anomaly?.reason||"Diferença detetada entre versões.",status:"pending",reviewNote:""};
+ }).filter(item=>{const signature=reviewSignature(item);if(existing.has(signature))return false;existing.add(signature);return true;});
+ additions.forEach(x=>q.push(x));
  saveReviewQueue(q);renderReviewQueue();
- const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent=additions.length+" diferença(s) adicionada(s). A fila ordena primeiro os alertas de maior prioridade.";
+ const statusEl=$("feed-review-status");if(statusEl)statusEl.textContent=additions.length+" diferença(s) nova(s) adicionada(s); duplicados já existentes foram ignorados. A fila ordena primeiro os alertas de maior prioridade.";
 });
 $("feed-export-review")?.addEventListener("click",()=>{
  const q=readReviewQueue();if(!q.length)return;
