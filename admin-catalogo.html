@@ -647,7 +647,7 @@ function buildCatalogConflicts(){
   if(Array.isArray(p.variants)){const cleaned=p.variants.map(normalizeConflictText).filter(Boolean);if(cleaned.length!==p.variants.length||new Set(cleaned).size!==cleaned.length)add("Médio","Variantes vazias ou repetidas",[p],"Existem opções vazias ou repetidas sem distinção entre maiúsculas/minúsculas e acentos.");}
   if(p.approvalStatus==="approved"&&p.supplierStock!=="disponivel")add("Elevado","Aprovação com disponibilidade não confirmada",[p],"O produto está marcado como aprovado, mas o estado do fornecedor não é «disponível».");
  });
- const addGroups=(groups,severity,type,detailFn)=>groups.forEach(group=>{if(group.length>1)add(severity,type,group,detailFn(group));});
+ const addGroups=(groups,severity,type,detailFn)=>Array.from(groups).forEach(group=>{if(group.length>1)add(severity,type,group,detailFn(group));});
  addGroups(skuGroups.values(),"Crítico","SKU duplicado no mesmo fornecedor",g=>"O SKU «"+g[0].supplierSku+"» está associado a vários produtos do mesmo fornecedor.");
  addGroups(nameGroups.values(),"Médio","Nome repetido no mesmo fornecedor",g=>"O mesmo nome aparece mais do que uma vez para este fornecedor; confirma se são variantes ou duplicados.");
  addGroups(urlGroups.values(),"Médio","URL de fornecedor partilhado",g=>"Vários produtos apontam para a mesma página de fornecedor; confirma se a ligação está correta.");
