@@ -22,7 +22,7 @@ function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favori
 function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
  const {data:sessionData}=await sb.auth.getSession();
- syncAdminCookie(sessionData?.session);
+ await syncAdminCookie(sessionData?.session);
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
  const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
@@ -33,6 +33,11 @@ async function loadAccount(user){
  const role=roleError?"customer":roleData;
  $("auth-role").textContent=role==="admin"?"Administrador":role==="moderator"?"Moderador":"Cliente";
  $("auth-admin-link").hidden=role!=="admin";
+ if(role==="admin"&&location.pathname.endsWith("/auth.html")){
+  const requested=new URLSearchParams(location.search).get("next");
+  const allowed=["/painel-admin.html","/admin-catalogo.html","/fontes-fornecedores.html","/agente-fornecedores.html","/integracoes-demo.html","/rastreio-demo.html","/gestao-encomendas.html","/relatorios-demo.html","/configuracoes-demo.html","/gestao-permissoes-demo.html"];
+  if(requested){try{const target=new URL(requested,location.origin);if(target.origin===location.origin&&allowed.includes(target.pathname)){location.replace(target.pathname+target.search+target.hash);return role;}}catch(e){}}
+ }
  const {data:remote,error}=await sb.from("favorites").select("product_id");
  if(error){say("Sessão iniciada, mas não foi possível carregar os favoritos: "+error.message,true);return;}
  try{if(!sessionStorage.getItem("noskcaj-pending-favorites"))sessionStorage.setItem("noskcaj-pending-favorites",JSON.stringify(localFavs()));}catch(e){}
