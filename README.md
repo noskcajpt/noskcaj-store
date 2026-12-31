@@ -317,3 +317,8 @@ O agente apresenta um catálogo local dos produtos selecionados por métricas de
 ### Feeds com vários fornecedores
 
 O agente aceita um CSV com a coluna opcional `supplier` e calcula o top de produtos separadamente para cada fornecedor. SKUs repetidos entre fornecedores são isolados. O botão de exemplo usa métricas fictícias para demonstrar a lógica; os resultados reais dependem dos dados fornecidos por feeds autorizados. Os candidatos continuam locais e não publicados.
+
+
+## Registo de fontes de fornecedores
+
+A página `fontes-fornecedores.html` mantém um registo local de fornecedores, tipo de feed, URL pública de referência (apenas metadados), região, declaração de autorização, frequência pretendida, métricas disponíveis e data de última importação. Os dados ficam no `localStorage` do navegador e podem ser exportados/importados em JSON. A importação repõe a autorização para `pending` e o estado para `draft`. O sistema não visita URLs, não valida autorização, não guarda credenciais e não liga APIs. O registo é apenas preparação para uma futura integração revista por um adulto responsável.
