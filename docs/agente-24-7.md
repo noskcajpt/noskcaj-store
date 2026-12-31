@@ -118,3 +118,11 @@ Mapeamento normalizado:
 - Só candidatos prioritários com dados válidos podem ser incluídos no fluxo de atualização de produtos existentes. Produtos novos permanecem candidatos pendentes; esta versão não os publica automaticamente.
 - Os campos CSV opcionais são `sales_units`, `popularity_score`, `rating`, `review_count` e `bestseller_rank`.
 - Os dados devem vir de feeds oficiais autorizados pelo fornecedor. Métricas diferentes entre fornecedores podem não ser comparáveis; a classificação é apenas indicativa e deve ser revista antes de qualquer publicação.
+
+## Catálogo local de candidatos populares
+
+- A página apresenta uma tabela de candidatos selecionados pelo ranking de vendas/popularidade e pelos controlos de qualidade do feed.
+- A pré-visualização inclui imagem, nome, SKU, categoria, preço meramente ilustrativo, variantes e métricas fornecidas pelo fornecedor.
+- A lista pode ser guardada localmente no navegador (até 50 lotes) ou exportada em JSON.
+- Os lotes são marcados como `published: false`; não são enviados para `public.products`, não são visíveis na loja e não iniciam encomendas.
+- Antes de uma futura publicação, é necessária validação humana da fonte, direitos de utilização das imagens, descrição, variantes, preço, disponibilidade e adequação do produto.
