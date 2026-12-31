@@ -73,6 +73,24 @@
  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produtos</th><th>Versão</th><th>Ações</th></tr></thead><tbody id="catalog-version-rows"><tr><td colspan="4">Ainda não existem versões guardadas.</td></tr></tbody></table></div>
  <p class="admin-hint">Máximo de 30 versões por navegador. A importação não publica nem sincroniza nada. Exporta cópias regularmente para não dependeres apenas do armazenamento local.</p>
 </section>
+<section class="supplier-hub" aria-labelledby="price-history-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">CONTROLO DE PREÇOS</p><h2 id="price-history-title">Histórico e alertas de preços</h2></div><button type="button" class="admin-secondary" id="price-history-refresh">Atualizar análise</button></div>
+ <p>Compara alterações no preço de venda, custo do fornecedor e portes. Os alertas assinalam variações percentuais e situações em que os custos registados pressionam o preço de venda.</p>
+ <div class="admin-kpi-grid">
+  <article class="admin-kpi"><span>Alertas elevados</span><strong id="price-alert-high">0</strong></article>
+  <article class="admin-kpi"><span>Alertas médios</span><strong id="price-alert-medium">0</strong></article>
+  <article class="admin-kpi"><span>Registos de preço</span><strong id="price-history-count">0</strong></article>
+  <article class="admin-kpi"><span>Produtos monitorizados</span><strong id="price-products-count">0</strong></article>
+ </div>
+ <div class="admin-toolbar-actions" style="margin:10px 0">
+  <label class="admin-label" for="price-alert-threshold">Alerta a partir de variação (%)</label><input id="price-alert-threshold" type="number" min="1" max="100" step="1" value="10">
+  <label class="admin-label" for="price-alert-filter">Tipo</label><select id="price-alert-filter"><option value="">Todos</option><option value="Preço de venda">Preço de venda</option><option value="Custo do fornecedor">Custo do fornecedor</option><option value="Portes do fornecedor">Portes do fornecedor</option><option value="Margem pressionada">Margem pressionada</option></select>
+  <button type="button" class="admin-secondary" id="price-history-export">Exportar histórico JSON</button><button type="button" class="admin-secondary" id="price-history-clear">Apagar histórico</button>
+ </div>
+ <p class="admin-hint" id="price-history-status" aria-live="polite">A análise será atualizada ao abrir o editor.</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produto</th><th>Campo</th><th>Antes</th><th>Depois</th><th>Variação</th></tr></thead><tbody id="price-history-rows"><tr><td colspan="6">Ainda não existem alterações de preços.</td></tr></tbody></table></div>
+ <p class="admin-hint">O histórico é local a este navegador. As variações são calculadas face ao valor anterior conhecido; custos e portes não incluem impostos, comissões, publicidade ou outros encargos. Não atualiza preços automaticamente.</p>
+</section>
 <section class="supplier-hub" aria-labelledby="catalog-conflicts-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CONSISTÊNCIA DO CATÁLOGO</p><h2 id="catalog-conflicts-title">Deteção de conflitos</h2></div><button type="button" class="admin-secondary" id="catalog-conflicts-scan">Atualizar análise</button></div>
  <p>Procura referências duplicadas, dados incompatíveis entre produtos do mesmo fornecedor, preços abaixo dos custos registados e variantes inconsistentes. Os alertas são sugestões para revisão; não alteram produtos nem confirmam dados externos.</p>
@@ -669,6 +687,44 @@ $("catalog-conflicts-scan")?.addEventListener("click",renderCatalogConflicts);
 $("catalog-conflict-filter")?.addEventListener("change",renderCatalogConflicts);
 $("catalog-conflicts-export")?.addEventListener("click",()=>downloadText("noskcaj-conflitos-catalogo.json",JSON.stringify({format:"noskcaj-catalog-conflicts",version:1,generatedAt:new Date().toISOString(),conflicts:buildCatalogConflicts()},null,2),"application/json"));
 
+const PRICE_HISTORY_KEY="noskcaj-price-history-v1",PRICE_FIELDS=["price","supplierCost","supplierShipping"];
+const PRICE_LABELS={price:"Preço de venda",supplierCost:"Custo do fornecedor",supplierShipping:"Portes do fornecedor"};
+function readPriceHistory(){try{const v=JSON.parse(localStorage.getItem(PRICE_HISTORY_KEY)||"[]");return Array.isArray(v)?v:[];}catch(_){return [];}}
+function priceNumber(value){if(value===null||value===undefined||value==="")return null;const n=Number(value);return Number.isFinite(n)?n:null;}
+function recordPriceChanges(before,after,source){
+ const old=before||{},next=after||{},entries=[];
+ PRICE_FIELDS.forEach(field=>{const a=priceNumber(old[field]),b=priceNumber(next[field]);if(a===b)return;entries.push({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),productId:Number(next.id||old.id),productName:String(next.name||old.name||"Produto"),field,label:PRICE_LABELS[field],before:a,after:b,source:source||"edição"});});
+ if(!entries.length)return;
+ try{localStorage.setItem(PRICE_HISTORY_KEY,JSON.stringify([...readPriceHistory(),...entries].slice(-1000)));}catch(_){$("price-history-status").textContent="Não foi possível guardar o histórico de preços neste navegador.";}
+ renderPriceHistory();
+}
+function priceChangePercent(before,after){if(before===null||after===null||before===0)return null;return ((after-before)/Math.abs(before))*100;}
+function buildPriceAlerts(){
+ const threshold=Math.max(1,Math.min(100,Number($("price-alert-threshold")?.value)||10)),history=readPriceHistory(),alerts=[];
+ history.forEach(item=>{const change=priceChangePercent(item.before,item.after);if(change!==null&&Math.abs(change)>=threshold)alerts.push({...item,kind:item.label,severity:Math.abs(change)>=30?"Elevado":"Médio",change});});
+ products.forEach(p=>{
+  const price=priceNumber(p.price),cost=priceNumber(p.supplierCost),shipping=priceNumber(p.supplierShipping);
+  if(price!==null&&cost!==null&&shipping!==null&&price>0&&cost+shipping>=price)alerts.push({id:"margin-"+p.id,at:new Date().toISOString(),productId:p.id,productName:p.name,label:"Margem pressionada",kind:"Margem pressionada",before:price,after:cost+shipping,change:((cost+shipping-price)/price)*100,severity:"Elevado"});
+ });
+ return alerts.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+function renderPriceHistory(){
+ const history=readPriceHistory().slice().reverse(),filter=$("price-alert-filter")?.value||"",alerts=buildPriceAlerts(),visible=history.filter(item=>!filter||item.label===filter),body=$("price-history-rows");
+ $("price-alert-high").textContent=alerts.filter(x=>x.severity==="Elevado").length;
+ $("price-alert-medium").textContent=alerts.filter(x=>x.severity==="Médio").length;
+ $("price-history-count").textContent=history.length;
+ $("price-products-count").textContent=new Set(history.map(x=>x.productId).concat(products.filter(p=>priceNumber(p.price)!==null).map(p=>p.id))).size;
+ body.replaceChildren();
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Ainda não existem alterações de preços para este filtro.";tr.append(td);body.append(tr);}
+ visible.slice(0,200).forEach(item=>{const tr=document.createElement("tr"),change=priceChangePercent(item.before,item.after),variation=change===null?"—":(change>0?"+":"")+change.toFixed(1)+"%";[new Date(item.at).toLocaleString("pt-PT"),"#"+item.productId+" · "+item.productName,item.label,item.before===null?"—":item.before.toFixed(2)+" €",item.after===null?"—":item.after.toFixed(2)+" €",variation].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.title=String(value);tr.append(td);});body.append(tr);});
+ $("price-history-status").textContent=alerts.length+" alerta(s) ativos · "+history.length+" alteração(ões) de preços registadas. Os alertas não modificam os valores.";
+}
+$("price-history-refresh")?.addEventListener("click",renderPriceHistory);
+$("price-alert-threshold")?.addEventListener("change",e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||n<1||n>100)e.target.value="10";renderPriceHistory();});
+$("price-alert-filter")?.addEventListener("change",renderPriceHistory);
+$("price-history-export")?.addEventListener("click",()=>downloadText("noskcaj-historico-precos.json",JSON.stringify({format:"noskcaj-price-history",version:1,exportedAt:new Date().toISOString(),history:readPriceHistory(),alerts:buildPriceAlerts()},null,2),"application/json"));
+$("price-history-clear")?.addEventListener("click",()=>{if(!confirm("Apagar o histórico local de alterações de preços?"))return;localStorage.removeItem(PRICE_HISTORY_KEY);renderPriceHistory();});
+
 const PRODUCT_CHANGE_KEY="noskcaj-product-change-history-v1";
 const PRODUCT_CHANGE_FIELDS=["name","category","price","image","icon","description","supplierName","supplierSku","supplierCost","supplierShipping","supplierStock","deliveryMinDays","deliveryMaxDays","variants","supplierUrl","approvalStatus","approvalNote"];
 const PRODUCT_CHANGE_LABELS={name:"Nome",category:"Categoria",price:"Preço",image:"Imagem",icon:"Ícone",description:"Descrição",supplierName:"Fornecedor",supplierSku:"SKU",supplierCost:"Custo fornecedor",supplierShipping:"Portes fornecedor",supplierStock:"Disponibilidade",deliveryMinDays:"Prazo mínimo",deliveryMaxDays:"Prazo máximo",variants:"Variantes",supplierUrl:"URL fornecedor",approvalStatus:"Estado de aprovação",approvalNote:"Nota de aprovação"};
@@ -816,7 +872,7 @@ $("csv-file").addEventListener("change",async e=>{
   incoming.forEach(p=>{const previous=merged.get(p.id);if(previous)updated++;else added++;merged.set(p.id,p);});
   const summary="CSV válido: "+added+" novo(s) e "+updated+" atualização(ões).\nO catálogo ficará com "+merged.size+" produtos. Continuar?";
   if(!confirm(summary))return;
-  const previousById=new Map(products.map(item=>[Number(item.id),item]));incoming.forEach(item=>recordProductChanges(previousById.get(Number(item.id))||null,item,"import"));
+  const previousById=new Map(products.map(item=>[Number(item.id),item]));incoming.forEach(item=>{const previous=previousById.get(Number(item.id))||null;recordPriceChanges(previous,item,"importação CSV");recordProductChanges(previous,item,"import");});
   products=Array.from(merged.values()).sort((a,b)=>a.id-b.id);
   $("draft-status").textContent="A aplicar produtos ao rascunho local…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -838,7 +894,7 @@ form.addEventListener("submit",async e=>{
  if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays)){alert("Confirma os prazos: dias inteiros entre 1 e 180 e o mínimo não pode superar o máximo.");return;}
  if(supplierUrl&&!/^https:\/\//i.test(supplierUrl)){alert("A ligação do fornecedor tem de começar por https://.");return;}
  if(!await verifyImageFile(p.image)){alert("A imagem não foi encontrada ou não pôde ser carregada. Confirma o caminho e tenta novamente.");return;}
- const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";const previous=index>=0?{...products[index]}:null;recordProductChanges(previous,p,index>=0?"update":"create");if(index>=0)products[index]=p;else products.push(p);
+ const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";const previous=index>=0?{...products[index]}:null;recordPriceChanges(previous,p,"edição do produto");recordProductChanges(previous,p,index>=0?"update":"create");if(index>=0)products[index]=p;else products.push(p);
  products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();recordAdminAudit(action,"#"+id+" · "+p.name);selectProduct(id);
  $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
 });
@@ -881,7 +937,7 @@ $("json-file").addEventListener("change",async e=>{
   if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
   await verifyProductImages(normalized);
   if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
-  const priorById=new Map(products.map(item=>[Number(item.id),item]));normalized.forEach(item=>recordProductChanges(priorById.get(Number(item.id))||null,item,"import"));products.filter(item=>!normalized.some(next=>Number(next.id)===Number(item.id))).forEach(item=>recordProductChanges(item,null,"delete"));products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
+  const priorById=new Map(products.map(item=>[Number(item.id),item]));normalized.forEach(item=>{const previous=priorById.get(Number(item.id))||null;recordPriceChanges(previous,item,"importação JSON");recordProductChanges(previous,item,"import");});products.filter(item=>!normalized.some(next=>Number(next.id)===Number(item.id))).forEach(item=>recordProductChanges(item,null,"delete"));products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
   selected=products[0].id;saveDraft();selectProduct(selected);
   recordAdminAudit("importacao_json",normalized.length+" produtos importados");$("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
@@ -895,6 +951,7 @@ try{
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
 renderAdminAudit();
+renderPriceHistory();
 renderCatalogConflicts();
 renderProductChanges();
 renderCatalogVersions();
