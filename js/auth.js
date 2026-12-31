@@ -6,10 +6,20 @@ if(!sb)return;
 const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
 const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites"),resetRequest=$("auth-reset-request"),recovery=$("auth-recovery"),recoveryForm=$("auth-recovery-form");
 let syncing=false;
+function syncAdminCookie(session){
+ const token=session?.access_token||"";
+ try{
+  document.cookie=token
+   ? "noskcaj_admin_access_token="+encodeURIComponent(token)+"; Path=/; Max-Age=3600; SameSite=Lax; Secure"
+   : "noskcaj_admin_access_token=; Path=/; Max-Age=0; SameSite=Lax; Secure";
+ }catch(e){}
+}
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
 function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
 function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
+ const {data:sessionData}=await sb.auth.getSession();
+ syncAdminCookie(sessionData?.session);
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
  const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
@@ -66,7 +76,7 @@ $("auth-profile-save").addEventListener("click",async()=>{
  const {error:prefsError}=await sb.from("user_preferences").upsert({user_id:user.id,destination,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  say(prefsError?prefsError.message:"Perfil e destino preferido atualizados.",!!prefsError);
 });
-$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
+$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{syncAdminCookie(null);signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
 importBtn.addEventListener("click",async()=>{
  const {data:{user}}=await sb.auth.getUser();if(!user)return;
  let ids=[];try{ids=JSON.parse(sessionStorage.getItem("noskcaj-pending-favorites")||"[]");}catch(e){}if(!Array.isArray(ids)||!ids.length)ids=localFavs();if(!ids.length){say("Não existem favoritos locais para importar.");return;}
@@ -88,6 +98,6 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
  if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
  if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
 });
-sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
+sb.auth.onAuthStateChange((event,session)=>{syncAdminCookie(session);if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
 refresh();
 })();
