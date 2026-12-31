@@ -73,6 +73,18 @@
  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produtos</th><th>Versão</th><th>Ações</th></tr></thead><tbody id="catalog-version-rows"><tr><td colspan="4">Ainda não existem versões guardadas.</td></tr></tbody></table></div>
  <p class="admin-hint">Máximo de 30 versões por navegador. A importação não publica nem sincroniza nada. Exporta cópias regularmente para não dependeres apenas do armazenamento local.</p>
 </section>
+<section class="supplier-hub" aria-labelledby="product-change-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">RASTREABILIDADE LOCAL</p><h2 id="product-change-title">Histórico detalhado por produto</h2></div></div>
+ <p>Consulta alterações campo a campo, com valores anteriores e novos, data e tipo de operação. Este registo é local a este navegador e não identifica com segurança a pessoa que fez a alteração.</p>
+ <div class="admin-toolbar-actions" style="margin:10px 0">
+  <label class="admin-label" for="product-change-filter">Filtrar por produto (ID)</label><input id="product-change-filter" type="number" min="1" placeholder="Todos os produtos">
+  <label class="admin-label" for="product-change-action">Operação</label><select id="product-change-action"><option value="">Todas</option><option value="create">Criação</option><option value="update">Edição</option><option value="delete">Remoção</option><option value="import">Importação</option></select>
+  <button type="button" class="admin-secondary" id="product-change-export">Exportar histórico JSON</button><button type="button" class="admin-secondary" id="product-change-clear">Apagar histórico</button>
+ </div>
+ <p class="admin-hint" id="product-change-count" aria-live="polite">0 alterações detalhadas.</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>ID / Produto</th><th>Operação</th><th>Campo</th><th>Valor anterior</th><th>Novo valor</th></tr></thead><tbody id="product-change-rows"><tr><td colspan="6">Ainda não existem alterações detalhadas.</td></tr></tbody></table></div>
+ <p class="admin-hint">Limite de 500 registos. Importações e operações em grupo são registadas como diferenças por campo. Não é uma auditoria de segurança nem um histórico de utilizadores autenticados.</p>
+</section>
 <section class="supplier-hub" aria-labelledby="admin-audit-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CONTROLO LOCAL</p><h2 id="admin-audit-title">Histórico de alterações do catálogo</h2></div></div>
  <p>Regista operações feitas neste navegador: criação, edição, remoção, importações, exportações e gravação de rascunhos. Guarda apenas a ação, a data e contagens/identificadores de produtos — não guarda credenciais nem dados de clientes.</p>
@@ -603,6 +615,36 @@ $("catalog-version-file")?.addEventListener("change",async e=>{
 });
 $("catalog-version-clear")?.addEventListener("click",()=>{if(!confirm("Apagar todas as versões guardadas neste navegador?"))return;localStorage.removeItem(CATALOG_VERSIONS_KEY);renderCatalogVersions();});
 
+const PRODUCT_CHANGE_KEY="noskcaj-product-change-history-v1";
+const PRODUCT_CHANGE_FIELDS=["name","category","price","image","icon","description","supplierName","supplierSku","supplierCost","supplierShipping","supplierStock","deliveryMinDays","deliveryMaxDays","variants","supplierUrl","approvalStatus","approvalNote"];
+const PRODUCT_CHANGE_LABELS={name:"Nome",category:"Categoria",price:"Preço",image:"Imagem",icon:"Ícone",description:"Descrição",supplierName:"Fornecedor",supplierSku:"SKU",supplierCost:"Custo fornecedor",supplierShipping:"Portes fornecedor",supplierStock:"Disponibilidade",deliveryMinDays:"Prazo mínimo",deliveryMaxDays:"Prazo máximo",variants:"Variantes",supplierUrl:"URL fornecedor",approvalStatus:"Estado de aprovação",approvalNote:"Nota de aprovação"};
+function readProductChanges(){try{const v=JSON.parse(localStorage.getItem(PRODUCT_CHANGE_KEY)||"[]");return Array.isArray(v)?v:[];}catch(_){return [];}}
+function displayChangeValue(v){if(v===undefined)return "—";if(v===null)return "null";return typeof v==="object"?JSON.stringify(v):String(v);}
+function recordProductChanges(before,after,operation){
+ const old=before||{},next=after||{},id=Number(next.id||old.id),name=String(next.name||old.name||"Produto");
+ const changes=PRODUCT_CHANGE_FIELDS.filter(k=>JSON.stringify(old[k]??null)!==JSON.stringify(next[k]??null));
+ if(!changes.length&&operation!=="create"&&operation!=="delete")return;
+ const rows=readProductChanges(),at=new Date().toISOString();
+ const fields=changes.length?changes:["(produto)"];
+ fields.forEach(field=>rows.push({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),at,productId:id,productName:name,operation,field,label:PRODUCT_CHANGE_LABELS[field]||field,before:field==="(produto)"?"—":displayChangeValue(old[field]),after:field==="(produto)"?(operation==="delete"?"Removido":"Criado"):displayChangeValue(next[field])}));
+ try{localStorage.setItem(PRODUCT_CHANGE_KEY,JSON.stringify(rows.slice(-500)));}catch(_){$("product-change-count").textContent="Não foi possível guardar o histórico detalhado neste dispositivo.";}
+ renderProductChanges();
+}
+function renderProductChanges(){
+ const body=$("product-change-rows");if(!body)return;
+ const idFilter=$("product-change-filter")?.value.trim()||"",actionFilter=$("product-change-action")?.value||"";
+ const all=readProductChanges(),visible=all.filter(x=>(!idFilter||String(x.productId)===idFilter)&&(!actionFilter||x.operation===actionFilter)).slice().reverse();
+ $("product-change-count").textContent=visible.length+" alteração(ões) apresentadas · "+all.length+" no histórico.";
+ body.replaceChildren();
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Não existem alterações para estes filtros.";tr.append(td);body.append(tr);return;}
+ const ops={create:"Criação",update:"Edição",delete:"Remoção",import:"Importação"};
+ visible.forEach(item=>{const tr=document.createElement("tr");[new Date(item.at).toLocaleString("pt-PT"),"#"+item.productId+" · "+item.productName,ops[item.operation]||item.operation,item.label,item.before,item.after].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.title=String(value);tr.append(td);});body.append(tr);});
+}
+$("product-change-filter")?.addEventListener("input",renderProductChanges);
+$("product-change-action")?.addEventListener("change",renderProductChanges);
+$("product-change-export")?.addEventListener("click",()=>downloadText("noskcaj-historico-detalhado-produtos.json",JSON.stringify({format:"noskcaj-product-change-history",version:1,exportedAt:new Date().toISOString(),changes:readProductChanges()},null,2),"application/json"));
+$("product-change-clear")?.addEventListener("click",()=>{if(!confirm("Apagar o histórico detalhado de alterações por produto?"))return;localStorage.removeItem(PRODUCT_CHANGE_KEY);renderProductChanges();});
+
 const ADMIN_AUDIT_KEY="noskcaj-admin-catalog-audit-v1";
 function readAdminAudit(){try{const data=JSON.parse(localStorage.getItem(ADMIN_AUDIT_KEY)||"[]");return Array.isArray(data)?data:[];}catch(_){return [];}}
 function recordAdminAudit(action,detail){
@@ -717,7 +759,7 @@ $("csv-file").addEventListener("change",async e=>{
   await verifyProductImages(incoming);
   const merged=new Map(products.map(p=>[Number(p.id),p]));
   let added=0,updated=0;
-  incoming.forEach(p=>{if(merged.has(p.id))updated++;else added++;merged.set(p.id,p);});
+  incoming.forEach(p=>{const previous=merged.get(p.id);if(previous)updated++;else added++;recordProductChanges(previous||null,p,"import");merged.set(p.id,p);});
   const summary="CSV válido: "+added+" novo(s) e "+updated+" atualização(ões).\nO catálogo ficará com "+merged.size+" produtos. Continuar?";
   if(!confirm(summary))return;
   products=Array.from(merged.values()).sort((a,b)=>a.id-b.id);
@@ -741,7 +783,7 @@ form.addEventListener("submit",async e=>{
  if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays)){alert("Confirma os prazos: dias inteiros entre 1 e 180 e o mínimo não pode superar o máximo.");return;}
  if(supplierUrl&&!/^https:\/\//i.test(supplierUrl)){alert("A ligação do fornecedor tem de começar por https://.");return;}
  if(!await verifyImageFile(p.image)){alert("A imagem não foi encontrada ou não pôde ser carregada. Confirma o caminho e tenta novamente.");return;}
- const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";if(index>=0)products[index]=p;else products.push(p);
+ const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";const previous=index>=0?{...products[index]}:null;recordProductChanges(previous,p,index>=0?"update":"create");if(index>=0)products[index]=p;else products.push(p);
  products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();recordAdminAudit(action,"#"+id+" · "+p.name);selectProduct(id);
  $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
 });
@@ -749,7 +791,7 @@ $("new-product").addEventListener("click",clearForm);
 $("delete-product").addEventListener("click",()=>{
  if(selected===null)return;
  const p=products.find(x=>x.id===selected);if(!p||!confirm("Eliminar o produto «"+p.name+"» do rascunho?"))return;
- products=products.filter(x=>x.id!==selected);recordAdminAudit("produto_removido","#"+p.id+" · "+p.name);clearForm();saveDraft();
+ recordProductChanges(p,null,"delete");products=products.filter(x=>x.id!==selected);recordAdminAudit("produto_removido","#"+p.id+" · "+p.name);clearForm();saveDraft();
  $("draft-status").textContent="Produto eliminado do rascunho. Exporta products.js para aplicar no site.";
 });
 $("save-draft").addEventListener("click",saveDraft);
@@ -784,7 +826,7 @@ $("json-file").addEventListener("change",async e=>{
   if(new Set(normalized.map(p=>p.id)).size!==normalized.length)throw new Error("IDs repetidos");
   await verifyProductImages(normalized);
   if(!confirm("Substituir o catálogo atual por "+normalized.length+" produtos importados?"))return;
-  products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
+  const priorById=new Map(products.map(item=>[Number(item.id),item]));normalized.forEach(item=>recordProductChanges(priorById.get(Number(item.id))||null,item,"import"));products.filter(item=>!normalized.some(next=>Number(next.id)===Number(item.id))).forEach(item=>recordProductChanges(item,null,"delete"));products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
   selected=products[0].id;saveDraft();selectProduct(selected);
   recordAdminAudit("importacao_json",normalized.length+" produtos importados");$("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
@@ -798,6 +840,7 @@ try{
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
 renderAdminAudit();
+renderProductChanges();
 renderCatalogVersions();
 renderCategorySelect();renderCategoryManager();
 if(products.length)selectProduct(products[0].id);else clearForm();
