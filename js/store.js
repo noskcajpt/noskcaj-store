@@ -138,7 +138,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
   const matches=products.filter(p=>!q||normalizeSearch([p.name,p.category,p.description].join(" ")).includes(q)).slice(0,5);
   const heading=document.createElement("small");heading.textContent=q?"SUGESTÕES":"PESQUISAS RECENTES";suggestions.append(heading);
   const entries=q?matches.map(p=>({label:p.name,query:p.name,meta:p.category})):recent.map(x=>({label:x,query:x,meta:"Pesquisa recente"}));
-  if(!entries.length){const empty=document.createElement("p");empty.textContent=q?"Sem sugestões. Experimenta outra palavra.":"As tuas pesquisas aparecerão aqui.";suggestions.append(empty);return;}
+  if(!entries.length){const empty=document.createElement("p");empty.textContent=q?"Sem sugestões. Tenta outra palavra.":"As tuas pesquisas aparecerão aqui.";suggestions.append(empty);return;}
   entries.forEach(entry=>{const b=document.createElement("button");b.type="button";b.className="search-suggestion";b.textContent=entry.label;const meta=document.createElement("span");meta.textContent=entry.meta;b.append(meta);b.addEventListener("click",()=>goSearch(entry.query));suggestions.append(b);});
  }
  function goSearch(query){const value=String(query||"").trim();if(!value)return;let recent=[];try{recent=JSON.parse(getStorage("noskcaj-recent-searches-v1","[]"));}catch(e){}recent=[value,...recent.filter(x=>normalizeSearch(x)!==normalizeSearch(value))].slice(0,5);setStorage("noskcaj-recent-searches-v1",JSON.stringify(recent));location.href="loja.html?q="+encodeURIComponent(value);}
