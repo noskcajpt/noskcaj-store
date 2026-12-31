@@ -6,13 +6,16 @@ if(!sb)return;
 const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
 const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites"),resetRequest=$("auth-reset-request"),recovery=$("auth-recovery"),recoveryForm=$("auth-recovery-form");
 let syncing=false;
-function syncAdminCookie(session){
+async function syncAdminCookie(session){
  const token=session?.access_token||"";
  try{
-  document.cookie=token
-   ? "noskcaj_admin_access_token="+encodeURIComponent(token)+"; Path=/; Max-Age=3600; SameSite=Lax; Secure"
-   : "noskcaj_admin_access_token=; Path=/; Max-Age=0; SameSite=Lax; Secure";
- }catch(e){}
+  if(token){
+   const response=await fetch("/__admin/session",{method:"POST",headers:{Authorization:"Bearer "+token},credentials:"same-origin"});
+   if(!response.ok)throw new Error("Não foi possível iniciar a sessão administrativa segura.");
+  }else{
+   await fetch("/__admin/session",{method:"DELETE",credentials:"same-origin"});
+  }
+ }catch(e){console.warn("Sessão administrativa segura indisponível:",e);}
 }
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
 function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
