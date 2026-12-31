@@ -417,3 +417,11 @@ O editor apresenta um relatório local de possíveis duplicados (ID repetido, me
 - O histórico pode ser exportado/importado em JSON. A importação valida formato, datas, produtos, IDs únicos e tamanho máximo do ficheiro; mantém as 30 versões mais recentes.
 - Restaurar uma versão não publica o catálogo. Depois da recuperação, a publicação continua a exigir exportar `products.js` e uma alteração manual no repositório.
 - As versões são locais ao navegador. Exporta cópias de segurança para outro local; limpar os dados do navegador pode apagar o histórico.
+
+
+## Histórico detalhado por produto
+- O editor mantém um registo local de alterações por produto, com data, ID/nome, operação e valores anteriores/novos de cada campo.
+- Regista criação, edição, remoção e importações CSV/JSON; uma importação que substitua produtos também regista remoções de itens que deixaram de existir.
+- Permite filtrar por ID e tipo de operação, exportar o histórico em JSON e limpar os registos.
+- Limite de 500 entradas, guardadas no navegador. Valores são apresentados como texto; o histórico não altera o catálogo.
+- Não identifica utilizadores autenticados, não prova quem fez a alteração e não substitui logs de auditoria no servidor. Para auditoria real seria necessário registo autenticado e protegido no backend.
