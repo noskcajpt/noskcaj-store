@@ -141,9 +141,33 @@ function compareSnapshots(previous,current){
  });
  return changes;
 }
+function detectAnomalies(changes){
+ const out=[];
+ changes.forEach(c=>{
+  const before=String(c.before??"").trim(),after=String(c.after??"").trim();
+  const a=Number(before.replace(",", ".")),b=Number(after.replace(",", "."));
+  if(c.type==="ALTERAÇÃO"&&c.field==="Custo"&&Number.isFinite(a)&&Number.isFinite(b)&&a>0){
+   const pct=((b-a)/a)*100;if(Math.abs(pct)>=20)out.push({...c,severity:Math.abs(pct)>=50?"Alta":"Média",reason:"Variação de custo de "+(pct>0?"+":"")+pct.toFixed(1)+"%."});
+  }
+  if(c.type==="ALTERAÇÃO"&&c.field==="Disponibilidade"&&/indisponivel|pausado|out.of.stock|unavailable/i.test(after))out.push({...c,severity:"Alta",reason:"Produto passou para um estado sem disponibilidade."});
+  if(c.type==="ALTERAÇÃO"&&["Unidades vendidas","Popularidade","Número de avaliações"].includes(c.field)&&Number.isFinite(a)&&a>0&&Number.isFinite(b)){
+   const pct=((b-a)/a)*100;if(pct<=-50)out.push({...c,severity:"Média",reason:"Queda de "+Math.abs(pct).toFixed(1)+"% face à versão anterior."});
+  }
+  if(c.type==="ALTERAÇÃO"&&c.field==="Avaliação"&&Number.isFinite(a)&&Number.isFinite(b)&&a-b>=1)out.push({...c,severity:"Média",reason:"A avaliação declarada desceu pelo menos 1 ponto."});
+  if(c.type==="REMOVIDO DO FEED")out.push({...c,severity:"Alta",reason:"Produto desapareceu do feed; confirmar se foi removido intencionalmente."});
+ });
+ return out;
+}
+function renderAnomalies(changes){
+ const body=$("feed-anomaly-rows"),count=$("feed-anomaly-count");if(!body)return;
+ const anomalies=detectAnomalies(changes);if(count)count.textContent=String(anomalies.length);body.replaceChildren();
+ if(!anomalies.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.textContent="Nenhuma anomalia detetada pelas regras simples desta demonstração.";tr.append(td);body.append(tr);return;}
+ anomalies.forEach(a=>{const tr=document.createElement("tr");[a.sku,a.severity,a.field,a.reason,a.before+" → "+a.after].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"—");tr.append(td)});body.append(tr)});
+}
 function renderDiff(changes,description){
  const status=$("feed-diff-status"),body=$("feed-diff-rows");
  if(status)status.textContent=description;
+ renderAnomalies(changes);
  if(!body)return;
  body.replaceChildren();
  changes.forEach(change=>{
@@ -203,6 +227,10 @@ $("feed-compare-latest")?.addEventListener("click",()=>{
   lastDiff=compareSnapshots(previous,current);
   renderDiff(lastDiff,"Comparação da versão atual com a última guardada ("+dateLabel(previous.createdAt)+"): "+lastDiff.length+" diferença(s). A versão atual não foi guardada.");
  }catch(e){$("feed-diff-status").textContent=e.message;}
+});
+$("feed-export-anomalies")?.addEventListener("click",()=>{
+ const anomalies=detectAnomalies(lastDiff);if(!anomalies.length)return;
+ download("noskcaj-anomalias-feed.json",JSON.stringify({createdAt:new Date().toISOString(),note:"Alertas heurísticos para revisão manual; não são confirmação de erro.",anomalies},null,2),"application/json");
 });
 $("feed-export-diff")?.addEventListener("click",()=>{
  if(!lastDiff.length)return;
