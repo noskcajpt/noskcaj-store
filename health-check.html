@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2e1065"><meta name="robots" content="noindex,nofollow">
+<title>Saúde técnica — NOSKCAJ</title><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
+<style>
+.health-page{max-width:1080px;margin:auto}.health-notice{margin:18px 0}.health-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}.health-stat,.health-panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff}.health-stat strong{display:block;color:var(--purple);font:800 28px Manrope}.health-stat span{font-size:12px;color:var(--muted)}.health-panel{margin:16px 0}.health-panel h2{font:800 19px Manrope;margin:0 0 12px}.health-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.health-table-wrap{overflow:auto}.health-table{width:100%;border-collapse:collapse;font-size:13px}.health-table th,.health-table td{text-align:left;padding:11px;border-bottom:1px solid var(--line);vertical-align:top}.health-status{font-weight:800}.health-ok{color:#147a42}.health-warn{color:#9a6500}.health-error{color:#b42318}.health-muted{font-size:12px;color:var(--muted);line-height:1.6}.health-progress{height:8px;background:#eee9f4;border-radius:20px;overflow:hidden}.health-progress i{display:block;height:100%;width:0;background:var(--purple)}@media(max-width:700px){.health-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.health-stat{padding:13px}.health-stat strong{font-size:23px}}
+</style></head>
+<body><a class="skip-link" href="#main-content">Saltar para o conteúdo</a>
+<div class="topbar">NOSKCAJ · SAÚDE TÉCNICA</div>
+<header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="painel-admin.html">Painel</a><a href="admin-catalogo.html">Catálogo</a><a href="agente-fornecedores.html">Agente</a><a href="health-check.html" aria-current="page">Saúde técnica</a></nav><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
+<main id="main-content" class="page health-page" tabindex="-1">
+<p class="eyebrow">DIAGNÓSTICO · AMBIENTE DO NAVEGADOR</p><h1>Saúde técnica.</h1><p class="page-lead">Verifica se as páginas, scripts, recursos locais e estruturas de demonstração essenciais estão acessíveis.</p>
+<div class="notice health-notice"><strong>Diagnóstico técnico, não teste de lançamento.</strong> Esta ferramenta não envia encomendas, não contacta fornecedores, não verifica stock real, não testa pagamentos nem confirma segurança comercial. Os resultados são calculados neste navegador.</div>
+<div class="health-actions"><button class="button" id="health-run" type="button">Executar diagnóstico</button><button class="button button-secondary" id="health-export" type="button" disabled>Exportar relatório JSON</button></div>
+<div class="health-progress" aria-label="Progresso do diagnóstico"><i id="health-progress"></i></div>
+<p class="health-muted" id="health-status" role="status" aria-live="polite">Pronto para executar o diagnóstico.</p>
+<section class="health-summary" aria-label="Resumo"><div class="health-stat"><strong id="health-total">—</strong><span>Verificações</span></div><div class="health-stat"><strong id="health-passed">—</strong><span>Sem problemas</span></div><div class="health-stat"><strong id="health-warnings">—</strong><span>Atenção</span></div><div class="health-stat"><strong id="health-failed">—</strong><span>Falhas</span></div></section>
+<section class="health-panel"><h2>Relatório de verificações</h2><div class="health-table-wrap"><table class="health-table"><thead><tr><th>Área</th><th>Verificação</th><th>Estado</th><th>Detalhe</th></tr></thead><tbody id="health-rows"><tr><td colspan="4">Ainda não foi executado.</td></tr></tbody></table></div></section>
+<section class="health-panel"><h2>O que este diagnóstico não confirma</h2><ul><li>Que os fornecedores autorizam a utilização dos respetivos catálogos.</li><li>Que os preços, métricas de popularidade, imagens ou stocks são verdadeiros.</li><li>Que a autenticação e as permissões foram auditadas de ponta a ponta.</li><li>Que pagamentos, impostos, devoluções, entregas ou encomendas estão prontos.</li><li>Que o agente está agendado e a executar continuamente.</li></ul><p class="health-muted">Não são recolhidos nem exportados emails, palavras-passe, tokens, endereços, dados pessoais ou conteúdo integral de encomendas.</p></section>
+</main>
+<footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Projeto em preparação.</p></footer>
+<script src="js/products.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/store.js"></script><script src="js/site-health.js"></script>
+</body></html>
