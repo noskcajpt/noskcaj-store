@@ -100,3 +100,11 @@ Mapeamento normalizado:
 - categoria, descrição e variantes quando existirem.
 
 **Não** interpreta `price` nem `regular_price` como custo de fornecedor. Se o feed não fornecer um custo próprio, a linha fica inválida para evitar confundir preço público com custo de aquisição. O adaptador apenas lê o ficheiro local: não faz pedidos HTTP, não autentica em fornecedores e não sincroniza automaticamente.
+
+## Fila local de revisão de diferenças
+
+- As diferenças calculadas entre duas versões podem ser copiadas para uma fila de revisão no navegador.
+- Cada linha pode ficar pendente, validada para revisão administrativa ou rejeitada.
+- A fila suporta exportação JSON e limpeza manual; fica limitada ao navegador atual (até 100 registos recentes).
+- Marcar uma linha como validada **não** atualiza a tabela de produtos, não altera preços/stock e não executa qualquer operação externa.
+- Esta fila é um protótipo local de controlo humano, não um sistema de aprovação multiutilizador nem um registo de auditoria cloud.
