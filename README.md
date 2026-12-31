@@ -362,3 +362,8 @@ A página do agente apresenta indicadores locais calculados a partir das versõe
 ### Distribuição por fornecedor e exportação de desempenho
 
 O painel de desempenho também apresenta o número de diferenças por fornecedor na última comparação entre versões. Permite exportar um relatório JSON local com contagens de versões, produtos e fornecedores, anomalias, diferenças por fornecedor e estados da fila de revisão. O relatório é demonstrativo e não contém credenciais nem dados de clientes.
+
+
+### Filtro temporal do painel de desempenho
+
+O painel permite filtrar o histórico por últimos 7 dias, últimos 30 dias ou todo o histórico. O relatório JSON exportado respeita o período escolhido para as versões e comparações; a fila de revisão mantém os seus totais globais. Versões sem data válida só aparecem na opção de todo o histórico.
