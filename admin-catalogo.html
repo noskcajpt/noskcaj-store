@@ -65,7 +65,19 @@
 <button type="button" class="admin-secondary" id="sync-database">Sincronizar catálogo com Supabase</button><button type="button" class="admin-primary" id="export-js">Exportar products.js</button>
 </div>
 </div>
-
+<section class="supplier-hub" aria-labelledby="admin-audit-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">CONTROLO LOCAL</p><h2 id="admin-audit-title">Histórico de alterações do catálogo</h2></div></div>
+ <p>Regista operações feitas neste navegador: criação, edição, remoção, importações, exportações e gravação de rascunhos. Guarda apenas a ação, a data e contagens/identificadores de produtos — não guarda credenciais nem dados de clientes.</p>
+ <div class="admin-toolbar-actions" style="margin:10px 0">
+  <label class="admin-label" for="admin-audit-filter">Filtrar histórico</label>
+  <select id="admin-audit-filter"><option value="">Todas as ações</option><option value="produto_criado">Produtos criados</option><option value="produto_editado">Produtos editados</option><option value="produto_removido">Produtos removidos</option><option value="importacao_csv">Importações CSV</option><option value="importacao_json">Importações JSON</option><option value="rascunho_guardado">Rascunhos guardados</option></select>
+  <button type="button" class="admin-secondary" id="admin-audit-export">Exportar histórico JSON</button>
+  <button type="button" class="admin-secondary" id="admin-audit-clear">Apagar histórico</button>
+ </div>
+ <p class="admin-hint" id="admin-audit-count" aria-live="polite">0 registos locais.</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Ação</th><th>Produto / detalhe</th></tr></thead><tbody id="admin-audit-rows"><tr><td colspan="3">Ainda não existem alterações registadas.</td></tr></tbody></table></div>
+ <p class="admin-hint">O histórico é local, limitado aos últimos 100 registos e pode ser apagado. Não é um registo de auditoria de segurança do servidor.</p>
+</section>
 <section class="supplier-hub" aria-labelledby="supplier-hub-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">CENTRO DE INTEGRAÇÕES</p><h2 id="supplier-hub-title">Fornecedores</h2></div><button type="button" class="admin-primary" id="supplier-add-toggle">+ Adicionar fornecedor</button></div>
  <p>Diretório expansível: podes registar fornecedores de qualquer país, sem ficares limitado a uma lista fechada. Os recomendados aparecem primeiro apenas quando forem classificados como verificados por um adulto responsável. Não existe uma lista pública completa de todos os fornecedores do mundo; os registos são locais e precisam de validação.</p>
@@ -341,8 +353,29 @@ function clearForm(){
  form.reset();$("field-id").value="";refreshSupplierChoices();$("delete-product").disabled=true;updateImagePreview();validateForm(false);
  renderList();
 }
+const ADMIN_AUDIT_KEY="noskcaj-admin-catalog-audit-v1";
+function readAdminAudit(){try{const data=JSON.parse(localStorage.getItem(ADMIN_AUDIT_KEY)||"[]");return Array.isArray(data)?data:[];}catch(_){return [];}}
+function recordAdminAudit(action,detail){
+ const rows=readAdminAudit();rows.push({id:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),at:new Date().toISOString(),action,detail:String(detail||"").slice(0,160)});
+ try{localStorage.setItem(ADMIN_AUDIT_KEY,JSON.stringify(rows.slice(-100)));}catch(_){}
+ renderAdminAudit();
+}
+function renderAdminAudit(){
+ const body=$("admin-audit-rows");if(!body)return;
+ const rows=readAdminAudit(),filter=$("admin-audit-filter")?.value||"",visible=rows.filter(x=>!filter||x.action===filter).slice().reverse();
+ $("admin-audit-count").textContent=visible.length+" registo(s) apresentados · "+rows.length+" no histórico local.";body.replaceChildren();
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="Não existem registos para este filtro.";tr.append(td);body.append(tr);return;}
+ const labels={produto_criado:"Produto criado",produto_editado:"Produto editado",produto_removido:"Produto removido",importacao_csv:"Importação CSV",importacao_json:"Importação JSON",rascunho_guardado:"Rascunho guardado",catalogo_restaurado:"Catálogo publicado restaurado",exportacao_products_js:"Exportação products.js"};
+ visible.forEach(item=>{const tr=document.createElement("tr");[new Date(item.at).toLocaleString("pt-PT"),labels[item.action]||item.action,item.detail||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});body.append(tr);});
+}
+$("admin-audit-filter")?.addEventListener("change",renderAdminAudit);
+$("admin-audit-export")?.addEventListener("click",()=>{
+ const data={format:"noskcaj-admin-catalog-audit",version:1,exportedAt:new Date().toISOString(),entries:readAdminAudit()};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="noskcaj-historico-catalogo.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+$("admin-audit-clear")?.addEventListener("click",()=>{if(!confirm("Apagar o histórico local de alterações do catálogo?"))return;localStorage.removeItem(ADMIN_AUDIT_KEY);renderAdminAudit();});
 function saveDraft(){
- try{localStorage.setItem(KEY,JSON.stringify(products));$("draft-status").textContent="Rascunho guardado neste dispositivo.";}
+ try{localStorage.setItem(KEY,JSON.stringify(products));$("draft-status").textContent="Rascunho guardado neste dispositivo.";recordAdminAudit("rascunho_guardado",products.length+" produtos no rascunho");}
  catch(e){$("draft-status").textContent="Não foi possível guardar neste dispositivo. Exporta o ficheiro para não perderes as alterações.";}
 }
 function jsContent(){return "window.NOSKCAJ_PRODUCTS="+JSON.stringify(products,null,2)+";\n";}
@@ -439,7 +472,7 @@ $("csv-file").addEventListener("change",async e=>{
   $("draft-status").textContent="A aplicar produtos ao rascunho local…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
   selected=incoming[0].id;saveDraft();selectProduct(selected);
-  $("draft-status").textContent="Importação concluída: "+added+" novo(s), "+updated+" atualizado(s). Exporta products.js para publicar manualmente.";
+  recordAdminAudit("importacao_csv",added+" novos, "+updated+" atualizados");$("draft-status").textContent="Importação concluída: "+added+" novo(s), "+updated+" atualizado(s). Exporta products.js para publicar manualmente.";
  }catch(err){alert("Não foi possível importar o CSV. "+(err&&err.message?err.message:"Confirma o formato e as colunas."));$("draft-status").textContent="Importação CSV não concluída. O catálogo anterior foi mantido.";}
  finally{e.target.value="";}
 });
@@ -455,15 +488,15 @@ form.addEventListener("submit",e=>{
  if(!validProduct(p)){alert("Verifica os campos obrigatórios e o preço.");return;}
  if((minDays!==null&&(!Number.isInteger(minDays)||minDays<1||minDays>180))||(maxDays!==null&&(!Number.isInteger(maxDays)||maxDays<1||maxDays>180))||(minDays!==null&&maxDays!==null&&minDays>maxDays)){alert("Confirma os prazos: dias inteiros entre 1 e 180 e o mínimo não pode superar o máximo.");return;}
  if(supplierUrl&&!/^https:\/\//i.test(supplierUrl)){alert("A ligação do fornecedor tem de começar por https://.");return;}
- const index=products.findIndex(x=>x.id===id);if(index>=0)products[index]=p;else products.push(p);
- products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();selectProduct(id);
+ const index=products.findIndex(x=>x.id===id);const action=index>=0?"produto_editado":"produto_criado";if(index>=0)products[index]=p;else products.push(p);
+ products.sort((a,b)=>a.id-b.id);selected=id;saveDraft();recordAdminAudit(action,"#"+id+" · "+p.name);selectProduct(id);
  $("draft-status").textContent="Produto atualizado no rascunho. Exporta products.js para aplicar no site.";
 });
 $("new-product").addEventListener("click",clearForm);
 $("delete-product").addEventListener("click",()=>{
  if(selected===null)return;
  const p=products.find(x=>x.id===selected);if(!p||!confirm("Eliminar o produto «"+p.name+"» do rascunho?"))return;
- products=products.filter(x=>x.id!==selected);clearForm();saveDraft();
+ products=products.filter(x=>x.id!==selected);recordAdminAudit("produto_removido","#"+p.id+" · "+p.name);clearForm();saveDraft();
  $("draft-status").textContent="Produto eliminado do rascunho. Exporta products.js para aplicar no site.";
 });
 $("save-draft").addEventListener("click",saveDraft);
@@ -473,13 +506,13 @@ $("restore-published").addEventListener("click",()=>{
  products=(window.NOSKCAJ_PRODUCTS||[]).map(p=>({...p}));
  selected=products.length?products[0].id:null;
  if(selected!==null)selectProduct(selected);else clearForm();
- $("draft-status").textContent="Catálogo publicado restaurado. O rascunho local foi descartado.";
+ recordAdminAudit("catalogo_restaurado",products.length+" produtos recuperados");$("draft-status").textContent="Catálogo publicado restaurado. O rascunho local foi descartado.";
 });
 $("export-js").addEventListener("click",()=>{
  const blob=new Blob([jsContent()],{type:"text/javascript;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="products.js";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
- $("draft-status").textContent="Ficheiro products.js exportado. Substitui js/products.js no GitHub.";
+ recordAdminAudit("exportacao_products_js",products.length+" produtos exportados");$("draft-status").textContent="Ficheiro products.js exportado. Substitui js/products.js no GitHub.";
 });
 $("admin-search").addEventListener("input",renderList);
  ["field-name","field-price","field-image"].forEach(id=>$(id).addEventListener("input",()=>validateForm(false)));
@@ -500,7 +533,7 @@ $("json-file").addEventListener("change",async e=>{
   products=normalized;$("draft-status").textContent="A aplicar os produtos ao rascunho…";
   await new Promise(resolve=>requestAnimationFrame(resolve));
   selected=products[0].id;saveDraft();selectProduct(selected);
-  $("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
+  recordAdminAudit("importacao_json",normalized.length+" produtos importados");$("draft-status").textContent="Catálogo importado para o rascunho. Exporta products.js para aplicar no site.";
  }catch(err){alert("Não foi possível importar. Usa um JSON com uma lista de produtos válida e IDs únicos.");}
  finally{e.target.value="";}
 });
@@ -510,6 +543,7 @@ try{
  if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)&&parsed.every(validProduct)&&new Set(parsed.map(p=>p.id)).size===parsed.length){products=parsed;restored=true;}}
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
+renderAdminAudit();
 if(products.length)selectProduct(products[0].id);else clearForm();
 renderList();
 })();
