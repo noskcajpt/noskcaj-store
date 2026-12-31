@@ -73,6 +73,19 @@
  <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Data</th><th>Produtos</th><th>Versão</th><th>Ações</th></tr></thead><tbody id="catalog-version-rows"><tr><td colspan="4">Ainda não existem versões guardadas.</td></tr></tbody></table></div>
  <p class="admin-hint">Máximo de 30 versões por navegador. A importação não publica nem sincroniza nada. Exporta cópias regularmente para não dependeres apenas do armazenamento local.</p>
 </section>
+<section class="supplier-hub" aria-labelledby="catalog-conflicts-title">
+ <div class="supplier-hub-head"><div><p class="eyebrow">CONSISTÊNCIA DO CATÁLOGO</p><h2 id="catalog-conflicts-title">Deteção de conflitos</h2></div><button type="button" class="admin-secondary" id="catalog-conflicts-scan">Atualizar análise</button></div>
+ <p>Procura referências duplicadas, dados incompatíveis entre produtos do mesmo fornecedor, preços abaixo dos custos registados e variantes inconsistentes. Os alertas são sugestões para revisão; não alteram produtos nem confirmam dados externos.</p>
+ <div class="admin-kpi-grid">
+  <article class="admin-kpi"><span>Críticos</span><strong id="conflict-critical">0</strong></article>
+  <article class="admin-kpi"><span>Elevados</span><strong id="conflict-high">0</strong></article>
+  <article class="admin-kpi"><span>Médios</span><strong id="conflict-medium">0</strong></article>
+  <article class="admin-kpi"><span>Produtos afetados</span><strong id="conflict-products">0</strong></article>
+ </div>
+ <div class="admin-toolbar-actions" style="margin:10px 0"><label class="admin-label" for="catalog-conflict-filter">Gravidade</label><select id="catalog-conflict-filter"><option value="">Todas</option><option value="Crítico">Críticos</option><option value="Elevado">Elevados</option><option value="Médio">Médios</option></select><button type="button" class="admin-secondary" id="catalog-conflicts-export">Exportar relatório JSON</button></div>
+ <p class="admin-hint" id="catalog-conflicts-status" aria-live="polite">A análise será atualizada ao abrir o editor.</p>
+ <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Gravidade</th><th>Tipo de conflito</th><th>Produtos</th><th>Detalhe</th></tr></thead><tbody id="catalog-conflict-rows"><tr><td colspan="4">A analisar…</td></tr></tbody></table></div>
+</section>
 <section class="supplier-hub" aria-labelledby="product-change-title">
  <div class="supplier-hub-head"><div><p class="eyebrow">RASTREABILIDADE LOCAL</p><h2 id="product-change-title">Histórico detalhado por produto</h2></div></div>
  <p>Consulta alterações campo a campo, com valores anteriores e novos, data e tipo de operação. Este registo é local a este navegador e não identifica com segurança a pessoa que fez a alteração.</p>
@@ -544,7 +557,7 @@ function renderList(){
   });
  });
  if(!list.children.length){const empty=document.createElement("p");empty.className="admin-empty";empty.textContent="Nenhum produto encontrado.";list.append(empty);}
- updateCount();updateBulkSelectionUI();renderCatalogQuality();renderProductApprovals();
+ updateCount();updateBulkSelectionUI();renderCatalogQuality();renderCatalogConflicts();renderProductApprovals();
 }
 function selectProduct(id){
  const p=products.find(x=>x.id===id);if(!p)return;
@@ -614,6 +627,47 @@ $("catalog-version-file")?.addEventListener("change",async e=>{
  finally{e.target.value="";}
 });
 $("catalog-version-clear")?.addEventListener("click",()=>{if(!confirm("Apagar todas as versões guardadas neste navegador?"))return;localStorage.removeItem(CATALOG_VERSIONS_KEY);renderCatalogVersions();});
+
+function normalizeConflictText(value){return String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," ");}
+function buildCatalogConflicts(){
+ const conflicts=[],seenIds=new Map(),skuGroups=new Map(),nameGroups=new Map(),urlGroups=new Map();
+ const add=(severity,type,items,detail)=>conflicts.push({severity,type,products:items.map(p=>({id:Number(p.id),name:String(p.name||"Produto"),supplier:String(p.supplierName||"")})),detail});
+ products.forEach(p=>{
+  const id=Number(p.id);if(seenIds.has(id))add("Crítico","ID de produto repetido",[seenIds.get(id),p],"O mesmo ID aparece em mais do que um registo.");else seenIds.set(id,p);
+  const supplier=normalizeConflictText(p.supplierName),sku=normalizeConflictText(p.supplierSku),name=normalizeConflictText(p.name),url=normalizeConflictText(p.supplierUrl);
+  if(supplier&&sku){const key=supplier+"::"+sku;(skuGroups.get(key)||skuGroups.set(key,[]).get(key)).push(p);}
+  if(supplier&&name){const key=supplier+"::"+name;(nameGroups.get(key)||nameGroups.set(key,[]).get(key)).push(p);}
+  if(supplier&&url){(urlGroups.get(url)||urlGroups.set(url,[]).get(url)).push(p);}
+  const price=Number(p.price),cost=Number(p.supplierCost),shipping=Number(p.supplierShipping);
+  if(!Number.isFinite(price)||price<0)add("Crítico","Preço de venda inválido",[p],"O preço não é um número válido ou é negativo.");
+  if(p.supplierCost!==null&&p.supplierCost!==undefined&&p.supplierCost!==""&&(!Number.isFinite(cost)||cost<0))add("Crítico","Custo do fornecedor inválido",[p],"O custo registado não é válido.");
+  if(p.supplierShipping!==null&&p.supplierShipping!==undefined&&p.supplierShipping!==""&&(!Number.isFinite(shipping)||shipping<0))add("Crítico","Portes do fornecedor inválidos",[p],"Os portes registados não são válidos.");
+  if(Number.isFinite(price)&&Number.isFinite(cost)&&p.supplierCost!==null&&p.supplierCost!==undefined&&p.supplierCost!==""&&Number.isFinite(shipping)&&p.supplierShipping!==null&&p.supplierShipping!==""&&cost+shipping>=price)add("Elevado","Preço não cobre custos registados",[p],"Preço de venda "+price.toFixed(2)+" €; custo e portes somam "+(cost+shipping).toFixed(2)+" €. Não inclui outros encargos.");
+  else if(Number.isFinite(price)&&Number.isFinite(cost)&&p.supplierCost!==null&&p.supplierCost!==undefined&&p.supplierCost!==""&&cost>=price)add("Elevado","Custo igual ou superior ao preço",[p],"O custo do produto do fornecedor é igual ou superior ao preço de venda.");
+  if(Array.isArray(p.variants)){const cleaned=p.variants.map(normalizeConflictText).filter(Boolean);if(cleaned.length!==p.variants.length||new Set(cleaned).size!==cleaned.length)add("Médio","Variantes vazias ou repetidas",[p],"Existem opções vazias ou repetidas sem distinção entre maiúsculas/minúsculas e acentos.");}
+  if(p.approvalStatus==="approved"&&p.supplierStock!=="disponivel")add("Elevado","Aprovação com disponibilidade não confirmada",[p],"O produto está marcado como aprovado, mas o estado do fornecedor não é «disponível».");
+ });
+ const addGroups=(groups,severity,type,detailFn)=>groups.forEach(group=>{if(group.length>1)add(severity,type,group,detailFn(group));});
+ addGroups(skuGroups.values(),"Crítico","SKU duplicado no mesmo fornecedor",g=>"O SKU «"+g[0].supplierSku+"» está associado a vários produtos do mesmo fornecedor.");
+ addGroups(nameGroups.values(),"Médio","Nome repetido no mesmo fornecedor",g=>"O mesmo nome aparece mais do que uma vez para este fornecedor; confirma se são variantes ou duplicados.");
+ addGroups(urlGroups.values(),"Médio","URL de fornecedor partilhado",g=>"Vários produtos apontam para a mesma página de fornecedor; confirma se a ligação está correta.");
+ return conflicts.sort((a,b)=>({Crítico:0,Elevado:1,Médio:2}[a.severity]-({Crítico:0,Elevado:1,Médio:2}[b.severity])));
+}
+function renderCatalogConflicts(){
+ const all=buildCatalogConflicts(),filter=$("catalog-conflict-filter")?.value||"",visible=all.filter(x=>!filter||x.severity===filter),body=$("catalog-conflict-rows");
+ $("conflict-critical").textContent=all.filter(x=>x.severity==="Crítico").length;
+ $("conflict-high").textContent=all.filter(x=>x.severity==="Elevado").length;
+ $("conflict-medium").textContent=all.filter(x=>x.severity==="Médio").length;
+ $("conflict-products").textContent=new Set(all.flatMap(x=>x.products.map(p=>p.id))).size;
+ body.replaceChildren();
+ if(!visible.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="Não foram encontrados conflitos para este filtro.";tr.append(td);body.append(tr);}
+ visible.forEach(item=>{const tr=document.createElement("tr");[item.severity,item.type,item.products.map(p=>"#"+p.id+" "+p.name+" ("+(p.supplier||"sem fornecedor")+")").join(" · "),item.detail].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.title=String(value);tr.append(td);});body.append(tr);});
+ $("catalog-conflicts-status").textContent=all.length+" conflito(s) detetado(s) · "+visible.length+" apresentado(s). A análise é local e não modifica o catálogo.";
+ return all;
+}
+$("catalog-conflicts-scan")?.addEventListener("click",renderCatalogConflicts);
+$("catalog-conflict-filter")?.addEventListener("change",renderCatalogConflicts);
+$("catalog-conflicts-export")?.addEventListener("click",()=>downloadText("noskcaj-conflitos-catalogo.json",JSON.stringify({format:"noskcaj-catalog-conflicts",version:1,generatedAt:new Date().toISOString(),conflicts:buildCatalogConflicts()},null,2),"application/json"));
 
 const PRODUCT_CHANGE_KEY="noskcaj-product-change-history-v1";
 const PRODUCT_CHANGE_FIELDS=["name","category","price","image","icon","description","supplierName","supplierSku","supplierCost","supplierShipping","supplierStock","deliveryMinDays","deliveryMaxDays","variants","supplierUrl","approvalStatus","approvalNote"];
@@ -841,6 +895,7 @@ try{
 }catch(e){}
 if(restored)$("draft-status").textContent="Rascunho anterior recuperado deste dispositivo.";
 renderAdminAudit();
+renderCatalogConflicts();
 renderProductChanges();
 renderCatalogVersions();
 renderCategorySelect();renderCategoryManager();
