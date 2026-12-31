@@ -357,3 +357,8 @@ Cada decisão de validação ou rejeição acrescenta um registo datado ao hist�
 ### Painel de desempenho do agente
 
 A página do agente apresenta indicadores locais calculados a partir das versões de feed guardadas: número de versões, produtos e fornecedores na última versão, diferenças e anomalias da última comparação, revisões pendentes e histórico das últimas oito versões. Só conta versões guardadas manualmente; não representa atividade automática, vendas ou desempenho comercial real. Os dados permanecem no navegador.
+
+
+### Distribuição por fornecedor e exportação de desempenho
+
+O painel de desempenho também apresenta o número de diferenças por fornecedor na última comparação entre versões. Permite exportar um relatório JSON local com contagens de versões, produtos e fornecedores, anomalias, diferenças por fornecedor e estados da fila de revisão. O relatório é demonstrativo e não contém credenciais nem dados de clientes.
