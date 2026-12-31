@@ -301,3 +301,7 @@ A verificação automática em GitHub Actions está configurada para execução 
 ### Importação de feeds JSON no agente
 
 A página `agente-fornecedores.html` aceita também ficheiros JSON locais e normaliza formatos genéricos, Shopify-like (com variantes) e WooCommerce-like. O adaptador nunca trata o preço de venda do feed como custo do fornecedor: exige `supplier_cost`, `wholesale_price` ou `cost`. A importação é local e manual; não consulta URLs, não usa credenciais e não publica por si só alterações. Ver `docs/agente-24-7.md`.
+
+### Fila de revisão do agente de fornecedores
+
+As diferenças entre versões de feeds podem ser enviadas para uma fila local no navegador, onde cada item pode ficar pendente, validado para revisão administrativa ou rejeitado. A fila pode ser exportada em JSON e não altera o catálogo, preços, disponibilidade ou encomendas. A validação nesta demonstração não equivale a uma aprovação comercial nem a uma publicação.
