@@ -347,3 +347,8 @@ A comparação entre snapshots aceita feeds com vários fornecedores, desde que 
 ### Resumo e pesquisa da fila de revisão
 
 O painel da fila apresenta contadores do histórico total, pendentes, validados para revisão, rejeitados e pendentes de prioridade alta. Inclui pesquisa local por SKU, fornecedor, tipo de alteração, campo, valores, motivo ou nota, combinada com o filtro de estado. Os contadores refletem toda a fila, independentemente do filtro aplicado. Continua a ser um registo local de demonstração e não aplica alterações ao catálogo.
+
+
+### Histórico de decisões e reabertura de revisões
+
+Cada decisão de validação ou rejeição acrescenta um registo datado ao histórico local do item, incluindo a nota associada. Itens já revistos podem ser reabertos para voltarem ao estado pendente; a decisão anterior não é apagada. A interface indica quantos registos existem e mantém a data da última revisão. A reabertura não altera produtos, preços, stock ou dados na base de dados.
