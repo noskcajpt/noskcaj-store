@@ -387,3 +387,8 @@ O editor de catálogo inclui uma área para adicionar, renomear, ordenar e remov
 ### Operações em grupo no catálogo
 
 O editor permite selecionar produtos individualmente ou selecionar todos os produtos visíveis após uma pesquisa. Sobre a seleção, é possível aplicar uma categoria ou um estado de disponibilidade em lote. As ações atualizam apenas o rascunho local, pedem confirmação, ficam registadas no histórico local do catálogo e não eliminam produtos nem escrevem no Supabase. A lista de categorias do controlo em lote acompanha as alterações feitas no gestor de categorias.
+
+
+### Deteção de duplicados e limpeza do catálogo
+
+O editor apresenta um relatório local de possíveis duplicados (ID repetido, mesmo fornecedor + SKU e mesmo fornecedor + nome normalizado) e de produtos com campos incompletos, como descrição, imagem, fornecedor, SKU, custo, portes ou disponibilidade. Os resultados são sugestões, não prova de duplicação: não há eliminação, fusão nem correção automática. O relatório pode ser exportado em JSON e permanece no navegador.
