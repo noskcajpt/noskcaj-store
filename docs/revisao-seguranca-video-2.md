@@ -62,3 +62,9 @@ Esta alteração prepara controlos, mas não prova que estejam ativos em produç
 - A função de criação de conta é um trigger `AFTER INSERT` em `auth.users`. A função `SECURITY DEFINER` usa `search_path` vazio e cria apenas perfil, preferências e papel inicial `customer`; não atribui papel administrativo.
 - O esquema `private` não concede `USAGE` ao papel `anon`. O papel `authenticated` tem `USAGE`, mas as tabelas continuam protegidas por RLS e privilégios de tabela.
 - A revisão foi apenas de leitura. Não alterei grants, triggers ou políticas.
+
+## Correção do parser de sessão Cloudflare
+
+- Corrigida a normalização do URL Supabase para remover corretamente a barra final.
+- Corrigida a expressão de leitura do cabeçalho Bearer para aceitar espaços de separação e validar o token sem o confundir com caracteres específicos.
+- A alteração está na branch de segurança. A ativação em produção e os testes continuam pendentes.
