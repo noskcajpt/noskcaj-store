@@ -98,8 +98,9 @@
             <div><span>01</span><p><strong>Categoria</strong><br>${category}</p></div>
             <div><span>02</span><p><strong>${safe(notes[0])}</strong><br>${safe(notes[1])}</p></div>
             <div><span>03</span><p><strong>Disponibilidade</strong><br>${safe(stockLabels[product.supplierStock]||"Por confirmar")}</p></div>
+            <div><span>04</span><p><strong>Modelo de envio</strong><br>Envio direto por parceiro, sujeito a validação.</p></div>
           </div>
-          <div class="notice"><strong>Disponibilidade a confirmar.</strong><br>O preço final, as características e as condições de entrega serão apresentados quando estiverem confirmados.</div>
+          <div class="notice"><strong>Disponibilidade a confirmar.</strong><br>O preço final, o parceiro de fornecimento, as características e as condições de entrega serão apresentados quando estiverem confirmados.</div>
           <p class="detail-footnote">Este artigo ainda não está disponível para compra. Guarda-o nos favoritos para o encontrares facilmente.</p>
           <button class="detail-compare-button compare-toggle" type="button" data-compare-toggle="${safe(product.id)}" aria-pressed="${String(window.isCompared&&window.isCompared(product.id))}">${window.isCompared&&window.isCompared(product.id)?"Na comparação":"Comparar produto"}</button>
         </div>

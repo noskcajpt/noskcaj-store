@@ -13,9 +13,10 @@ Isto é um monitor automático agendado, não um modelo de IA generativa. A aná
 
 ## Painel de monitorização
 
-- A página `agente-fornecedores.html` apresenta o estado, as últimas 10 execuções e até 30 sugestões abertas através de um endpoint GET de leitura.
-- A fila de revisão mostra o produto, o problema, uma recomendação e a última deteção; não oferece publicação automática.
-- O endpoint só expõe métricas e informação de catálogo público; nunca devolve segredos nem dados de clientes.
+- A página `agente-fornecedores.html` apresenta a área de preparação do agente; o endpoint de estado GET está reservado a uma sessão autenticada com papel `admin`.
+- O endpoint GET valida o JWT do utilizador e confirma o papel através de `current_user_role()` antes de devolver as últimas execuções e sugestões.
+- O endpoint POST de monitorização usa `SUPPLIER_AGENT_CRON_SECRET`, comparado em tempo constante; não aceita chamadas sem o segredo correto.
+- A função não devolve segredos nem dados pessoais de clientes.
 - A página atualiza automaticamente ao abrir e tem um botão para atualizar manualmente.
 
 ## Simulador de versões de feeds
@@ -27,7 +28,9 @@ Isto é um monitor automático agendado, não um modelo de IA generativa. A aná
 
 ## Componentes
 
-- Edge Function: supplier-agent-worker
+- Edge Function: supplier-agent-worker (versão 4)
+- GET: requer JWT válido e papel `admin`.
+- POST: requer segredo de cron com pelo menos 32 caracteres.
 - Frequência pretendida: a cada 15 minutos.
 - Histórico: `public.supplier_agent_runs` (RLS ativo; apenas `service_role`).
 - Fila: `public.supplier_agent_suggestions` (RLS ativo; apenas `service_role`); guarda apenas sugestões, não altera o catálogo.
