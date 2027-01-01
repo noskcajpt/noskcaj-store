@@ -20,3 +20,9 @@
 ## Limites e testes
 
 Esta alteração prepara controlos, mas não prova que estejam ativos em produção. Não foram executados testes finais, testes de intrusão ou validação de browser. A publicação e a verificação de acessos Admin/Cliente têm de acontecer antes de abrir os painéis. Não introduzir dados reais de clientes nem ativar pagamentos nesta fase.
+
+## Correção adicional na autenticação
+
+- Corrigida uma quebra de sintaxe na inicialização de `js/auth.js` que podia impedir o carregamento do ecrã de conta.
+- Corrigida a identificação de carregamentos concorrentes do perfil: cada carregamento recebe agora um identificador próprio e resultados antigos são ignorados, evitando que respostas atrasadas substituam o estado da sessão mais recente.
+- Esta correção foi registada no branch de segurança. Não foram executados testes finais, conforme a decisão de os deixar para a etapa de revisão final.
