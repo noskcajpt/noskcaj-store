@@ -12,10 +12,12 @@ async function syncAdminCookie(session){
   if(token){
    const response=await fetch("/__admin/session",{method:"POST",headers:{Authorization:"Bearer "+token},credentials:"same-origin"});
    if(!response.ok)throw new Error("Não foi possível iniciar a sessão administrativa segura.");
+   return true;
   }else{
-   await fetch("/__admin/session",{method:"DELETE",credentials:"same-origin"});
+   const response=await fetch("/__admin/session",{method:"DELETE",credentials:"same-origin"});
+   return response.ok;
   }
- }catch(e){console.warn("Sessão administrativa segura indisponível:",e);}
+ }catch(e){console.warn("Sessão administrativa segura indisponível:",e);return false;}
 }
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
 function rememberMethod(method){try{localStorage.setItem("noskcaj-last-auth-method",method);}catch(e){}}
@@ -25,7 +27,6 @@ function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favori
 function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
  const {data:sessionData}=await sb.auth.getSession();
- await syncAdminCookie(sessionData?.session);
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
  const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
@@ -34,8 +35,11 @@ async function loadAccount(user){
  if($("auth-destination"))$("auth-destination").value=prefs?.destination||"PT";
  const {data:roleData,error:roleError}=await sb.rpc("current_user_role");
  const role=roleError?"customer":roleData;
+ const adminCookieReady=role==="admin"?await syncAdminCookie(sessionData?.session):await syncAdminCookie(null);
+ if(loadId!==accountLoadId)return;
  $("auth-role").textContent=role==="admin"?"Administrador":role==="moderator"?"Moderador":"Cliente";
- $("auth-admin-link").hidden=role!=="admin";
+ $("auth-admin-link").hidden=role!=="admin"||!adminCookieReady;
+ if(role==="admin"&&!adminCookieReady)say("Conta administradora confirmada, mas o acesso aos painéis só ficará disponível quando a proteção Cloudflare estiver ativa.");
  if(role==="admin"&&location.pathname.endsWith("/auth.html")){
   const requested=new URLSearchParams(location.search).get("next");
   const allowed=["/painel-admin.html","/admin-catalogo.html","/fontes-fornecedores.html","/agente-fornecedores.html","/integracoes-demo.html","/rastreio-demo.html","/gestao-encomendas.html","/relatorios-demo.html","/configuracoes-demo.html","/gestao-permissoes-demo.html"];
@@ -115,7 +119,6 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
 });
 sb.auth.onAuthStateChange((event,session)=>{
  queueMicrotask(()=>{
-  void syncAdminCookie(session);
   if(event==="PASSWORD_RECOVERY"){accountLoadId++;formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}
   if(session?.user){recovery.hidden=true;void loadAccount(session.user);}
   else{accountLoadId++;recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}
