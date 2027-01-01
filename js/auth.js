@@ -29,13 +29,17 @@ function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStora
 async function loadAccount(user){
  const loadId=++accountLoadId;
  const {data:sessionData}=await sb.auth.getSession();
+ if(loadId!==accountLoadId||sessionData?.session?.user?.id!==user.id)return;
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
  const {data:profile}=await sb.from("profiles").select("display_name").eq("user_id",user.id).maybeSingle();
+ if(loadId!==accountLoadId)return;
  $("auth-display-name").value=profile?.display_name||"";
  const {data:prefs}=await sb.from("user_preferences").select("destination").eq("user_id",user.id).maybeSingle();
+ if(loadId!==accountLoadId)return;
  if($("auth-destination"))$("auth-destination").value=prefs?.destination||"PT";
  const {data:roleData,error:roleError}=await sb.rpc("current_user_role");
+ if(loadId!==accountLoadId)return;
  const role=roleError?"customer":roleData;
  const adminCookieReady=role==="admin"?await syncAdminCookie(sessionData?.session):await syncAdminCookie(null);
  if(loadId!==accountLoadId)return;
