@@ -18,6 +18,9 @@ async function syncAdminCookie(session){
  }catch(e){console.warn("Sessão administrativa segura indisponível:",e);}
 }
 function say(message,error){status.textContent=message;status.dataset.state=error?"error":"ok";}
+function rememberMethod(method){try{localStorage.setItem("noskcaj-last-auth-method",method);}catch(e){}}
+function showLastMethod(){const el=$("auth-last-used");if(!el)return;let method="";try{method=localStorage.getItem("noskcaj-last-auth-method")||"";}catch(e){}const labels={email:"Email",google:"Google",apple:"Apple"};if(labels[method]){el.textContent="Último método utilizado · "+labels[method];el.hidden=false;}}
+async function oauth(provider){say("A preparar acesso com "+(provider==="google"?"Google":"Apple")+"…");try{rememberMethod(provider);const {error}=await sb.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});if(error)throw error;}catch(err){say(err.message||"Este método de acesso ainda não está disponível. Tenta com email.",true);}}
 function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
 function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
@@ -60,11 +63,11 @@ form.addEventListener("submit",async e=>{
    if(display.length<2||display.length>40)throw new Error("O nome deve ter entre 2 e 40 caracteres.");
    const {data,error}=await sb.auth.signUp({email:mail,password:pass,options:{data:{display_name:display},emailRedirectTo:location.origin+location.pathname}});
    if(error)throw error;
-   if(data.session)await loadAccount(data.user);
+   if(data.session){rememberMethod("email");await loadAccount(data.user);}
    else say("Registo iniciado. Se a confirmação por email estiver ativa, confirma a conta antes de iniciar sessão.");
   }else{
    const {data,error}=await sb.auth.signInWithPassword({email:mail,password:pass});
-   if(error)throw error;const role=await loadAccount(data.user);if(role==="admin"){const requested=new URLSearchParams(location.search).get("next");if(requested){try{const target=new URL(requested,location.origin);const allowed=["/painel-admin.html","/admin-catalogo.html","/fontes-fornecedores.html","/agente-fornecedores.html","/integracoes-demo.html","/rastreio-demo.html","/gestao-encomendas.html","/relatorios-demo.html","/configuracoes-demo.html","/gestao-permissoes-demo.html"];if(target.origin===location.origin&&allowed.includes(target.pathname))location.assign(target.pathname+target.search+target.hash);}catch(e){}}}
+   if(error)throw error;rememberMethod("email");const role=await loadAccount(data.user);if(role==="admin"){const requested=new URLSearchParams(location.search).get("next");if(requested){try{const target=new URL(requested,location.origin);const allowed=["/painel-admin.html","/admin-catalogo.html","/fontes-fornecedores.html","/agente-fornecedores.html","/integracoes-demo.html","/rastreio-demo.html","/gestao-encomendas.html","/relatorios-demo.html","/configuracoes-demo.html","/gestao-permissoes-demo.html"];if(target.origin===location.origin&&allowed.includes(target.pathname))location.assign(target.pathname+target.search+target.hash);}catch(e){}}}
   }
  }catch(err){say(err.message||"Não foi possível concluir a operação.",true);}
  finally{form.querySelectorAll("button").forEach(b=>b.disabled=false);}
@@ -85,8 +88,8 @@ $("auth-profile-save").addEventListener("click",async()=>{
  const {error:prefsError}=await sb.from("user_preferences").upsert({user_id:user.id,destination,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  say(prefsError?prefsError.message:"Perfil e destino preferido atualizados.",!!prefsError);
 });
-$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{syncAdminCookie(null);signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
-importBtn.addEventListener("click",async()=>{
+$("auth-signout").addEventListener("click",async()=>{const {error}=await sb.auth.signOut();if(error)say(error.message,true);else{await syncAdminCookie(null);signed.hidden=true;formWrap.hidden=false;try{localStorage.setItem("noskcaj-favorites-v1","[]");sessionStorage.removeItem("noskcaj-pending-favorites");}catch(e){}say("Sessão terminada. Favoritos da conta removidos deste dispositivo.");}});
+$("auth-google").addEventListener("click",()=>oauth("google"));\n$("auth-apple").addEventListener("click",()=>oauth("apple"));\nshowLastMethod();\nimportBtn.addEventListener("click",async()=>{
  const {data:{user}}=await sb.auth.getUser();if(!user)return;
  let ids=[];try{ids=JSON.parse(sessionStorage.getItem("noskcaj-pending-favorites")||"[]");}catch(e){}if(!Array.isArray(ids)||!ids.length)ids=localFavs();if(!ids.length){say("Não existem favoritos locais para importar.");return;}
  const rows=ids.map(product_id=>({user_id:user.id,product_id}));
@@ -107,6 +110,6 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
  if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
  if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
 });
-sb.auth.onAuthStateChange((event,session)=>{syncAdminCookie(session);if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
+sb.auth.onAuthStateChange((event,session)=>{void syncAdminCookie(session);if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
 refresh();
 })();
