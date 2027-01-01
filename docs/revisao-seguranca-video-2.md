@@ -51,3 +51,14 @@ Esta alteração prepara controlos, mas não prova que estejam ativos em produç
 - As políticas consultadas limitam perfis, preferências, favoritos e notificações ao próprio utilizador. Os produtos ativos e categorias ativas são legíveis publicamente; as alterações administrativas exigem o papel `admin`.
 - As políticas de `demo_orders` restringem os registos a `demo = true`, com acesso do utilizador aos seus próprios registos e acesso administrativo aos registos de demonstração.
 - Esta revisão foi de leitura; não alterei políticas nem permissões da base de dados.
+
+
+## Revisão complementar de permissões e criação de contas
+
+- Todas as tabelas identificadas nos esquemas `public` e `private` têm Row Level Security (RLS) ativo.
+- As tabelas internas de ligações e registos de sincronização de fornecedores não concedem privilégios de leitura ou escrita a `anon` nem a `authenticated`.
+- As tabelas internas de execuções e sugestões do agente também não concedem privilégios diretos a `anon` nem a `authenticated`.
+- As tabelas de produtos e categorias concedem alguns privilégios SQL a `authenticated`, mas as políticas RLS observadas restringem operações de escrita ao papel `admin`. O acesso público de leitura limita-se a produtos/categorias ativos.
+- A função de criação de conta é um trigger `AFTER INSERT` em `auth.users`. A função `SECURITY DEFINER` usa `search_path` vazio e cria apenas perfil, preferências e papel inicial `customer`; não atribui papel administrativo.
+- O esquema `private` não concede `USAGE` ao papel `anon`. O papel `authenticated` tem `USAGE`, mas as tabelas continuam protegidas por RLS e privilégios de tabela.
+- A revisão foi apenas de leitura. Não alterei grants, triggers ou políticas.
