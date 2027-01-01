@@ -22,7 +22,7 @@ function redirectToLogin(request, reason) {
   return Response.redirect(url.toString(), 302);
 }
 async function verifyAdmin(token, env) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !token) return false;
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || typeof token !== "string" || token.length < 20 || token.length > 8192) return false;
   const headers = {
     apikey: env.SUPABASE_PUBLISHABLE_KEY,
     Authorization: "Bearer " + token,
@@ -65,7 +65,7 @@ export async function onRequest(context) {
       })
     });
   }
-  if (!PROTECTED.has(path)) return context.next();
+  if (path === "/__admin/session") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: noStoreHeaders({ Allow: "POST, DELETE" }) });\n  if (!PROTECTED.has(path)) return context.next();\n  if (context.request.method !== "GET" && context.request.method !== "HEAD") return new Response("Método não permitido.", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
   const token = readCookie(context.request, COOKIE);
   if (!token) return redirectToLogin(context.request, "sessao");
   if (!context.env.SUPABASE_URL || !context.env.SUPABASE_PUBLISHABLE_KEY) {
