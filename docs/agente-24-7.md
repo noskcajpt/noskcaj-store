@@ -36,7 +36,11 @@ Isto é um monitor automático agendado, não um modelo de IA generativa. A aná
 - Fila: `public.supplier_agent_suggestions` (RLS ativo; apenas `service_role`); guarda apenas sugestões, não altera o catálogo.
 - Extensões: pg_cron, pg_net e Supabase Vault.
 
-## Ativação segura — requer configuração no Dashboard
+## Estado de ativação — mantido desligado
+
+A monitorização agendada não está ativa. A consulta ao Supabase confirmou que não existe atualmente um job `noskcaj` nem um job que invoque `supplier-agent-worker` em `cron.job`. Não foram criados segredos de cron nem configurada uma execução periódica. Esta funcionalidade permanece preparada/documentada, mas não deve ser ativada nesta fase. Qualquer ativação futura exige revisão e configuração por um adulto responsável, validação de custos/limites e confirmação de que o processo continua estritamente de monitorização, sem operações comerciais.
+
+## Referência técnica futura — não executar nesta fase
 
 A função usa autenticação por segredo próprio. Nunca coloques segredos no GitHub, no site, em mensagens ou em código do navegador.
 
