@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 if(!sb)return;
 const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
 const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites"),resetRequest=$("auth-reset-request"),recovery=$("auth-recovery"),recoveryForm=$("auth-recovery-form");
-let syncing=false;
+let syncing=false;\nlet accountLoadId=0;
 async function syncAdminCookie(session){
  const token=session?.access_token||"";
  try{
@@ -113,6 +113,13 @@ document.addEventListener("noskcaj:favorites-updated",async()=>{
  if(add.length)await sb.from("favorites").upsert(add,{onConflict:"user_id,product_id"});
  if(remove.length)await sb.from("favorites").delete().eq("user_id",user.id).in("product_id",remove);
 });
-sb.auth.onAuthStateChange((event,session)=>{void syncAdminCookie(session);if(event==="PASSWORD_RECOVERY"){formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}if(session?.user){recovery.hidden=true;loadAccount(session.user);}else{recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}});
+sb.auth.onAuthStateChange((event,session)=>{
+ queueMicrotask(()=>{
+  void syncAdminCookie(session);
+  if(event==="PASSWORD_RECOVERY"){accountLoadId++;formWrap.hidden=true;signed.hidden=true;recovery.hidden=false;return;}
+  if(session?.user){recovery.hidden=true;void loadAccount(session.user);}
+  else{accountLoadId++;recovery.hidden=true;signed.hidden=true;formWrap.hidden=false;}
+ });
+});
 refresh();
 })();
