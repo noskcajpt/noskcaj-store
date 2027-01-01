@@ -1,0 +1,22 @@
+# Revisão de segurança inspirada no vídeo 2
+
+## Controlos preparados
+
+- **Painéis administrativos:** `functions/_middleware.js` exige uma sessão Supabase válida e confirma no servidor que `current_user_role()` devolve `admin`. O cookie é HttpOnly, Secure e SameSite=Strict. As rotas protegidas não são servidas em cache.
+- **Catálogo administrativo:** a Edge Function `admin-catalog` mantém validação JWT e papel de administrador; as tabelas de produtos/categorias usam RLS.
+- **Encomendas e dados de conta:** RLS limita perfis, preferências e favoritos ao próprio utilizador, com exceções administrativas definidas nas políticas. As páginas administrativas ficam atrás do middleware quando servidas pelo Cloudflare Pages.
+- **Palavras-passe:** o fluxo de email inclui recuperação e atualização de palavra-passe. A proteção contra palavras-passe comprometidas continua por ativar nas definições Auth do Supabase.
+- **Carrinho e checkout:** o carrinho continua apenas local e não existe checkout real, cobrança, cupões ativos ou nível premium pago. Não existe forma de alterar uma compra real nesta versão porque não há compras reais.
+- **Assistente de IA e lista de clientes:** não existe assistente de IA público nem uma lista pública de clientes nesta versão. Não foram criadas APIs para expor esses dados.
+
+## Dependências ainda por concluir fora do código
+
+1. Publicar o projeto no Cloudflare Pages a partir desta branch e configurar `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` como variáveis de ambiente.
+2. Confirmar que os caminhos administrativos já não são servidos pelo GitHub Pages público depois da migração. Enquanto a versão ativa for GitHub Pages, o middleware não executa e os ficheiros continuam acessíveis.
+3. Ativar a proteção contra palavras-passe comprometidas nas definições de autenticação do Supabase.
+4. Configurar e validar os fornecedores OAuth Google/Apple e os respetivos URLs de retorno no Supabase, se estes métodos forem disponibilizados.
+5. Rever os avisos do Supabase sobre a extensão `pg_net` em `public` antes de a mover, para não interromper dependências.
+
+## Limites e testes
+
+Esta alteração prepara controlos, mas não prova que estejam ativos em produção. Não foram executados testes finais, testes de intrusão ou validação de browser. A publicação e a verificação de acessos Admin/Cliente têm de acontecer antes de abrir os painéis. Não introduzir dados reais de clientes nem ativar pagamentos nesta fase.
