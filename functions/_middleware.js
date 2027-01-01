@@ -31,7 +31,7 @@ async function verifyAdmin(token, env) {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) throw new Error("auth_not_configured");
   if (typeof token !== "string" || token.length < 20 || token.length > TOKEN_MAX_LENGTH) return false;
 
-  const base = String(env.SUPABASE_URL).replace(/\\/$/, "");
+  const base = String(env.SUPABASE_URL).replace(/\/$/, "");
   const headers = {
     apikey: env.SUPABASE_PUBLISHABLE_KEY,
     Authorization: "Bearer " + token,
@@ -71,7 +71,7 @@ export async function onRequest(context) {
     }
 
     const authorization = context.request.headers.get("Authorization") || "";
-    const match = /^Bearer ([^\\s]+)$/i.exec(authorization);
+    const match = /^Bearer\s+([^\s]+)$/i.exec(authorization);
     const token = match ? match[1] : "";
     try {
       if (!(await verifyAdmin(token, context.env))) {
