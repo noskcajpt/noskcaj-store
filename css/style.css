@@ -682,3 +682,8 @@ footer .brand{color:#fff}
  .product-visual{height:132px}
  .product-card [data-add-to-cart]{font-size:10px;padding:10px 6px}
 }
+
+.product-stock-note{display:inline-flex;align-items:center;gap:7px;margin:0 0 12px!important;padding:6px 9px;border-radius:5px;background:#f4f0f8;color:#5e4b75!important;font-size:10px!important;font-weight:700}
+.product-stock-note:before{content:"";width:6px;height:6px;border-radius:50%;background:#a98bc8}
+.detail-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.detail-highlights{grid-template-columns:1fr 1fr}}
