@@ -1,21 +1,55 @@
 <!doctype html>
 <html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2e1065"><meta name="robots" content="noindex,nofollow"><title>Entrar ou criar conta — NOSKCAJ</title><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
 <style>
-.auth-page{max-width:760px;margin:auto;padding:54px 20px 90px}.auth-panel{background:#fff;border:1px solid #e8e2f0;border-radius:18px;padding:clamp(20px,4vw,36px);margin-top:20px}.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.auth-field{display:flex;flex-direction:column;gap:7px}.auth-field input{width:100%;min-height:48px;padding:12px;border:1px solid #d8d1e4;border-radius:9px;font:inherit}.auth-modes{display:flex;gap:20px;flex-wrap:wrap;margin:20px 0}.auth-modes label{display:flex;gap:8px;align-items:center}.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.auth-status{min-height:25px;margin-top:14px;color:#2e1065}.auth-status[data-state=error]{color:#a32626}.auth-note{padding:14px;background:#f4f0fa;border-radius:10px;color:#554b65;font-size:.9rem;margin-top:18px}.auth-hidden[hidden]{display:none!important}@media(max-width:600px){.auth-grid{grid-template-columns:1fr}}
+.auth-page{max-width:980px;margin:auto;padding:54px 20px 90px}
+.auth-shell{display:grid;grid-template-columns:1fr minmax(340px,.9fr);gap:clamp(28px,6vw,76px);align-items:center;min-height:570px}
+.auth-art{position:relative;min-height:480px;overflow:hidden;border-radius:22px;background:radial-gradient(circle at 68% 28%,#a88bd0 0 8%,transparent 9%),radial-gradient(circle at 28% 72%,#7b58a8 0 12%,transparent 13%),linear-gradient(145deg,#160b2c,#2e1065 58%,#65439a);color:#fff;padding:clamp(25px,5vw,54px);display:flex;flex-direction:column;justify-content:space-between}
+.auth-art:before,.auth-art:after{content:"";position:absolute;border:1px solid #ffffff30;border-radius:50%;pointer-events:none}
+.auth-art:before{width:360px;height:360px;right:-110px;top:-100px}
+.auth-art:after{width:240px;height:240px;left:-100px;bottom:-80px}
+.auth-art-mark{position:relative;z-index:1;font:800 clamp(38px,5vw,64px)/1.02 Manrope;letter-spacing:-3px;max-width:430px}
+.auth-art-mark span{color:#c6a9f0}
+.auth-art-foot{position:relative;z-index:1;font-size:11px;letter-spacing:1.6px;color:#e0d4f1}
+.auth-panel{background:#fff;border:1px solid #e8e2f0;border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 20px 60px #26113b0b}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.auth-field{display:flex;flex-direction:column;gap:7px}
+.auth-field input,.auth-field select{width:100%;min-height:48px;padding:12px;border:1px solid #d8d1e4;border-radius:9px;font:inherit;background:#fff}
+.auth-modes{display:flex;gap:20px;flex-wrap:wrap;margin:20px 0}
+.auth-modes label{display:flex;gap:8px;align-items:center}
+.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.auth-actions .button{margin:0;min-height:48px;align-items:center;justify-content:center;cursor:pointer}
+.auth-provider-list{display:grid;gap:9px;margin:18px 0}
+.auth-provider{width:100%;min-height:48px;border:1px solid #ded8e8;border-radius:8px;background:#fff;color:#241a31;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+.auth-provider:hover{background:#f8f5fb;border-color:#bca9d5}
+.auth-divider{display:flex;align-items:center;gap:12px;color:#938b9c;font-size:11px;margin:18px 0}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e9e4ef;flex:1}
+.auth-status{min-height:25px;margin-top:14px;color:#2e1065}
+.auth-status[data-state=error]{color:#a32626}
+.auth-note{padding:14px;background:#f4f0fa;border-radius:10px;color:#554b65;font-size:.86rem;line-height:1.6;margin-top:18px}
+.auth-legal{font-size:11px;line-height:1.7;color:#81798a;margin-top:18px}
+.auth-legal a{color:var(--purple);text-decoration:underline;text-underline-offset:3px}
+.auth-last-used{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:30px;background:#f2edf8;color:#5a3b7e;font-size:10px;font-weight:700;margin:4px 0 12px}
+.auth-hidden[hidden]{display:none!important}
+@media(max-width:760px){.auth-shell{grid-template-columns:1fr;min-height:0}.auth-art{min-height:190px}.auth-art-mark{font-size:40px}.auth-art-foot{margin-top:30px}}
+@media(max-width:600px){.auth-grid{grid-template-columns:1fr}.auth-page{padding-top:30px}.auth-panel{padding:20px}}
 </style></head>
 <body><a class="skip-link" href="#main-content">Saltar para o conteúdo</a><div class="topbar">NOSKCAJ · CONTA</div>
 <header class="header"><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><nav aria-label="Navegação principal"><a href="index.html">Início</a><a href="loja.html">Loja</a><a href="favoritos.html">Favoritos</a><a href="conta.html">A minha conta</a></nav><div class="actions"><a class="cart-link" href="carrinho.html">Carrinho <b id="cart-count">0</b></a></div><button class="menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button></header>
-<main id="main-content" class="auth-page"><p class="eyebrow">IDENTIDADE NOSKCAJ</p><h1>A tua conta.</h1><p class="page-lead">Entra para gerir o teu perfil e manter os teus favoritos sincronizados. A mesma conta acompanha-te em todos os dispositivos.</p>
-<section id="auth-form-wrap" class="auth-panel"><p class="eyebrow">ACESSO SEGURO</p><h2>Bem-vindo à NOSKCAJ.</h2><p class="auth-intro-copy">Usa o teu email e a tua palavra-passe para continuar. Se ainda não tens conta, escolhe “Criar conta”.</p>
+<main id="main-content" class="auth-page"><div class="auth-shell"><aside class="auth-art" aria-label="Identidade visual NOSKCAJ"><div class="auth-art-mark">Descobre.<br><span>Escolhe.</span><br>Continua.</div><div class="auth-art-foot">NOSKCAJ · MARKETPLACE</div></aside>
+<div><p class="eyebrow">IDENTIDADE NOSKCAJ</p><h1>A tua conta.</h1><p class="page-lead">Entra para gerir o teu perfil e manter os teus favoritos sincronizados em todos os dispositivos.</p>
+<section id="auth-form-wrap" class="auth-panel"><p class="eyebrow">ACESSO SEGURO</p><h2>Bem-vindo à NOSKCAJ.</h2><p class="auth-intro-copy">Escolhe como queres continuar.</p>
+<p id="auth-last-used" class="auth-last-used" hidden></p>
+<div class="auth-provider-list"><button id="auth-google" class="auth-provider" type="button">Continuar com Google</button><button id="auth-apple" class="auth-provider" type="button">Continuar com Apple</button></div><div class="auth-divider">ou com email</div>
 <form id="auth-form"><div class="auth-modes"><label><input type="radio" name="auth-mode" value="signin" checked> Iniciar sessão</label><label><input type="radio" name="auth-mode" value="signup"> Criar conta</label></div>
 <div class="auth-field" hidden><label for="auth-name">Nome de apresentação</label><input id="auth-name" maxlength="40" autocomplete="nickname" placeholder="Nome para o perfil"></div>
 <div class="auth-grid"><div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required></div><div class="auth-field"><label for="auth-password">Palavra-passe</label><input id="auth-password" type="password" minlength="8" autocomplete="current-password" required></div></div>
-<div class="auth-actions"><button class="button" type="submit">Continuar</button></div></form><p id="auth-status" class="auth-status" role="status"></p>
+<div class="auth-actions"><button class="button" type="submit">Continuar</button></div></form><p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
 <button id="auth-forgot-toggle" class="button button-secondary" type="button" style="margin-top:8px">Esqueci-me da palavra-passe</button>
 <form id="auth-reset-request" class="auth-panel" hidden style="margin-top:14px"><h3>Recuperar acesso</h3><p>Indica o email da conta. Se existir uma conta associada, receberás uma mensagem com os próximos passos.</p><div class="auth-field"><label for="auth-reset-email">Email da conta</label><input id="auth-reset-email" type="email" autocomplete="email" required></div><div class="auth-actions"><button class="button" type="submit">Enviar ligação de recuperação</button><button id="auth-reset-cancel" class="button button-secondary" type="button">Cancelar</button></div></form>
-<div class="auth-note"><strong>A tua segurança importa.</strong><br>Usa uma palavra-passe única e nunca partilhes códigos de autenticação. A NOSKCAJ não pede dados bancários nesta página. As compras só estarão disponíveis quando o checkout estiver oficialmente ativo.</div></section>
+<div class="auth-note"><strong>A tua segurança importa.</strong><br>Usa uma palavra-passe única e nunca partilhes códigos de autenticação. A NOSKCAJ não pede dados bancários nesta página. As compras só estarão disponíveis quando o checkout estiver oficialmente ativo.</div><p class="auth-legal">Ao continuar, reconheces que leste a <a href="privacidade.html">Política de privacidade</a> e os <a href="termos.html">Termos de utilização</a>. Estes documentos ainda têm de ser revistos e aprovados antes de qualquer lançamento público.</p></section>
+</div></div>
 <section id="auth-recovery" class="auth-panel auth-hidden" hidden><p class="eyebrow">RECUPERAÇÃO DE CONTA</p><h2>Definir nova palavra-passe.</h2><form id="auth-recovery-form"><div class="auth-field"><label for="auth-new-password">Nova palavra-passe</label><input id="auth-new-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="auth-field" style="margin-top:12px"><label for="auth-confirm-password">Confirmar nova palavra-passe</label><input id="auth-confirm-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="auth-actions"><button class="button" type="submit">Guardar nova palavra-passe</button></div></form><p id="auth-recovery-status" class="auth-status" role="status"></p></section>
 <section id="auth-signed" class="auth-panel auth-hidden" hidden><p class="eyebrow">SESSÃO ATIVA</p><h2>Conta ligada.</h2><p id="auth-user-email"></p><div class="auth-grid"><div class="auth-field"><label for="auth-display-name">Nome de apresentação</label><input id="auth-display-name" maxlength="40"></div><div class="auth-field"><label for="auth-destination">Destino preferido</label><select id="auth-destination"><option value="PT">Portugal</option><option value="BR">Brasil</option><option value="AO">Angola</option></select></div></div><p>Permissão: <strong id="auth-role">Cliente</strong></p><div class="auth-actions"><button id="auth-profile-save" class="button" type="button">Guardar perfil</button><button id="auth-import-favorites" class="button button-secondary" type="button">Importar favoritos deste dispositivo</button><button id="auth-signout" class="button button-secondary" type="button">Terminar sessão</button><a id="auth-admin-link" class="button" href="painel-admin.html" hidden>Área administrativa</a></div></section>
-<p class="auth-note">As permissões são verificadas na base de dados. O acesso às ferramentas de gestão é restrito e as permissões são verificadas no servidor.</p></main>
+<p class="auth-note">As permissões são verificadas na base de dados. O acesso administrativo depende também da proteção ativa no alojamento Cloudflare.</p></main>
 <footer><a class="brand" href="index.html">NOSKCAJ<span>.</span></a><p>© 2026 NOSKCAJ. Todos os direitos reservados.</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/auth.js"></script></body></html>
