@@ -26,3 +26,10 @@ Esta alteração prepara controlos, mas não prova que estejam ativos em produç
 - Corrigida uma quebra de sintaxe na inicialização de `js/auth.js` que podia impedir o carregamento do ecrã de conta.
 - Corrigida a identificação de carregamentos concorrentes do perfil: cada carregamento recebe um identificador próprio; a função confirma também que a sessão continua a pertencer ao mesmo utilizador e verifica o identificador após cada consulta assíncrona antes de atualizar a interface. Assim, respostas atrasadas não substituem o estado da sessão mais recente.
 - Esta correção foi registada no branch de segurança. Não foram executados testes finais, conforme a decisão de os deixar para a etapa de revisão final.
+
+
+## Compatibilidade CORS da API administrativa
+
+- A Edge Function `admin-catalog` foi atualizada para a versão 3, mantendo `verify_jwt=true`, validação do utilizador e confirmação do papel `admin` em cada pedido.
+- O cabeçalho CORS passou a aceitar origens de browser sem usar cookies (`Access-Control-Allow-Origin: *`). Isto não concede acesso: cada operação continua a exigir um JWT válido e o papel administrativo verificado no Supabase. A alteração evita bloquear a interface quando a origem mudar de GitHub Pages para Cloudflare Pages.
+- Não foi adicionada qualquer chave `service_role` ao browser e não foram ativados pagamentos ou operações comerciais.
