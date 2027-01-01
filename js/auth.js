@@ -5,7 +5,8 @@ const $=id=>document.getElementById(id);
 if(!sb)return;
 const status=$("auth-status"),form=$("auth-form"),name=$("auth-name"),email=$("auth-email"),password=$("auth-password");
 const signed=$("auth-signed"),formWrap=$("auth-form-wrap"),emailLabel=$("auth-email-label"),importBtn=$("auth-import-favorites"),resetRequest=$("auth-reset-request"),recovery=$("auth-recovery"),recoveryForm=$("auth-recovery-form");
-let syncing=false;\nlet accountLoadId=0;
+let syncing=false;
+let accountLoadId=0;
 async function syncAdminCookie(session){
  const token=session?.access_token||"";
  try{
@@ -26,6 +27,7 @@ async function oauth(provider){say("A preparar acesso com "+(provider==="google"
 function localFavs(){try{const a=JSON.parse(localStorage.getItem("noskcaj-favorites-v1")||"[]");return Array.isArray(a)?[...new Set(a.map(String))]:[];}catch(e){return [];}}
 function saveLocal(ids){const clean=[...new Set(ids.map(String))];try{localStorage.setItem("noskcaj-favorites-v1",JSON.stringify(clean));}catch(e){}if(typeof window.saveFavorites==="function")window.saveFavorites(clean.map(Number));}
 async function loadAccount(user){
+ const loadId=++accountLoadId;
  const {data:sessionData}=await sb.auth.getSession();
  formWrap.hidden=true;signed.hidden=false;
  $("auth-user-email").textContent=user.email||"Conta autenticada";
