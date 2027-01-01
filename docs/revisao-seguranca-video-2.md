@@ -42,3 +42,12 @@ Esta alteração prepara controlos, mas não prova que estejam ativos em produç
 - As chamadas ao Supabase têm um limite de espera de 8 segundos. Falhas temporárias do serviço são tratadas como indisponibilidade (503), em vez de serem confundidas com uma sessão inválida.
 - Respostas de autenticação e páginas protegidas continuam sem cache; o cookie mantém as flags HttpOnly, Secure e SameSite=Strict.
 - Estas alterações estão apenas na branch de trabalho. Não foram executados testes finais nem confirmada a ativação em produção.
+
+
+## Confirmação adicional das permissões Supabase
+
+- A função `public.current_user_role()` foi inspecionada: não é `SECURITY DEFINER`, usa `search_path` vazio, não recebe um identificador de utilizador como argumento e consulta o papel associado a `auth.uid()`.
+- A permissão de execução observada para a função está limitada a `authenticated` (além do proprietário da base de dados).
+- As políticas consultadas limitam perfis, preferências, favoritos e notificações ao próprio utilizador. Os produtos ativos e categorias ativas são legíveis publicamente; as alterações administrativas exigem o papel `admin`.
+- As políticas de `demo_orders` restringem os registos a `demo = true`, com acesso do utilizador aos seus próprios registos e acesso administrativo aos registos de demonstração.
+- Esta revisão foi de leitura; não alterei políticas nem permissões da base de dados.
