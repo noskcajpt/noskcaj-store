@@ -5,6 +5,7 @@ const PROTECTED = new Set([
   "/gestao-permissoes-demo.html"
 ]);
 const COOKIE = "noskcaj_admin_access_token";
+const TOKEN_MAX_LENGTH = 8192;
 
 function readCookie(request, name) {
   const raw = request.headers.get("Cookie") || "";
@@ -15,6 +16,11 @@ function readCookie(request, name) {
 function noStoreHeaders(extra = {}) {
   return { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8", ...extra };
 }
+function sameOriginRequest(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+}
 function redirectToLogin(request, reason) {
   const url = new URL("/auth.html", request.url);
   url.searchParams.set("next", new URL(request.url).pathname);
@@ -22,27 +28,51 @@ function redirectToLogin(request, reason) {
   return Response.redirect(url.toString(), 302);
 }
 async function verifyAdmin(token, env) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || typeof token !== "string" || token.length < 20 || token.length > 8192) return false;
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) throw new Error("auth_not_configured");
+  if (typeof token !== "string" || token.length < 20 || token.length > TOKEN_MAX_LENGTH) return false;
+
+  const base = String(env.SUPABASE_URL).replace(/\\/$/, "");
   const headers = {
     apikey: env.SUPABASE_PUBLISHABLE_KEY,
     Authorization: "Bearer " + token,
     "Content-Type": "application/json",
     "Cache-Control": "no-store"
   };
-  const userResponse = await fetch(env.SUPABASE_URL + "/auth/v1/user", { headers, cf: { cacheTtl: 0 } });
-  if (!userResponse.ok) return false;
-  const roleResponse = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/current_user_role", {
-    method: "POST", headers, body: "{}", cf: { cacheTtl: 0 }
+  const options = { headers, signal: AbortSignal.timeout(8000), cf: { cacheTtl: 0 } };
+  const userResponse = await fetch(base + "/auth/v1/user", options);
+  if (userResponse.status === 401 || userResponse.status === 403) return false;
+  if (!userResponse.ok) throw new Error("auth_user_check_unavailable");
+
+  const roleResponse = await fetch(base + "/rest/v1/rpc/current_user_role", {
+    method: "POST", ...options, body: "{}"
   });
-  if (!roleResponse.ok) throw new Error("role_check_failed");
-  return (await roleResponse.json()) === "admin";
+  if (roleResponse.status === 401 || roleResponse.status === 403) return false;
+  if (!roleResponse.ok) throw new Error("role_check_unavailable");
+  const role = await roleResponse.json();
+  return role === "admin";
 }
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const path = url.pathname;
-  if (path === "/__admin/session" && context.request.method === "POST") {
+
+  if (path === "/__admin/session" && (context.request.method === "POST" || context.request.method === "DELETE")) {
+    if (!sameOriginRequest(context.request)) {
+      return new Response(JSON.stringify({ error: "same_origin_required" }), {
+        status: 403, headers: noStoreHeaders()
+      });
+    }
+    if (context.request.method === "DELETE") {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: noStoreHeaders({
+          "Set-Cookie": COOKIE + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
+        })
+      });
+    }
+
     const authorization = context.request.headers.get("Authorization") || "";
-    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const match = /^Bearer ([^\\s]+)$/i.exec(authorization);
+    const token = match ? match[1] : "";
     try {
       if (!(await verifyAdmin(token, context.env))) {
         return new Response(JSON.stringify({ error: "admin_required" }), { status: 403, headers: noStoreHeaders() });
@@ -57,24 +87,21 @@ export async function onRequest(context) {
       return new Response(JSON.stringify({ error: "auth_unavailable" }), { status: 503, headers: noStoreHeaders() });
     }
   }
-  if (path === "/__admin/session" && context.request.method === "DELETE") {
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: noStoreHeaders({
-        "Set-Cookie": COOKIE + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
-      })
+
+  if (path === "/__admin/session") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+      status: 405, headers: noStoreHeaders({ Allow: "POST, DELETE" })
     });
   }
-  if (path === "/__admin/session") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: noStoreHeaders({ Allow: "POST, DELETE" }) });
   if (!PROTECTED.has(path)) return context.next();
-  if (context.request.method !== "GET" && context.request.method !== "HEAD") return new Response("Método não permitido.", { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+  if (context.request.method !== "GET" && context.request.method !== "HEAD") {
+    return new Response("Método não permitido.", {
+      status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" }
+    });
+  }
+
   const token = readCookie(context.request, COOKIE);
   if (!token) return redirectToLogin(context.request, "sessao");
-  if (!context.env.SUPABASE_URL || !context.env.SUPABASE_PUBLISHABLE_KEY) {
-    return new Response("A proteção administrativa ainda não está configurada.", {
-      status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-    });
-  }
   try {
     if (!(await verifyAdmin(token, context.env))) return redirectToLogin(context.request, "sessao");
     const upstream = await context.next();
