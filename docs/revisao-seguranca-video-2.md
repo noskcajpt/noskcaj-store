@@ -33,3 +33,12 @@ Esta alteração prepara controlos, mas não prova que estejam ativos em produç
 - A Edge Function `admin-catalog` foi atualizada para a versão 3, mantendo `verify_jwt=true`, validação do utilizador e confirmação do papel `admin` em cada pedido.
 - O cabeçalho CORS passou a aceitar origens de browser sem usar cookies (`Access-Control-Allow-Origin: *`). Isto não concede acesso: cada operação continua a exigir um JWT válido e o papel administrativo verificado no Supabase. A alteração evita bloquear a interface quando a origem mudar de GitHub Pages para Cloudflare Pages.
 - Não foi adicionada qualquer chave `service_role` ao browser e não foram ativados pagamentos ou operações comerciais.
+
+
+## Endurecimento adicional do middleware
+
+- Os pedidos de criação e remoção do cookie administrativo exigem agora um cabeçalho `Origin` da mesma origem do site, reduzindo pedidos cross-site.
+- O token recebido no cabeçalho Bearer tem formato e comprimento limitados antes de ser validado.
+- As chamadas ao Supabase têm um limite de espera de 8 segundos. Falhas temporárias do serviço são tratadas como indisponibilidade (503), em vez de serem confundidas com uma sessão inválida.
+- Respostas de autenticação e páginas protegidas continuam sem cache; o cookie mantém as flags HttpOnly, Secure e SameSite=Strict.
+- Estas alterações estão apenas na branch de trabalho. Não foram executados testes finais nem confirmada a ativação em produção.
